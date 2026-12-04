@@ -15,7 +15,11 @@ const { execFileSync, spawn } = require('child_process');
 const https = require('https');
 const http = require('http');
 
+const { updateIntentRefusal } = require('./release_signature.js');
+
 const DEFAULT_ARTIFACT_BASE = 'https://download.patcherly.com/connectors';
+const CONNECTOR_TYPE = 'nodejs';
+const ARTIFACT_NAME = 'nodejs-connector.tar.gz';
 const LAYOUT_MARKER = '.patcherly_install_layout';
 const RATE_PATH = '.patcherly_update_last_attempt';
 const PRESERVE_NAMES = new Set([
@@ -238,12 +242,13 @@ function copyTreePreserving(src, dest) {
 }
 
 /**
- * Download, verify, and swap.
+ * Download, verify, and swap. Refused before any download unless the intent names
+ * this connector's own archive, a strictly newer version and a valid release signature.
  * @param {Record<string, unknown>} intent
- * @param {{ installRoot?: string }} [opts]
+ * @param {{ currentVersion: string, installRoot?: string }} opts
  * @returns {Promise<{ ok: boolean, reason: string, version: string|null }>}
  */
-async function applyArchiveUpdate(intent, opts = {}) {
+async function applyArchiveUpdate(intent, opts) {
     const root = path.resolve(opts.installRoot || defaultInstallRoot());
     const layout = detectInstallLayout(root);
     if (layout === 'registry') {
@@ -261,8 +266,13 @@ async function applyArchiveUpdate(intent, opts = {}) {
     if (!desired || !sha || !artifact) {
         return { ok: false, reason: 'invalid_intent', version: null };
     }
-    if (artifact.includes('..') || artifact.startsWith('/') || artifact.includes('\\')) {
-        return { ok: false, reason: 'invalid_artifact', version: null };
+    const refusal = updateIntentRefusal(intent, {
+        connectorType: CONNECTOR_TYPE,
+        artifact: ARTIFACT_NAME,
+        currentVersion: opts.currentVersion,
+    });
+    if (refusal) {
+        return { ok: false, reason: refusal, version: null };
     }
 
     if (swapBusy) {

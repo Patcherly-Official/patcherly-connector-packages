@@ -106,7 +106,7 @@ DEFAULT_API_URL = "https://api.patcherly.com"
 # Bumped automatically by setup/git-hooks/bump_version_from_branch.py (pre-commit) and the
 # update-release-latest.yml workflow so the value baked into every released tarball matches
 # the connector release version. Reported to the API on every context upload.
-PATCHERLY_CONNECTOR_VERSION = "2.13.15"
+PATCHERLY_CONNECTOR_VERSION = "2.13.17"
 
 
 def _is_explicit_server_url() -> bool:
@@ -733,7 +733,9 @@ class PatcherlyAgent:
                     apply_archive_update,
                     schedule_restart_best_effort,
                 )
-            ok, reason, version = apply_archive_update(intent)
+            ok, reason, version = apply_archive_update(
+                intent, current_version=PATCHERLY_CONNECTOR_VERSION
+            )
             await self._report_connector_update(ok=ok, version=version, error=None if ok else reason, reason=intent.get("reason") if ok else reason)
             if ok:
                 schedule_restart_best_effort()

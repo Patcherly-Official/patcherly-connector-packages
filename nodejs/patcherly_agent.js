@@ -237,7 +237,7 @@ const { DEFAULT_API_URL, getConfiguredServerUrl, isExplicitApiBaseConfigured } =
  * update-release-latest.yml workflow so the value baked into every released tarball matches
  * the connector release version. Reported to the API on every context upload.
  */
-const PATCHERLY_CONNECTOR_VERSION = '2.13.15';
+const PATCHERLY_CONNECTOR_VERSION = '2.13.17';
 // So auth_provider User-Agent matches the agent version anchor (not only package.json).
 if (!process.env.PATCHERLY_CONNECTOR_VERSION) {
     process.env.PATCHERLY_CONNECTOR_VERSION = PATCHERLY_CONNECTOR_VERSION;
@@ -1069,7 +1069,9 @@ async function maybeApplyConnectorUpdate(intent) {
     }
     try {
         const selfUpdate = require('./lib/self_update.js');
-        const result = await selfUpdate.applyArchiveUpdate(intent);
+        const result = await selfUpdate.applyArchiveUpdate(intent, {
+            currentVersion: PATCHERLY_CONNECTOR_VERSION,
+        });
         await reportConnectorUpdate({
             ok: result.ok,
             version: result.version,

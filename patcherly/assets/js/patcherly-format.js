@@ -70,7 +70,7 @@
     pending_analysis:        'ai',
     analysis_failed:         'err',
     analyzed:                'ai',
-    awaiting_approval:       'ai',
+    awaiting_approval:       'ok',
     manual_review_required:  'ai',
     approved:                'ok',
     applying:                'ok',

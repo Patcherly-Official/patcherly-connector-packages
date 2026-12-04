@@ -239,8 +239,8 @@ if (strpos($pluginSrc, "'fixed'                  => __('Patched', 'patcherly')")
     || strpos($demoPhpSrc, "'fixed'                  => __('Patched', 'patcherly')") === false) {
     errors_demo_ui_fail("Errors/Demo status filter must include Patched for fixed.");
 }
-if (strpos($fmtSrc, "awaiting_approval:       'ai'") === false) {
-    errors_demo_ui_fail("patcherly-format.js must use ai badge tone for awaiting_approval (Ready to Patch - dashboard parity).");
+if (strpos($fmtSrc, "awaiting_approval:       'ok'") === false) {
+    errors_demo_ui_fail("patcherly-format.js must use ok (green) badge tone for awaiting_approval (Ready to Patch - dashboard parity).");
 }
 if (strpos($fmtSrc, "manual_review_required:  'ai'") === false) {
     errors_demo_ui_fail("patcherly-format.js must use ai badge tone for manual_review_required (dashboard parity).");

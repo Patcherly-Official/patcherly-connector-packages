@@ -606,7 +606,7 @@
 .patcherly-toast--error   { background: #b91c1c; }
 .patcherly-toast--warning { background: #d97706; }
 .patcherly-toast--info    { background: #2563eb; }
-/* Match Ready to Patch / pending-analysis badge family (--ai sky). */
+/* Match the pending-analysis badge family (--ai sky). */
 .patcherly-toast--ai      { background: #0284c7; }
 .patcherly-edge-rescue-notice p {
   margin: 0;

@@ -20,6 +20,8 @@ from typing import Any, Dict, Optional, Tuple
 from urllib.request import Request, urlopen
 
 _DEFAULT_ARTIFACT_BASE = "https://download.patcherly.com/connectors"
+_CONNECTOR_TYPE = "python"
+_ARTIFACT_NAME = "python-connector.tar.gz"
 _LAYOUT_MARKER = ".patcherly_install_layout"
 _RATE_PATH = ".patcherly_update_last_attempt"
 _SWAP_LOCK = threading.Lock()
@@ -188,9 +190,14 @@ def _copy_tree_preserving(src: Path, dest: Path) -> None:
 def apply_archive_update(
     intent: Dict[str, Any],
     *,
+    current_version: str,
     install_root: Optional[Path] = None,
 ) -> Tuple[bool, str, Optional[str]]:
-    """Download, verify, and swap. Returns (ok, reason_or_error, new_version)."""
+    """Download, verify, and swap. Returns (ok, reason_or_error, new_version).
+
+    Refused before any download unless the intent names this connector's own
+    archive, a strictly newer version and a valid release signature.
+    """
     root = Path(install_root or Path(__file__).resolve().parent.parent).resolve()
     layout = detect_install_layout(root)
     if layout == "registry":
@@ -203,8 +210,18 @@ def apply_archive_update(
     artifact = str(intent.get("artifact") or "").strip()
     if not desired or not sha or not artifact:
         return False, "invalid_intent", None
-    if ".." in artifact or artifact.startswith("/") or "\\" in artifact:
-        return False, "invalid_artifact", None
+    try:
+        from lib.release_signature import update_intent_refusal  # type: ignore
+    except ImportError:
+        from .release_signature import update_intent_refusal  # type: ignore
+    refusal = update_intent_refusal(
+        intent,
+        connector_type=_CONNECTOR_TYPE,
+        artifact=_ARTIFACT_NAME,
+        current_version=current_version,
+    )
+    if refusal:
+        return False, refusal, None
 
     if not _SWAP_LOCK.acquire(blocking=False):
         return False, "swap_busy", None
