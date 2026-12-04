@@ -102,13 +102,14 @@ $pos_helper = strpos($pluginSrc, 'function derive_dashboard_url');
 $helperBlk  = substr($pluginSrc, $pos_helper, 2500);
 foreach ([
     "https://appdev.patcherly.com" => "apidev.patcherly.com (dev API) must map to https://appdev.patcherly.com (dev dashboard)",
+    "https://app-hmdev.patcherly.com" => "api-hmdev.patcherly.com (Hostman HMDEV) must map to https://app-hmdev.patcherly.com",
     "https://app.patcherly.com"    => "api.patcherly.com (prod API) must map to https://app.patcherly.com (prod dashboard)",
 ] as $needle => $reason) {
     if (strpos($helperBlk, $needle) === false) {
         pairing_fail("derive_dashboard_url() must contain {$needle} so {$reason}.");
     }
 }
-foreach (["apidev.", "api."] as $prefix) {
+foreach (["apidev.", "api-hmdev.", "api."] as $prefix) {
     if (strpos($helperBlk, $prefix) === false) {
         pairing_fail("derive_dashboard_url() must inspect the host prefix \"{$prefix}\" to choose the right Dashboard environment.");
     }

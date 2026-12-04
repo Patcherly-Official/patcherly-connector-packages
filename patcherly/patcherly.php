@@ -4,7 +4,7 @@
  * Description: The WordPress connector for <a href="https://patcherly.com" target="_blank">Patcherly</a>: monitor your site for errors and fix them automatically in seconds, safely and without downtime.
  * Text Domain: patcherly
  * Domain Path: /languages
- * Version: 2.13.17
+ * Version: 2.14.1
  * Requires at least: 5.3
  * Tested up to: 7.1
  * Requires PHP: 7.4
@@ -3243,7 +3243,7 @@ class Patcherly_Connector_Plugin {
         }
     }
 
-    /** Map the API host to the matching Dashboard host (apidev.* → appdev.*, api.* → app.*). */
+    /** Map the API host to the matching Dashboard host (apidev.* → appdev.*, api-hmdev.* → app-hmdev.*, api.* → app.*). */
     public static function derive_dashboard_url($api_url) {
         $default = 'https://app.patcherly.com';
         if (!is_string($api_url) || $api_url === '') {
@@ -3261,6 +3261,10 @@ class Patcherly_Connector_Plugin {
         // Exact prefix match - `apidev-foo.com` must NOT collapse to the dev environment.
         if (strpos($host, 'apidev.') === 0) {
             return 'https://appdev.patcherly.com';
+        }
+        // Hostman dual-run (must be before bare `api.` — api-hmdev does not start with api.).
+        if (strpos($host, 'api-hmdev.') === 0) {
+            return 'https://app-hmdev.patcherly.com';
         }
         if (strpos($host, 'api.') === 0) {
             return 'https://app.patcherly.com';

@@ -11,6 +11,7 @@
     var host = '';
     try { host = (new URL(candidate)).hostname.toLowerCase(); } catch (_) { return fallback; }
     if (host.indexOf('apidev.') === 0) return 'https://appdev.patcherly.com';
+    if (host.indexOf('api-hmdev.') === 0) return 'https://app-hmdev.patcherly.com';
     if (host.indexOf('api.') === 0) return 'https://app.patcherly.com';
     return fallback;
   }

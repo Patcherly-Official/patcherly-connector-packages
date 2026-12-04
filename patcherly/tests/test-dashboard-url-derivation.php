@@ -75,6 +75,7 @@ if (!function_exists('_test_derive_dashboard_url')) {
 $cases = [
     // Canonical mappings.
     ['https://apidev.patcherly.com',      'https://appdev.patcherly.com',  'apidev API → appdev dashboard'],
+    ['https://api-hmdev.patcherly.com',   'https://app-hmdev.patcherly.com', 'Hostman HMDEV API → app-hmdev dashboard'],
     ['https://api.patcherly.com',         'https://app.patcherly.com',     'prod API → prod dashboard'],
     ['https://apidev.patcherly.com/',     'https://appdev.patcherly.com',  'trailing slash on API URL'],
     ['https://api.patcherly.com/v1',      'https://app.patcherly.com',     'API URL with path component'],
@@ -83,12 +84,14 @@ $cases = [
     // Case insensitivity - hostnames are case-insensitive per RFC 3986.
     ['https://API.patcherly.com',         'https://app.patcherly.com',     'upper-case API host'],
     ['https://APIDEV.patcherly.com',      'https://appdev.patcherly.com',  'upper-case APIDEV host'],
+    ['https://API-HMDEV.patcherly.com',   'https://app-hmdev.patcherly.com', 'upper-case API-HMDEV host'],
 
     // Bare hostnames without scheme: PHP's parse_url drops them into
     // the `path` slot. The helper prepends `https://` so the mapping
     // still works.
     ['api.patcherly.com',                 'https://app.patcherly.com',     'bare hostname (no scheme)'],
     ['apidev.patcherly.com',              'https://appdev.patcherly.com',  'bare dev hostname (no scheme)'],
+    ['api-hmdev.patcherly.com',           'https://app-hmdev.patcherly.com', 'bare HMDEV hostname (no scheme)'],
 
     // Safe defaults.
     ['',                                  'https://app.patcherly.com',     'empty string → prod dashboard'],
@@ -130,7 +133,7 @@ if ($pos_js === false) {
     dashboard_url_fail('JS deriveDashboardUrl() is missing - must mirror the PHP helper as a fallback when cfg.dashboardUrl is absent.');
 }
 $jsBlk = substr($settingsSrc, $pos_js, 1500);
-foreach (['apidev.', 'api.', 'https://appdev.patcherly.com', 'https://app.patcherly.com'] as $needle) {
+foreach (['apidev.', 'api-hmdev.', 'api.', 'https://appdev.patcherly.com', 'https://app-hmdev.patcherly.com', 'https://app.patcherly.com'] as $needle) {
     if (strpos($jsBlk, $needle) === false) {
         dashboard_url_fail("JS deriveDashboardUrl() body is missing `{$needle}` - the JS mirror has drifted away from the PHP mapping.");
     }
