@@ -43,7 +43,7 @@ require_once dirname(__DIR__) . '/includes/apply/fix_cache.php';
 
 $secret = 'test-hmac-secret-' . bin2hex(random_bytes(8));
 $error_id = 'err-' . bin2hex(random_bytes(4));
-$sign_path = '/api/v1/errors/' . rawurlencode($error_id) . '/fix?preview=1';
+$sign_path = '/v1/errors/' . rawurlencode($error_id) . '/fix?preview=1';
 $patch = "--- a/wp-content/themes/x/functions.php\n+++ b/wp-content/themes/x/functions.php\n@@ -1 +1 @@\n-old\n+new\n";
 $body = wp_json_encode(['fix' => $patch, 'available' => true]);
 if (!is_string($body)) {

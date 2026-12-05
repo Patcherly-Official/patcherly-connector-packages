@@ -66,7 +66,7 @@ class VerifyResponseHmacTest(unittest.TestCase):
 
     def test_accepts_valid_signature(self) -> None:
         body = b'{"fix":"--- a/x\\n+++ b/x\\n"}'
-        path = "/api/v1/errors/e1/fix"
+        path = "/v1/errors/e1/fix"
         ts = str(int(time.time()))
         sig = self._sign("GET", path, body, ts)
         with patch.object(self.agent, "_ensure_fresh_oauth", return_value={"hmac_secret": _SECRET}):
@@ -74,7 +74,7 @@ class VerifyResponseHmacTest(unittest.TestCase):
 
     def test_rejects_one_byte_body_tamper(self) -> None:
         body = b'{"fix":"--- a/x\\n+++ b/x\\n"}'
-        path = "/api/v1/errors/e1/fix"
+        path = "/v1/errors/e1/fix"
         ts = str(int(time.time()))
         sig = self._sign("GET", path, body, ts)
         tampered = body[:-1] + (b"Z" if body[-1:] != b"Z" else b"Y")
@@ -83,7 +83,7 @@ class VerifyResponseHmacTest(unittest.TestCase):
 
     def test_rejects_stale_timestamp(self) -> None:
         body = b'{"fix":"ok"}'
-        path = "/api/v1/errors/e1/fix"
+        path = "/v1/errors/e1/fix"
         ts = str(int(time.time()) - 601)
         sig = self._sign("GET", path, body, ts)
         with patch.object(self.agent, "_ensure_fresh_oauth", return_value={"hmac_secret": _SECRET}):

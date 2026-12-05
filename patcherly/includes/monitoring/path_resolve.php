@@ -120,6 +120,48 @@ if (!function_exists('patcherly_resolve_path_is_within')) {
     }
 }
 
+if (!function_exists('patcherly_resolve_patch_target_from_recent_fc')) {
+    /**
+     * Map basename-only AI diffs (e.g. helpers.php) to a recently ingested /
+     * file-content path under allowed roots. Multi-file WP boom7 often emits
+     * relative basenames while live context used absolute wp-content paths.
+     */
+    function patcherly_resolve_patch_target_from_recent_fc(string $file_path): string {
+        $norm = str_replace('\\', '/', trim($file_path));
+        $base = strtolower(basename($norm));
+        if ($base === '' || $base === '.' || $base === '..') {
+            return '';
+        }
+        $recent = get_transient('patcherly_recent_fc_paths');
+        if (!is_array($recent) || $recent === []) {
+            return '';
+        }
+        $allowed = patcherly_resolve_patch_allowed_roots();
+        foreach (array_keys($recent) as $seed_key) {
+            if (!is_string($seed_key) || $seed_key === '') {
+                continue;
+            }
+            $seed_base = strtolower(basename(str_replace('\\', '/', $seed_key)));
+            if ($seed_base !== $base) {
+                continue;
+            }
+            if (!file_exists($seed_key)) {
+                continue;
+            }
+            $resolved = realpath($seed_key);
+            if (!is_string($resolved) || $resolved === '') {
+                continue;
+            }
+            foreach ($allowed as $root) {
+                if (patcherly_resolve_path_is_within($resolved, $root)) {
+                    return $resolved;
+                }
+            }
+        }
+        return '';
+    }
+}
+
 if (!function_exists('patcherly_resolve_patch_target')) {
     /**
      * Resolve a patch target to an existing absolute path inside allowed WP roots,
@@ -140,6 +182,10 @@ if (!function_exists('patcherly_resolve_patch_target')) {
                     return $resolved;
                 }
             }
+        }
+        $from_recent = patcherly_resolve_patch_target_from_recent_fc($file_path);
+        if ($from_recent !== '') {
+            return $from_recent;
         }
         if (defined('ABSPATH')) {
             return ABSPATH . ltrim($file_path, '/');
