@@ -4,7 +4,7 @@
  * Description: The WordPress connector for <a href="https://patcherly.com" target="_blank">Patcherly</a>: monitor your site for errors and fix them automatically in seconds, safely and without downtime.
  * Text Domain: patcherly
  * Domain Path: /languages
- * Version: 2.14.4
+ * Version: 2.14.5
  * Requires at least: 5.3
  * Tested up to: 7.1
  * Requires PHP: 7.4
@@ -831,6 +831,11 @@ class Patcherly_Connector_Plugin {
         }
         $this->update_cached_values($data);
         $this->cache_connector_status($data);
+        // Dashboard "Request refresh": queue a context upload (same flag as plugin changes) and send it now.
+        if (!empty($data['context_refresh_requested'])) {
+            set_transient('patcherly_context_refresh_requested', time(), DAY_IN_SECONDS);
+            $this->maybe_deferred_context_refresh();
+        }
         return $data;
     }
 
@@ -1017,74 +1022,77 @@ class Patcherly_Connector_Plugin {
         return [
             'analyze' => [
                 'label'       => __('Analyze with AI', 'patcherly'),
-                'description' => __('Start or retry AI analysis.', 'patcherly'),
+                'description' => __('Ask the AI to find the cause and write a patch.', 'patcherly'),
             ],
             'retry_analysis' => [
                 'label'       => __('Retry analysis', 'patcherly'),
-                'description' => __('Re-queue after analysis failed.', 'patcherly'),
+                'description' => __('Run the analysis again after it failed.', 'patcherly'),
             ],
             'preview_fix' => [
                 'label'       => __('Preview patch', 'patcherly'),
-                'description' => __('View the suggested code change.', 'patcherly'),
+                'description' => __('See the exact code change before you approve it.', 'patcherly'),
             ],
             'approve_fix' => [
                 'label'       => __('Approve patch', 'patcherly'),
-                'description' => __('Approve and start apply.', 'patcherly'),
+                'description' => __('Apply the patch on your site, or open a GitHub pull request when Repo PRs are on.', 'patcherly'),
             ],
             'retry_apply' => [
                 'label'       => __('Retry Patch', 'patcherly'),
-                'description' => __('Retry when apply did not finish.', 'patcherly'),
+                'description' => __('Try applying again when it did not finish.', 'patcherly'),
             ],
             'mark_fixed' => [
                 'label'       => __('Mark as manually patched', 'patcherly'),
-                'description' => __('Confirm you patched it yourself.', 'patcherly'),
+                'description' => __('Close it because you fixed it yourself.', 'patcherly'),
             ],
             'waiting_for_connector' => [
                 'label'       => __('Waiting for connector', 'patcherly'),
-                'description' => __('Approved - waiting for the connector.', 'patcherly'),
+                'description' => __('Approved: waiting for your site’s connector to pick it up.', 'patcherly'),
             ],
             'reject_patch_close' => [
                 'label'       => __('Reject patch', 'patcherly'),
-                'description' => __('Decline the suggestion.', 'patcherly'),
+                'description' => __('Turn the patch down.', 'patcherly'),
             ],
             'rollback_fix' => [
                 'label'       => __('Rollback patch', 'patcherly'),
-                'description' => __('Restore the pre-apply backup.', 'patcherly'),
+                'description' => __('Undo the patch by restoring the backup taken before it.', 'patcherly'),
             ],
             'ignore' => [
                 'label'       => __('Hide Error & Ignore', 'patcherly'),
-                'description' => __('Hide from the default list.', 'patcherly'),
+                'description' => __('Hide it from the main list.', 'patcherly'),
             ],
             'unignore' => [
                 'label'       => __('Unignore', 'patcherly'),
-                'description' => __('Return to the active list.', 'patcherly'),
+                'description' => __('Bring it back to the main list.', 'patcherly'),
             ],
             'history' => [
                 'label'       => __('Detail & history', 'patcherly'),
-                'description' => __('Open detail and history.', 'patcherly'),
+                'description' => __('Open the full details.', 'patcherly'),
             ],
             'delete' => [
                 'label'       => __('Delete', 'patcherly'),
-                'description' => __('Remove never-applied rows.', 'patcherly'),
+                'description' => __('Remove an error that was never patched.', 'patcherly'),
             ],
             'in_progress' => [
                 'label'       => __('In progress', 'patcherly'),
-                'description' => __('Analysis, apply, or rollback is running.', 'patcherly'),
+                'description' => __('Analysis, apply or rollback is running.', 'patcherly'),
             ],
         ];
     }
 
     /**
-     * Translatable headings + toggle labels for Errors/Demo legend shells.
+     * Translatable copy for the Errors/Demo Legend drawer (+ the Columns menu "Show all").
      *
-     * @return array{actionIconsTitle: string, statusBadgesTitle: string, showAll: string, showLess: string}
+     * @return array<string, string>
      */
     public static function build_legend_ui_i18n(): array {
         return [
             'actionIconsTitle'  => __('Action icons', 'patcherly'),
             'statusBadgesTitle' => __('Status badges', 'patcherly'),
+            'button'            => __('Legend', 'patcherly'),
+            'title'             => __('What the badges and icons mean', 'patcherly'),
+            'intro'             => __('Status badges show where each error is. Action icons are the buttons in each row.', 'patcherly'),
+            'close'             => __('Close', 'patcherly'),
             'showAll'           => __('Show all', 'patcherly'),
-            'showLess'          => __('Show less', 'patcherly'),
         ];
     }
 
@@ -1097,23 +1105,23 @@ class Patcherly_Connector_Plugin {
         return [
             'bad_patch' => __('Bad patch', 'patcherly'),
             'bad_patch_title' => __('AI patch rejected as wrong - re-analyze for a better patch', 'patcherly'),
-            'bad_patch_blurb' => __('AI patch/analysis rejected as wrong (or no-op auto gate) - Bad patch badge; Re-analyze for a better patch.', 'patcherly'),
+            'bad_patch_blurb' => __('The patch was rejected as wrong. Re-analyze for a better one.', 'patcherly'),
             'source_changed' => __('Source changed', 'patcherly'),
             'source_changed_title' => __('Logged code no longer matches the file - Mark fixed or Delete', 'patcherly'),
-            'source_changed_blurb' => __('Logged code no longer matches the file - Source changed badge; Mark fixed or Delete.', 'patcherly'),
+            'source_changed_blurb' => __('The code changed since the error was logged. Mark fixed if that solved it, or Delete.', 'patcherly'),
             'stale_patch' => __('Stale patch', 'patcherly'),
             'stale_patch_title' => __('Live file no longer matches the patch pre-image - Mark fixed or Delete', 'patcherly'),
-            'stale_patch_blurb' => __('Live file left the patch pre-image at apply - Stale patch badge; Mark fixed or Delete.', 'patcherly'),
+            'stale_patch_blurb' => __('The file changed after the patch was written, so it can’t be applied. Mark fixed or Delete.', 'patcherly'),
             'patch_not_needed' => __('Patch not needed', 'patcherly'),
             'patch_not_needed_title' => __('AI patch rejected as not needed - kept in the ignored list', 'patcherly'),
             'manually_fixed' => __('Manually fixed', 'patcherly'),
             'manually_fixed_title' => __('Resolved without applying the AI patch through Patcherly', 'patcherly'),
             'not_patchable' => __('Not patchable', 'patcherly'),
             'not_patchable_title' => __('Analysis finished without a draft patch.', 'patcherly'),
-            'not_patchable_blurb' => __('Final no-draft outcome - Not patchable badge; Mark fixed or Delete.', 'patcherly'),
+            'not_patchable_blurb' => __('The AI could not write a safe patch. Fix it yourself, then Mark fixed or Delete.', 'patcherly'),
             'insufficient_context' => __('Insufficient context', 'patcherly'),
             'insufficient_context_title' => __('Analysis finished but could not gather enough source context to propose a patch. When Patcherly lists the needed files, use Provide materials to paste them and continue.', 'patcherly'),
-            'insufficient_context_blurb' => __('Not enough source context - Insufficient context badge; Provide materials when files are listed.', 'patcherly'),
+            'insufficient_context_blurb' => __('The AI needs more source code. Use Provide materials on your dashboard to paste the files it asked for.', 'patcherly'),
             'reject_title' => __('Reject patch', 'patcherly'),
             'reject_lead' => __('How did you want to close this error? Your choice is recorded for metrics.', 'patcherly'),
             'reject_fixed_myself' => __('I fixed it myself', 'patcherly'),
@@ -4316,6 +4324,10 @@ class Patcherly_Connector_Plugin {
                         <?php esc_html_e('Filters', 'patcherly'); ?>
                         <span id="patcherly-filters-active-hint" class="patcherly-filters-active-hint" hidden><?php esc_html_e('(active)', 'patcherly'); ?></span>
                     </button>
+                    <button type="button" class="button patcherly-legend-toggle" id="patcherly-legend-open">
+                        <span class="dashicons dashicons-info-outline" aria-hidden="true"></span>
+                        <?php esc_html_e('Legend', 'patcherly'); ?>
+                    </button>
                     <?php /* Column manager (dashboard parity). State persists in localStorage so
                              the operator's choice survives reloads; Language is hidden by default. */ ?>
                     <div class="patcherly-columns-wrap" id="patcherly-columns-wrap">
@@ -4427,9 +4439,6 @@ class Patcherly_Connector_Plugin {
                     </select>
                 </div>
             </div>
-
-            <div class="patcherly-legend-mount" id="patcherly-actions-legend" role="note" aria-label="<?php esc_attr_e('Action icons', 'patcherly'); ?>"></div>
-            <div class="patcherly-legend-mount" id="patcherly-status-legend" role="note" aria-label="<?php esc_attr_e('Status badges', 'patcherly'); ?>"></div>
 
             <!-- Errors behavior handled by assets/js/patcherly-errors.js -->
         </div>

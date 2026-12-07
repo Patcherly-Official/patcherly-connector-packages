@@ -4,7 +4,7 @@ Tags: bug-fixing, error-monitoring, patch-management, ai, debug
 Requires at least: 5.3
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 2.14.4
+Stable tag: 2.14.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 Donate Link: https://github.com/sponsors/Patcherly-Official
@@ -123,6 +123,9 @@ Only if your website is not already configured to log errors and only with your 
 * Recent audit shows refused requests as Access Denied.
 * Rolled-back errors can no longer be hidden.
 * Patches that name a file by its basename resolve through the recent file-content cache.
+* Errors: a Legend button opens a panel that explains the status badges and action icons (they no longer sit under the table).
+* The fix preview says what happened when there is no fix (analysis failed, rolled back, patch failed, hidden) instead of always asking to analyze.
+* When someone clicks Request refresh in the dashboard, the plugin sends fresh site context on its next status check.
 
 = 2.13.0 =
 * Overview shows a notice when WordPress reports a plugin update, with a link to the Plugins upgrade list.

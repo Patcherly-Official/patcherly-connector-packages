@@ -115,6 +115,10 @@ if (!function_exists('patcherly_demo_render')) {
                         <?php esc_html_e('Filters', 'patcherly'); ?>
                         <span id="patcherly-demo-filters-active-hint" class="patcherly-filters-active-hint" hidden><?php esc_html_e('(active)', 'patcherly'); ?></span>
                     </button>
+                    <button type="button" class="button patcherly-legend-toggle" id="patcherly-demo-legend-open">
+                        <span class="dashicons dashicons-info-outline" aria-hidden="true"></span>
+                        <?php esc_html_e('Legend', 'patcherly'); ?>
+                    </button>
                     <?php /* Column manager - sessionStorage-backed; Language hidden by default. */ ?>
                     <div class="patcherly-columns-wrap" id="patcherly-demo-columns-wrap">
                         <button type="button" class="button patcherly-columns-toggle" id="patcherly-demo-columns-toggle" aria-haspopup="menu" aria-expanded="false">
@@ -195,8 +199,6 @@ if (!function_exists('patcherly_demo_render')) {
                 </table>
             </div>
 
-            <div class="patcherly-legend-mount" id="patcherly-demo-actions-legend" role="note" aria-label="<?php esc_attr_e('Action icons', 'patcherly'); ?>"></div>
-            <div class="patcherly-legend-mount" id="patcherly-demo-status-legend" role="note" aria-label="<?php esc_attr_e('Status badges', 'patcherly'); ?>"></div>
 
             <div id="patcherly-demo-toast" class="patcherly-demo-toast" role="status" aria-live="polite" hidden></div>
 

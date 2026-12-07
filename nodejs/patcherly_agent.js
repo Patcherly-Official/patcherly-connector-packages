@@ -237,7 +237,7 @@ const { DEFAULT_API_URL, getConfiguredServerUrl, isExplicitApiBaseConfigured } =
  * update-release-latest.yml workflow so the value baked into every released tarball matches
  * the connector release version. Reported to the API on every context upload.
  */
-const PATCHERLY_CONNECTOR_VERSION = '2.14.3';
+const PATCHERLY_CONNECTOR_VERSION = '2.14.5';
 // So auth_provider User-Agent matches the agent version anchor (not only package.json).
 if (!process.env.PATCHERLY_CONNECTOR_VERSION) {
     process.env.PATCHERLY_CONNECTOR_VERSION = PATCHERLY_CONNECTOR_VERSION;
@@ -1002,6 +1002,10 @@ async function updateExcludePaths() {
         }
         if (j.log_readiness_pending) {
             await maybeReportLogReadiness();
+        }
+        // Dashboard "Request refresh": re-collect site context now (the upload clears the request).
+        if (j.context_refresh_requested) {
+            await collectAndUploadContext({ force: true }).catch(() => {});
         }
         await maybeSendHistorySummary();
     } catch (e) {

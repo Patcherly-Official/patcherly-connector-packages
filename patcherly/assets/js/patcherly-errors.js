@@ -1800,11 +1800,8 @@
     bindColumnsMenu();
     applyColumnVisibility();
 
-    if (window.PatcherlyFormat && PatcherlyFormat.mountActionsLegend) {
-      PatcherlyFormat.mountActionsLegend('patcherly-actions-legend', { includeIgnore: true });
-    }
-    if (window.PatcherlyFormat && PatcherlyFormat.mountStatusLegend) {
-      PatcherlyFormat.mountStatusLegend('patcherly-status-legend');
+    if (window.PatcherlyFormat && PatcherlyFormat.bindLegendButton) {
+      PatcherlyFormat.bindLegendButton('patcherly-legend-open', { includeIgnore: true });
     }
 
     if (tbody) tbody.addEventListener('keydown', maybeToggleMsg);

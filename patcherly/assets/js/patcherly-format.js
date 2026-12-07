@@ -671,60 +671,60 @@
   var ACTION_LEGEND = [
     {
       key: 'analyze', icon: 'brain', variant: 'ai', label: 'Analyze with AI',
-      description: 'Start or retry AI analysis.'
+      description: 'Ask the AI to find the cause and write a patch.'
     },
     {
       key: 'retry_analysis', icon: 'brain', variant: 'ai', label: 'Retry analysis',
-      description: 'Re-queue after analysis failed.'
+      description: 'Run the analysis again after it failed.'
     },
     {
       key: 'preview_fix', icon: 'eye', variant: 'ai', label: 'Preview patch',
-      description: 'View the suggested code change.'
+      description: 'See the exact code change before you approve it.'
     },
     {
       key: 'approve_fix', icon: 'check', variant: 'success', label: 'Approve patch',
-      description: 'Approve and start apply (or open a GitHub PR on Pro).'
+      description: 'Apply the patch on your site, or open a GitHub pull request when Repo PRs are on.'
     },
     {
       key: 'reject_patch_close', icon: 'x', variant: 'danger', label: 'Reject patch',
-      description: 'Decline the suggestion.'
+      description: 'Turn the patch down.'
     },
     {
       key: 'retry_apply', icon: 'shield', variant: 'success', label: 'Retry Patch',
-      description: 'Retry when apply did not finish.'
+      description: 'Try applying again when it did not finish.'
     },
     {
       key: 'waiting_for_connector', icon: 'clock', variant: 'success', label: 'Waiting for connector',
-      description: 'Approved - waiting for the connector.',
+      description: 'Approved: waiting for your site\u2019s connector to pick it up.',
       waiting: 'pulse'
     },
     {
       key: 'mark_fixed', icon: 'hand', variant: 'warning', label: 'Mark as manually patched',
-      description: 'Confirm you patched it yourself.'
+      description: 'Close it because you fixed it yourself.'
     },
     {
       key: 'rollback_fix', icon: 'rotateCcw', variant: 'warning', label: 'Rollback patch',
-      description: 'Restore the pre-apply backup.'
+      description: 'Undo the patch by restoring the backup taken before it.'
     },
     {
       key: 'ignore', icon: 'x', variant: 'muted', label: 'Hide Error & Ignore', errorsOnly: true,
-      description: 'Hide from the default list.'
+      description: 'Hide it from the main list.'
     },
     {
       key: 'unignore', icon: 'x', variant: 'success', label: 'Unignore', errorsOnly: true,
-      description: 'Return to the active list.'
+      description: 'Bring it back to the main list.'
     },
     {
       key: 'history', icon: 'history', variant: 'neutral', label: 'Detail & history',
-      description: 'Open detail and history.'
+      description: 'Open the full details.'
     },
     {
       key: 'delete', icon: 'trash', variant: 'danger', label: 'Delete',
-      description: 'Remove never-applied rows.'
+      description: 'Remove an error that was never patched.'
     },
     {
       key: 'in_progress', icon: 'loader', variant: 'success', label: 'In progress', busy: true,
-      description: 'Analysis, apply, or rollback is running.'
+      description: 'Analysis, apply or rollback is running.'
     }
   ];
 
@@ -748,16 +748,15 @@
       + '</a></p>';
   }
 
-  var LEGEND_COLLAPSED_MAX_PX = 52;
-  var LEGEND_PERSIST_STATUS = 'errors-legend-statuses';
-
   function legendUiCopy() {
     var ui = (global.PATCHERLY_FORMAT && global.PATCHERLY_FORMAT.legendUi) || {};
     return {
       actionIconsTitle: ui.actionIconsTitle || 'Action icons',
       statusBadgesTitle: ui.statusBadgesTitle || 'Status badges',
-      showAll: ui.showAll || 'Show all',
-      showLess: ui.showLess || 'Show less'
+      button: ui.button || 'Legend',
+      title: ui.title || 'What the badges and icons mean',
+      intro: ui.intro || 'Status badges show where each error is. Action icons are the buttons in each row.',
+      close: ui.close || 'Close'
     };
   }
 
@@ -769,262 +768,251 @@
     return (v != null && String(v).trim()) ? String(v) : fallback;
   }
 
-  function readLegendExpanded(key) {
-    if (!key || typeof window === 'undefined' || !window.localStorage) return false;
-    try {
-      return window.localStorage.getItem(key) === '1';
-    } catch (_) {
-      return false;
+  // Action legend sections (same grouping as dashboard ErrorsActionLegend.tsx).
+  var ACTION_LEGEND_GROUPS = [
+    { id: 'ai', title: 'Analyze', keys: ['analyze', 'retry_analysis', 'preview_fix'] },
+    { id: 'apply', title: 'Apply', keys: ['approve_fix', 'reject_patch_close', 'retry_apply', 'waiting_for_connector', 'rollback_fix', 'in_progress'] },
+    { id: 'cleanup', title: 'Cleanup', keys: ['mark_fixed', 'ignore', 'unignore', 'history', 'delete'] }
+  ];
+
+  /** One legend section: heading + "badge or icon | meaning" rows. */
+  function legendSectionHtml(title, rowsHtml) {
+    return '<section class="patcherly-legend-section">'
+      + '<h3 class="patcherly-legend-section__title">' + escHtml(title) + '</h3>'
+      + '<ul class="patcherly-legend-rows">' + rowsHtml + '</ul>'
+      + '</section>';
+  }
+  function legendRowHtml(leftHtml, desc) {
+    return '<li class="patcherly-legend-row"><span class="patcherly-legend-row__key">' + leftHtml + '</span>'
+      + '<span class="patcherly-legend-row__desc">' + escHtml(desc || '') + '</span></li>';
+  }
+
+  function actionLegendIconHtml(item) {
+    var btnCls = 'patcherly-icon-btn patcherly-icon-btn--static';
+    if (item.busy || item.waiting) {
+      btnCls += ' ' + waitingIconTintClass(item.variant);
+      if (item.busy) btnCls += ' is-busy';
+      if (item.waiting === 'pulse') btnCls += ' patcherly-icon-btn--waiting-pulse';
+    } else {
+      btnCls += ' patcherly-icon-btn--' + item.variant;
     }
-  }
-
-  function writeLegendExpanded(key, expanded) {
-    if (!key || typeof window === 'undefined' || !window.localStorage) return;
-    try {
-      window.localStorage.setItem(key, expanded ? '1' : '0');
-    } catch (_) {}
-  }
-
-  function legendShellOpen(title, options) {
-    options = options || {};
-    var collapsible = !!options.collapsible;
-    var panelId = options.panelId || 'patcherly-legend-panel';
-    var copy = legendUiCopy();
-    var html = '<div class="patcherly-legend-shell' + (collapsible ? ' patcherly-legend-shell--collapsible' : '') + '">';
-    html += '<div class="patcherly-legend-shell__header">';
-    html += '<p class="patcherly-legend-shell__title">' + escHtml(title) + '</p>';
-    if (collapsible) {
-      html += '<button type="button" class="patcherly-legend-shell__toggle" aria-expanded="false" aria-controls="' + escHtml(panelId) + '">' + escHtml(copy.showAll) + '</button>';
-    }
-    html += '</div>';
-    html += '<div class="patcherly-legend-shell__panel' + (collapsible ? ' patcherly-legend-shell__panel--collapsed' : '') + '" id="' + escHtml(panelId) + '">';
-    return html;
-  }
-
-  function legendShellClose(helpHtml) {
-    var html = '</div>';
-    if (helpHtml) html += helpHtml;
-    html += '</div>';
-    return html;
-  }
-
-  function wireCollapsibleLegend(root, persistKey) {
-    if (!root) return;
-    var btn = root.querySelector('.patcherly-legend-shell__toggle');
-    var panel = root.querySelector('.patcherly-legend-shell__panel');
-    if (!btn || !panel) return;
-    var copy = legendUiCopy();
-    var expanded = readLegendExpanded(persistKey);
-    function apply() {
-      btn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
-      btn.textContent = expanded ? copy.showLess : copy.showAll;
-      panel.classList.toggle('patcherly-legend-shell__panel--collapsed', !expanded);
-      panel.style.maxHeight = expanded ? '' : (LEGEND_COLLAPSED_MAX_PX + 'px');
-    }
-    apply();
-    btn.addEventListener('click', function () {
-      expanded = !expanded;
-      writeLegendExpanded(persistKey, expanded);
-      apply();
-    });
+    return '<span class="' + btnCls + '" aria-hidden="true">' + iconHtml(item.icon) + '</span>';
   }
 
   function actionsLegendHtml(opts) {
     opts = opts || {};
     var includeIgnore = opts.includeIgnore !== false;
-    var copy = legendUiCopy();
-    var html = legendShellOpen(copy.actionIconsTitle, { panelId: 'patcherly-actions-legend-panel' });
-    html += '<div class="patcherly-actions-legend">';
-    ACTION_LEGEND.forEach(function (item) {
-      if (item.errorsOnly && !includeIgnore) return;
-      var itemCopy = legendCopy(item);
-      var btnCls = 'patcherly-icon-btn';
-      if (item.busy || item.waiting) {
-        btnCls += ' ' + waitingIconTintClass(item.variant);
-        if (item.busy) btnCls += ' is-busy';
-        if (item.waiting === 'pulse') btnCls += ' patcherly-icon-btn--waiting-pulse';
-        btnCls += ' patcherly-icon-btn--static';
-      } else {
-        btnCls += ' patcherly-icon-btn--' + item.variant;
-      }
-      html += '<span class="patcherly-actions-legend__item">'
-        + '<span class="' + btnCls + '" aria-hidden="true">' + iconHtml(item.icon) + '</span>'
-        + '<span class="patcherly-actions-legend__text">'
-        + '<span class="patcherly-actions-legend__label">' + escHtml(itemCopy.label) + '</span>';
-      if (itemCopy.description) {
-        html += '<span class="patcherly-actions-legend__desc">' + escHtml(itemCopy.description) + '</span>';
-      }
-      html += '</span></span>';
+    var byKey = {};
+    ACTION_LEGEND.forEach(function (item) { byKey[item.key] = item; });
+    var html = '<div class="patcherly-actions-legend">';
+    ACTION_LEGEND_GROUPS.forEach(function (group) {
+      var rows = '';
+      group.keys.forEach(function (key) {
+        var item = byKey[key];
+        if (!item || (item.errorsOnly && !includeIgnore)) return;
+        var copy = legendCopy(item);
+        rows += legendRowHtml(
+          actionLegendIconHtml(item) + '<span class="patcherly-legend-row__label">' + escHtml(copy.label) + '</span>',
+          copy.description
+        );
+      });
+      if (rows) html += legendSectionHtml(group.title, rows);
     });
-    html += '</div>';
-    html += legendShellClose(
-      legendHelpFooter(
-        'https://help.patcherly.com/error-management/approving-fixes/',
-        'Approving patches in Help'
-      )
-    );
-    return html;
-  }
-
-  function mountActionsLegend(containerId, opts) {
-    var el = typeof containerId === 'string' ? document.getElementById(containerId) : containerId;
-    if (!el) return;
-    el.innerHTML = actionsLegendHtml(opts || {});
+    html += legendHelpFooter('https://help.patcherly.com/error-management/approving-fixes/', 'Approving patches in Help');
+    return html + '</div>';
   }
 
   // Status-column legend - mirrors dashboard-next/lib/errorStatus.ts ERROR_STATUS_LEGEND_COLUMNS.
   var STATUS_LEGEND_COLUMNS = [
     {
       id: 'detect',
-      title: 'Detect / analyze',
+      title: 'Detect and analyze',
       entries: [
-        { key: 'pending', status: 'pending', blurb: 'Detected - waiting for analysis.' },
-        { key: 'pending_analysis', status: 'pending_analysis', blurb: 'Queued - waiting for AI analysis.' },
-        { key: 'analyzed', status: 'analyzed', blurb: 'Analysis finished - see disposition badges when there is no draft.' },
-        { key: 'insufficient_context', status: 'analyzed', flag: 'insufficient_context', blurbKey: 'insufficient_context_blurb', blurb: 'Not enough source context - Insufficient context badge; Provide materials when files are listed.' },
-        { key: 'not_patchable', status: 'analyzed', flag: 'not_patchable', blurbKey: 'not_patchable_blurb', blurb: 'Final no-draft outcome - Not patchable badge; Mark fixed or Delete.' },
-        { key: 'bad_patch', status: 'analyzed', flag: 'bad_patch', blurbKey: 'bad_patch_blurb', blurb: 'AI patch/analysis rejected as wrong (or no-op auto gate) - Bad patch badge; Re-analyze for a better patch.' },
-        { key: 'source_changed', status: 'analyzed', flag: 'source_changed', blurbKey: 'source_changed_blurb', blurb: 'Logged code no longer matches the file - Source changed badge; Mark fixed or Delete.' },
-        { key: 'stale_patch', status: 'analyzed', flag: 'stale_patch', blurbKey: 'stale_patch_blurb', blurb: 'Live file left the patch pre-image at apply - Stale patch badge; Mark fixed or Delete.' },
-        { key: 'awaiting_approval', status: 'awaiting_approval', blurb: 'Review and approve the patch.' },
-        { key: 'analysis_failed', status: 'analysis_failed', blurb: 'Analysis failed - retry analysis.' },
-        { key: 'manual_review_required', status: 'manual_review_required', blurb: 'Needs a human decision before apply.' }
+        { key: 'pending', status: 'pending', blurb: 'Found on your site, waiting for AI analysis.' },
+        { key: 'pending_analysis', status: 'pending_analysis', blurb: 'In the queue for AI analysis.' },
+        { key: 'analyzed', status: 'analyzed', blurb: 'AI analysis finished. When there is no patch, a second badge says why.' },
+        { key: 'insufficient_context', status: 'analyzed', flag: 'insufficient_context', blurbKey: 'insufficient_context_blurb', blurb: 'The AI needs more source code. Use Provide materials on your dashboard to paste the files it asked for.' },
+        { key: 'not_patchable', status: 'analyzed', flag: 'not_patchable', blurbKey: 'not_patchable_blurb', blurb: 'The AI could not write a safe patch. Fix it yourself, then Mark fixed or Delete.' },
+        { key: 'bad_patch', status: 'analyzed', flag: 'bad_patch', blurbKey: 'bad_patch_blurb', blurb: 'The patch was rejected as wrong. Re-analyze for a better one.' },
+        { key: 'source_changed', status: 'analyzed', flag: 'source_changed', blurbKey: 'source_changed_blurb', blurb: 'The code changed since the error was logged. Mark fixed if that solved it, or Delete.' },
+        { key: 'stale_patch', status: 'analyzed', flag: 'stale_patch', blurbKey: 'stale_patch_blurb', blurb: 'The file changed after the patch was written, so it can\u2019t be applied. Mark fixed or Delete.' },
+        { key: 'awaiting_approval', status: 'awaiting_approval', blurb: 'A patch is ready. Review it, then approve to apply.' },
+        { key: 'analysis_failed', status: 'analysis_failed', blurb: 'The AI could not analyze it. Use Retry analysis.' },
+        { key: 'manual_review_required', status: 'manual_review_required', blurb: 'Needs your decision before anything is applied.' }
       ]
     },
     {
       id: 'apply',
       title: 'Apply',
       entries: [
-        { key: 'approved_waiting', status: 'approved', dispatch: { apply_dispatch_ok: true }, blurb: 'Approved - waiting for the connector.' },
-        { key: 'applying', status: 'applying', blurb: 'Writing the patch on your server.' },
-        { key: 'awaiting_pr_merge', status: 'applying', dispatch: { apply_dispatch_channel: 'github_pr' }, blurb: 'Awaiting PR merge - GitHub pull request open.' },
-        { key: 'fixed', status: 'fixed', blurb: 'Patch applied successfully.' },
-        { key: 'manually_fixed', status: 'fixed', flag: 'manually_fixed', blurb: 'Closed as manually fixed (reject or mark patched).' },
-        { key: 'approved_dispatch_failed', status: 'approved', dispatch: { apply_dispatch_ok: false }, blurb: 'Could not reach the connector - retry Patch.' },
-        { key: 'approved_stalled', status: 'approved', dispatch: { apply_stalled_at: '1970-01-01T00:00:00Z' }, blurb: 'Apply waited too long - retry Patch.' },
-        { key: 'failed', status: 'failed', blurb: 'Apply failed - code may be unchanged.' }
+        { key: 'approved_waiting', status: 'approved', dispatch: { apply_dispatch_ok: true }, blurb: 'Approved, waiting for your site\u2019s connector to pick it up.' },
+        { key: 'applying', status: 'applying', blurb: 'The patch is being written on your server.' },
+        { key: 'awaiting_pr_merge', status: 'applying', dispatch: { apply_dispatch_channel: 'github_pr' }, blurb: 'A GitHub pull request is open. Merge it to apply the patch.' },
+        { key: 'fixed', status: 'fixed', blurb: 'The patch was applied.' },
+        { key: 'manually_fixed', status: 'fixed', flag: 'manually_fixed', blurb: 'Closed as fixed by you.' },
+        { key: 'approved_dispatch_failed', status: 'approved', dispatch: { apply_dispatch_ok: false }, blurb: 'Could not reach the connector. Use Retry patch.' },
+        { key: 'approved_stalled', status: 'approved', dispatch: { apply_stalled_at: '1970-01-01T00:00:00Z' }, blurb: 'The connector did not answer in time. Use Retry patch.' },
+        { key: 'failed', status: 'failed', blurb: 'Applying failed. Your code was not changed.' }
       ]
     },
     {
       id: 'rollback',
       title: 'Rollback',
       entries: [
-        { key: 'rolling_back', status: 'rolling_back', blurb: 'Restoring the pre-apply backup.' },
-        { key: 'rolled_back', status: 'rolled_back', blurb: 'Backup restored.' },
-        { key: 'rollback_failed', status: 'rollback_failed', blurb: 'Rollback did not complete.' }
+        { key: 'rolling_back', status: 'rolling_back', blurb: 'Restoring the backup taken before the patch.' },
+        { key: 'rolled_back', status: 'rolled_back', blurb: 'Backup restored. Your code is back as it was.' },
+        { key: 'rollback_failed', status: 'rollback_failed', blurb: 'The backup could not be restored. Check the site.' }
       ]
     },
     {
       id: 'other',
       title: 'Other',
       entries: [
-        { key: 'suspicious', flag: 'suspicious', blurb: 'Quarantined - prompt-injection or unsafe context; do not apply.' },
-        { key: 'ignored', status: 'ignored', blurb: 'Hidden from the default list.' },
-        { key: 'patch_not_needed', status: 'ignored', flag: 'patch_not_needed', blurb: 'Reject patch as not needed: Ignored list with Patch not needed.' },
+        { key: 'suspicious', flag: 'suspicious', blurb: 'Quarantined: the error looked unsafe for the AI (possible prompt injection). Do not apply.' },
+        { key: 'ignored', status: 'ignored', blurb: 'Hidden from the main list.' },
+        { key: 'patch_not_needed', status: 'ignored', flag: 'patch_not_needed', blurb: 'You rejected the patch as not needed. It stays in the Ignored list.' },
         {
           key: 'excluded',
           status: 'excluded',
-          blurb:
-            'Skipped by a workspace path rule or memory/OOM policy at ingest. Path-list edits reopen path-rule rows only; memory/OOM stay excluded. A short cause tip may appear beside Excluded.'
+          blurb: 'Skipped by a path rule or a memory limit rule, so it is not analyzed. Hover the badge for the cause.'
         },
         // Legacy dismissed/manual omitted from legend; labels remain for old-row badges.
       ]
     }
   ];
-  var STATUS_LEGEND = [];
-  STATUS_LEGEND_COLUMNS.forEach(function (col) {
-    col.entries.forEach(function (entry) { STATUS_LEGEND.push(entry); });
-  });
+
+  /** Badge(s) a row shows for a status legend entry (status pill + disposition badge). */
+  function statusLegendBadgeHtml(entry) {
+    var badgeHtml;
+    if (entry.flag === 'suspicious') {
+      badgeHtml = '<span class="patcherly-status-badge patcherly-status-badge--err" title="Quarantined - prompt-injection markers detected; patch must not be applied">Suspicious</span>';
+    } else if (entry.flag === 'patch_not_needed') {
+      badgeHtml = statusBadgeHtml('ignored')
+        + ' '
+        + '<span class="patcherly-status-badge patcherly-status-badge--warn" title="'
+        + escHtml(dText('patch_not_needed_title', 'AI patch rejected as not needed - kept in the ignored list'))
+        + '">' + escHtml(dText('patch_not_needed', 'Patch not needed')) + '</span>';
+    } else if (entry.flag === 'insufficient_context') {
+      badgeHtml = statusBadgeHtml('analyzed')
+        + ' '
+        + '<span class="patcherly-status-badge patcherly-status-badge--warn" title="'
+        + escHtml(dText('insufficient_context_title', 'Analysis finished but could not gather enough source context to propose a patch. When Patcherly lists the needed files, use Provide materials to paste them and continue.'))
+        + '">' + escHtml(dText('insufficient_context', 'Insufficient context')) + '</span>';
+    } else if (entry.flag === 'not_patchable') {
+      badgeHtml = statusBadgeHtml('analyzed')
+        + ' '
+        + '<span class="patcherly-status-badge patcherly-status-badge--warn" title="'
+        + escHtml(dText('not_patchable_title', 'Analysis finished without a draft patch.'))
+        + '">' + escHtml(dText('not_patchable', 'Not patchable')) + '</span>';
+    } else if (entry.flag === 'bad_patch') {
+      badgeHtml = statusBadgeHtml('analyzed')
+        + ' '
+        + '<span class="patcherly-status-badge patcherly-status-badge--err" title="'
+        + escHtml(dText('bad_patch_title', 'AI patch rejected as wrong - re-analyze for a better patch'))
+        + '">' + escHtml(dText('bad_patch', 'Bad patch')) + '</span>';
+    } else if (entry.flag === 'source_changed') {
+      badgeHtml = statusBadgeHtml('analyzed')
+        + ' '
+        + '<span class="patcherly-status-badge patcherly-status-badge--warn" title="'
+        + escHtml(dText('source_changed_title', 'Logged code no longer matches the file - Mark fixed or Delete'))
+        + '">' + escHtml(dText('source_changed', 'Source changed')) + '</span>';
+    } else if (entry.flag === 'stale_patch') {
+      badgeHtml = statusBadgeHtml('analyzed')
+        + ' '
+        + '<span class="patcherly-status-badge patcherly-status-badge--warn" title="'
+        + escHtml(dText('stale_patch_title', 'Live file no longer matches the patch pre-image - Mark fixed or Delete'))
+        + '">' + escHtml(dText('stale_patch', 'Stale patch')) + '</span>';
+    } else if (entry.flag === 'manually_fixed') {
+      badgeHtml = statusBadgeHtml('fixed')
+        + ' '
+        + '<span class="patcherly-status-badge patcherly-status-badge--warn" title="'
+        + escHtml(dText('manually_fixed_title', 'Resolved without applying the AI patch through Patcherly'))
+        + '">' + escHtml(dText('manually_fixed', 'Manually fixed')) + '</span>';
+    } else {
+      badgeHtml = statusBadgeHtml(entry.status, entry.dispatch);
+    }
+    return badgeHtml;
+  }
 
   function statusLegendHtml() {
-    var copy = legendUiCopy();
-    var html = legendShellOpen(copy.statusBadgesTitle, {
-      collapsible: true,
-      panelId: 'patcherly-status-legend-panel'
-    });
-    html += '<div class="patcherly-status-legend__columns">';
+    var html = '<div class="patcherly-status-legend">';
     STATUS_LEGEND_COLUMNS.forEach(function (col) {
-      html += '<div class="patcherly-status-legend__column">'
-        + '<p class="patcherly-status-legend__column-title">' + escHtml(col.title) + '</p>'
-        + '<div class="patcherly-status-legend__grid">';
+      var rows = '';
       col.entries.forEach(function (entry) {
         var blurb = (entry.blurbKey ? dText(entry.blurbKey, entry.blurb) : null)
           || entry.blurb
           || (entry.status ? formatStatusTooltip(entry.status, entry.dispatch) : '');
-        var badgeHtml;
-        if (entry.flag === 'suspicious') {
-          badgeHtml = '<span class="patcherly-status-badge patcherly-status-badge--err" title="Quarantined - prompt-injection markers detected; patch must not be applied">Suspicious</span>';
-        } else if (entry.flag === 'patch_not_needed') {
-          badgeHtml = statusBadgeHtml('ignored')
-            + ' '
-            + '<span class="patcherly-status-badge patcherly-status-badge--warn" title="'
-            + escHtml(dText('patch_not_needed_title', 'AI patch rejected as not needed - kept in the ignored list'))
-            + '">' + escHtml(dText('patch_not_needed', 'Patch not needed')) + '</span>';
-        } else if (entry.flag === 'insufficient_context') {
-          badgeHtml = statusBadgeHtml('analyzed')
-            + ' '
-            + '<span class="patcherly-status-badge patcherly-status-badge--warn" title="'
-            + escHtml(dText('insufficient_context_title', 'Analysis finished but could not gather enough source context to propose a patch. When Patcherly lists the needed files, use Provide materials to paste them and continue.'))
-            + '">' + escHtml(dText('insufficient_context', 'Insufficient context')) + '</span>';
-        } else if (entry.flag === 'not_patchable') {
-          badgeHtml = statusBadgeHtml('analyzed')
-            + ' '
-            + '<span class="patcherly-status-badge patcherly-status-badge--warn" title="'
-            + escHtml(dText('not_patchable_title', 'Analysis finished without a draft patch.'))
-            + '">' + escHtml(dText('not_patchable', 'Not patchable')) + '</span>';
-        } else if (entry.flag === 'bad_patch') {
-          badgeHtml = statusBadgeHtml('analyzed')
-            + ' '
-            + '<span class="patcherly-status-badge patcherly-status-badge--err" title="'
-            + escHtml(dText('bad_patch_title', 'AI patch rejected as wrong - re-analyze for a better patch'))
-            + '">' + escHtml(dText('bad_patch', 'Bad patch')) + '</span>';
-        } else if (entry.flag === 'source_changed') {
-          badgeHtml = statusBadgeHtml('analyzed')
-            + ' '
-            + '<span class="patcherly-status-badge patcherly-status-badge--warn" title="'
-            + escHtml(dText('source_changed_title', 'Logged code no longer matches the file - Mark fixed or Delete'))
-            + '">' + escHtml(dText('source_changed', 'Source changed')) + '</span>';
-        } else if (entry.flag === 'stale_patch') {
-          badgeHtml = statusBadgeHtml('analyzed')
-            + ' '
-            + '<span class="patcherly-status-badge patcherly-status-badge--warn" title="'
-            + escHtml(dText('stale_patch_title', 'Live file no longer matches the patch pre-image - Mark fixed or Delete'))
-            + '">' + escHtml(dText('stale_patch', 'Stale patch')) + '</span>';
-        } else if (entry.flag === 'manually_fixed') {
-          badgeHtml = statusBadgeHtml('fixed')
-            + ' '
-            + '<span class="patcherly-status-badge patcherly-status-badge--warn" title="'
-            + escHtml(dText('manually_fixed_title', 'Resolved without applying the AI patch through Patcherly'))
-            + '">' + escHtml(dText('manually_fixed', 'Manually fixed')) + '</span>';
-        } else {
-          badgeHtml = statusBadgeHtml(entry.status, entry.dispatch);
-        }
-        html += '<span class="patcherly-status-legend__item">'
-          + badgeHtml
-          + '<span class="patcherly-status-legend__text">';
-        if (blurb) {
-          html += '<span class="patcherly-status-legend__desc">' + escHtml(blurb) + '</span>';
-        }
-        html += '</span></span>';
+        rows += legendRowHtml(statusLegendBadgeHtml(entry), blurb);
       });
-      html += '</div></div>';
+      html += legendSectionHtml(col.title, rows);
     });
-    html += '</div>';
-    html += '<div class="patcherly-legend-shell__fade" aria-hidden="true"></div>';
-    html += legendShellClose(
-      legendHelpFooter(
-        'https://help.patcherly.com/error-management/understanding-errors/',
-        'Error statuses in Help'
-      )
-    );
-    return html;
+    html += legendHelpFooter('https://help.patcherly.com/error-management/understanding-errors/', 'Error statuses in Help');
+    return html + '</div>';
   }
 
-  function mountStatusLegend(containerId) {
-    var el = typeof containerId === 'string' ? document.getElementById(containerId) : containerId;
-    if (!el) return;
-    el.innerHTML = statusLegendHtml();
-    wireCollapsibleLegend(el.querySelector('.patcherly-legend-shell'), LEGEND_PERSIST_STATUS);
+  /**
+   * Toolbar "Legend" button: opens a side drawer with the status badge and action icon
+   * legends (tabs). Shared by the Errors and Demo pages.
+   */
+  function bindLegendButton(buttonId, opts) {
+    var btn = document.getElementById(buttonId);
+    if (!btn) return;
+    var copy = legendUiCopy();
+    var drawer = null;
+    function show(tab) {
+      drawer.querySelectorAll('.patcherly-legend-drawer__tab').forEach(function (t) {
+        var on = t.getAttribute('data-tab') === tab;
+        t.setAttribute('aria-selected', on ? 'true' : 'false');
+        t.classList.toggle('is-active', on);
+      });
+      drawer.querySelector('.patcherly-legend-drawer__body').innerHTML =
+        tab === 'actions' ? actionsLegendHtml(opts) : statusLegendHtml();
+    }
+    function close() {
+      if (drawer) drawer.hidden = true;
+      btn.setAttribute('aria-expanded', 'false');
+      if (btn.focus) btn.focus();
+    }
+    function build() {
+      drawer = document.createElement('div');
+      drawer.className = 'patcherly-legend-drawer';
+      drawer.setAttribute('role', 'dialog');
+      drawer.setAttribute('aria-modal', 'true');
+      drawer.setAttribute('aria-labelledby', buttonId + '-title');
+      drawer.innerHTML = '<div class="patcherly-legend-drawer__backdrop" data-close="1"></div>'
+        + '<aside class="patcherly-legend-drawer__panel" tabindex="-1">'
+        + '<header class="patcherly-legend-drawer__head">'
+        + '<div><h2 id="' + escHtml(buttonId) + '-title">' + escHtml(copy.title) + '</h2>'
+        + '<p>' + escHtml(copy.intro) + '</p></div>'
+        + '<button type="button" class="button-link patcherly-legend-drawer__close" data-close="1" aria-label="' + escHtml(copy.close) + '">\u2715</button>'
+        + '</header>'
+        + '<div class="patcherly-legend-drawer__tabs" role="tablist">'
+        + '<button type="button" role="tab" class="patcherly-legend-drawer__tab" data-tab="statuses">' + escHtml(copy.statusBadgesTitle) + '</button>'
+        + '<button type="button" role="tab" class="patcherly-legend-drawer__tab" data-tab="actions">' + escHtml(copy.actionIconsTitle) + '</button>'
+        + '</div>'
+        + '<div class="patcherly-legend-drawer__body"></div>'
+        + '</aside>';
+      document.body.appendChild(drawer);
+      drawer.addEventListener('click', function (e) {
+        var t = e.target;
+        if (t && t.getAttribute && t.getAttribute('data-close') === '1') close();
+        var tab = t && t.closest ? t.closest('.patcherly-legend-drawer__tab') : null;
+        if (tab) show(tab.getAttribute('data-tab'));
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && drawer && !drawer.hidden) close();
+      });
+    }
+    btn.setAttribute('aria-haspopup', 'dialog');
+    btn.setAttribute('aria-expanded', 'false');
+    btn.addEventListener('click', function () {
+      if (!drawer) build();
+      show('statuses');
+      drawer.hidden = false;
+      btn.setAttribute('aria-expanded', 'true');
+      var panel = drawer.querySelector('.patcherly-legend-drawer__panel');
+      if (panel && panel.focus) panel.focus();
+    });
   }
 
   // ── AI confidence ────────────────────────────────────────────────────
@@ -1308,7 +1296,37 @@
         || dText('not_patchable_title', 'Analysis finished without a draft patch.');
       return 'Not patchable. ' + reason;
     }
-    return 'No AI fix is available yet. Analyze this error with AI to generate a suggested fix and diff.';
+    return noFixStatusMessage(error);
+  }
+  /** Why there is no fix, by status (same copy as the dashboard); "Analyze" only when never analyzed. */
+  function noFixStatusMessage(error) {
+    var st = String(error.status || '').trim() || 'pending';
+    var withMaterials = Number(error.materials_followup_runs) > 0;
+    switch (st) {
+      case 'pending':
+        return withMaterials ? 'Analysis will run again with the materials you provided.'
+          : 'No AI fix is available yet. Analyze this error with AI to generate a suggested fix and diff.';
+      case 'pending_analysis':
+        return withMaterials
+          ? 'Analysis is running again with the materials you provided. The suggested fix appears here when it finishes.'
+          : 'Analysis is in progress. The suggested fix and diff appear here when it finishes.';
+      case 'analysis_failed': {
+        if (error.analysis_retry_scheduled) return 'Analysis failed and is retrying automatically. The suggested fix appears here if a retry succeeds.';
+        var reason = String(error.analysis_reason_display || '').trim();
+        return 'Analysis couldn\u2019t finish' + (reason ? ': ' + reason : '.') + ' Retry analysis to try again.';
+      }
+      case 'rolling_back':
+      case 'rolled_back':
+      case 'rollback_failed':
+        return 'The patch was rolled back, so there is no fix to show. The error timeline on your dashboard has the details.';
+      case 'failed':
+        return 'Applying the patch failed and its draft is no longer available. The error timeline on your dashboard has the details.';
+      case 'ignored':
+      case 'excluded':
+        return 'This error was hidden or excluded, so no fix was drafted.';
+      default:
+        return 'No AI fix is stored for this error. The error timeline on your dashboard shows what happened.';
+    }
   }
   /**
    * Re-analyze / Retry analysis - hide for Not patchable and all source drift;
@@ -1686,9 +1704,8 @@
     tableSkeletonRowsHtml: tableSkeletonRowsHtml,
     waitingIcon: waitingIcon,
     actionsLegendHtml: actionsLegendHtml,
-    mountActionsLegend: mountActionsLegend,
     statusLegendHtml: statusLegendHtml,
-    mountStatusLegend: mountStatusLegend,
+    bindLegendButton: bindLegendButton,
     formatDateTimeIso: formatDateTimeIso,
     normalizeConfidence: normalizeConfidence,
     formatConfidencePercent: formatConfidencePercent,

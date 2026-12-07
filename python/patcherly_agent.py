@@ -106,7 +106,7 @@ DEFAULT_API_URL = "https://api.patcherly.com"
 # Bumped automatically by setup/git-hooks/bump_version_from_branch.py (pre-commit) and the
 # update-release-latest.yml workflow so the value baked into every released tarball matches
 # the connector release version. Reported to the API on every context upload.
-PATCHERLY_CONNECTOR_VERSION = "2.14.3"
+PATCHERLY_CONNECTOR_VERSION = "2.14.5"
 
 
 def _is_explicit_server_url() -> bool:
@@ -649,6 +649,9 @@ class PatcherlyAgent:
             # Readiness-only sample (no ingest) when API marks pending.
             if bool(j.get('log_readiness_pending')):
                 await self._maybe_report_log_readiness()
+            # Dashboard "Request refresh": re-collect site context now (the upload clears the request).
+            if bool(j.get('context_refresh_requested')):
+                await self._collect_and_upload_context(force=True)
             await self._maybe_send_history_summary()
         except Exception as e:
             logging.debug(f"Failed to update exclude_paths: {e}")

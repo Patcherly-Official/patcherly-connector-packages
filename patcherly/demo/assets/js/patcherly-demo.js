@@ -1053,11 +1053,8 @@
     bindDemoColumnsMenu();
     applyColumnVisibility();
 
-    if (window.PatcherlyFormat && PatcherlyFormat.mountActionsLegend) {
-      PatcherlyFormat.mountActionsLegend('patcherly-demo-actions-legend', { includeIgnore: false });
-    }
-    if (window.PatcherlyFormat && PatcherlyFormat.mountStatusLegend) {
-      PatcherlyFormat.mountStatusLegend('patcherly-demo-status-legend');
+    if (window.PatcherlyFormat && PatcherlyFormat.bindLegendButton) {
+      PatcherlyFormat.bindLegendButton('patcherly-demo-legend-open', { includeIgnore: false });
     }
   }
 

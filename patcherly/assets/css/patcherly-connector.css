@@ -764,170 +764,45 @@
   }
 }
 
-/* Legend shells (Errors + Demo footers) - shared header, optional collapse. */
-.patcherly-legend-mount {
-  margin: 0;
-  padding: 0;
+/* Legend drawer (Errors + Demo toolbar "Legend"): status badges and action icons. */
+.patcherly-legend-drawer { position: fixed; inset: 0; z-index: 100000; }
+.patcherly-legend-drawer[hidden] { display: none; }
+.patcherly-legend-drawer__backdrop { position: absolute; inset: 0; background: rgba(15, 23, 42, 0.45); }
+.patcherly-legend-drawer__panel {
+  position: absolute; top: 32px; right: 0; bottom: 0; width: min(560px, 100vw);
+  display: flex; flex-direction: column; background: #fff;
+  border-left: 1px solid var(--pcx-card-border); box-shadow: -12px 0 40px rgba(15, 23, 42, 0.18); outline: none;
 }
-.patcherly-legend-shell {
-  margin: 10px 0 0;
-  padding: 10px 0 0;
-  border-top: 1px solid #e5e7eb;
-  font-size: 11px;
-  color: #6b7280;
+@media (max-width: 782px) { .patcherly-legend-drawer__panel { top: 46px; } }
+.patcherly-legend-drawer__head { display: flex; align-items: flex-start; gap: 12px; padding: 16px 18px 10px; }
+.patcherly-legend-drawer__head h2 { margin: 0 0 4px; font-size: 16px; }
+.patcherly-legend-drawer__head p { margin: 0; color: var(--pcx-muted); font-size: 13px; }
+.patcherly-legend-drawer__close { margin-left: auto; font-size: 16px; line-height: 1; color: var(--pcx-muted); text-decoration: none; }
+.patcherly-legend-drawer__tabs { display: flex; gap: 4px; padding: 0 18px; border-bottom: 1px solid var(--pcx-card-border); }
+.patcherly-legend-drawer__tab {
+  background: none; border: 0; border-bottom: 2px solid transparent; padding: 8px 10px; cursor: pointer;
+  font-size: 13px; font-weight: 600; color: var(--pcx-muted);
 }
-.patcherly-legend-shell__header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 8px;
+.patcherly-legend-drawer__tab.is-active { color: var(--pcx-emerald-deep); border-bottom-color: var(--pcx-emerald-deep); }
+.patcherly-legend-drawer__body { flex: 1; overflow-y: auto; padding: 16px 18px 24px; }
+.patcherly-status-legend,
+.patcherly-actions-legend { display: flex; flex-direction: column; gap: 12px; }
+.patcherly-legend-section { border: 1px solid var(--pcx-card-border); border-radius: 10px; padding: 12px 14px; background: #fafbfc; }
+.patcherly-legend-section__title {
+  margin: 0 0 10px; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--pcx-muted);
 }
-.patcherly-legend-shell__title {
-  margin: 0;
-  font-size: 11px;
-  font-weight: 600;
-  color: #6b7280;
+.patcherly-legend-rows {
+  display: grid; grid-template-columns: minmax(150px, auto) 1fr; gap: 10px 16px; margin: 0; padding: 0; list-style: none; align-items: start;
 }
-.patcherly-legend-shell__toggle {
-  background: none;
-  border: 0;
-  padding: 2px 6px;
-  font-size: 11px;
-  font-weight: 600;
-  color: #047857;
-  cursor: pointer;
-  border-radius: 4px;
-}
-.patcherly-legend-shell__toggle:hover,
-.patcherly-legend-shell__toggle:focus {
-  background: #f3f4f6;
-  outline: none;
-}
-.patcherly-legend-shell__panel {
-  position: relative;
-}
-.patcherly-legend-shell__panel--collapsed {
-  overflow: hidden;
-}
-.patcherly-legend-shell__fade {
-  display: none;
-  pointer-events: none;
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 32px;
-  background: linear-gradient(to top, #fff, transparent);
-}
-.patcherly-legend-shell__panel--collapsed .patcherly-legend-shell__fade {
-  display: block;
-}
-
-/* Row-action icon legend - 4-column grid, equal row heights. */
-.patcherly-actions-legend {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  align-items: stretch;
-  gap: 12px 16px;
-  margin: 0;
-  padding: 0;
-  font-size: 11px;
-  color: #6b7280;
-}
-.patcherly-actions-legend__item {
-  display: flex;
-  align-items: flex-start;
-  gap: 6px;
-  min-width: 0;
-  height: 100%;
-}
-.patcherly-actions-legend__item .patcherly-icon-btn {
-  width: 22px;
-  height: 22px;
-  flex-shrink: 0;
-  margin-top: 1px;
-  pointer-events: none;
-  cursor: default;
-}
-.patcherly-actions-legend__text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  flex: 1;
-  min-width: 0;
-}
-.patcherly-actions-legend__label {
-  color: #374151;
-  font-weight: 600;
-  font-size: 11px;
-  line-height: 1.3;
-}
-.patcherly-actions-legend__desc {
-  color: #6b7280;
-  font-size: 10px;
-  font-weight: 400;
-  line-height: 1.35;
-  flex: 1;
-}
-.patcherly-legend-help {
-  margin: 10px 0 0;
-  padding: 0;
-  text-align: right;
-  font-size: 11px;
-  line-height: 1.35;
-}
-.patcherly-legend-help a {
-  color: #6b7280;
-  text-decoration: none;
-}
-.patcherly-legend-help a:hover {
-  color: #047857;
-  text-decoration: underline;
-}
-@media (max-width: 782px) {
-  .patcherly-actions-legend {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-/* Status-badge legend (Errors + Demo footers) - below action icons. */
-.patcherly-status-legend__grid {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.patcherly-status-legend__item {
-  display: flex;
-  align-items: flex-start;
-  gap: 6px;
-  min-width: 0;
-  height: 100%;
-}
-.patcherly-status-legend__item .patcherly-status-badge {
-  flex-shrink: 0;
-  margin-top: 1px;
-  pointer-events: none;
-  cursor: default;
-  font-size: 10px;
-  padding: 0 5px;
-  line-height: 1.35;
-  font-weight: 600;
-}
-.patcherly-status-legend__text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  flex: 1;
-  min-width: 0;
-}
-.patcherly-status-legend__desc {
-  color: #6b7280;
-  font-size: 10px;
-  font-weight: 400;
-  line-height: 1.35;
-  flex: 1;
-}
+.patcherly-legend-row { display: contents; }
+.patcherly-legend-row__key { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.patcherly-legend-row__key .patcherly-icon-btn { width: 24px; height: 24px; flex-shrink: 0; pointer-events: none; cursor: default; }
+.patcherly-legend-row__key .patcherly-status-badge { pointer-events: none; cursor: default; }
+.patcherly-legend-row__label { font-weight: 600; color: #1f2937; font-size: 13px; }
+.patcherly-legend-row__desc { color: #4b5563; font-size: 13px; line-height: 1.45; }
+@media (max-width: 560px) { .patcherly-legend-rows { grid-template-columns: 1fr; gap: 4px; } .patcherly-legend-row__desc { margin-bottom: 8px; } }
+.patcherly-legend-help { margin: 0; font-size: 13px; }
+.patcherly-legend-help a { color: var(--pcx-emerald-deep); }
 
 /* Severity badges (Errors + Demo tables) */
 .patcherly-severity-badge {
@@ -1671,29 +1546,6 @@
   .patcherly-status-badge--loading {
     animation: none;
   }
-}
-.patcherly-status-legend__columns {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px 16px;
-}
-@media (max-width: 900px) {
-  .patcherly-status-legend__columns {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-@media (max-width: 560px) {
-  .patcherly-status-legend__columns {
-    grid-template-columns: 1fr;
-  }
-}
-.patcherly-status-legend__column-title {
-  margin: 0 0 6px;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: #6b7280;
 }
 
 /* Path rows + entitlement-gated Customize buttons (Connector Status panel). */

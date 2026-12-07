@@ -281,32 +281,20 @@ foreach (['.patcherly-icon-btn', '.patcherly-icon-btn--info', '.patcherly-icon-b
     }
 }
 
-if (strpos($fmtSrc, 'actionsLegendHtml') === false || strpos($fmtSrc, 'mountActionsLegend') === false) {
-    errors_demo_ui_fail('patcherly-format.js must export actionsLegendHtml() and mountActionsLegend() for the Errors/Demo action-icon legend.');
+if (strpos($fmtSrc, 'actionsLegendHtml') === false || strpos($fmtSrc, 'statusLegendHtml') === false || strpos($fmtSrc, 'bindLegendButton') === false) {
+    errors_demo_ui_fail('patcherly-format.js must build the action / status legends and export bindLegendButton() for the toolbar Legend drawer.');
 }
-if (strpos($cssSrc, '.patcherly-actions-legend') === false) {
-    errors_demo_ui_fail('patcherly-connector.css must style the horizontal row-action legend (.patcherly-actions-legend).');
+if (strpos($cssSrc, '.patcherly-legend-drawer') === false || strpos($cssSrc, '.patcherly-legend-rows') === false) {
+    errors_demo_ui_fail('patcherly-connector.css must style the Legend drawer and its rows.');
 }
-if (strpos($pluginSrc, 'patcherly-actions-legend') === false || strpos($demoPhpSrc, 'patcherly-demo-actions-legend') === false) {
-    errors_demo_ui_fail('Errors page and Demo page must expose action-icon legend mount points.');
+if (strpos($pluginSrc, 'patcherly-legend-open') === false || strpos($demoPhpSrc, 'patcherly-demo-legend-open') === false) {
+    errors_demo_ui_fail('Errors page and Demo page toolbars must have a Legend button.');
 }
-if (strpos($errSrc, 'mountActionsLegend') === false || strpos($demoJsSrc, 'mountActionsLegend') === false) {
-    errors_demo_ui_fail('patcherly-errors.js and patcherly-demo.js must mount the shared action-icon legend on bind().');
+if (strpos($errSrc, "bindLegendButton('patcherly-legend-open'") === false || strpos($demoJsSrc, "bindLegendButton('patcherly-demo-legend-open'") === false) {
+    errors_demo_ui_fail('patcherly-errors.js and patcherly-demo.js must bind the shared Legend drawer on bind().');
 }
-if (strpos($fmtSrc, 'statusLegendHtml') === false || strpos($fmtSrc, 'mountStatusLegend') === false) {
-    errors_demo_ui_fail('patcherly-format.js must export statusLegendHtml() and mountStatusLegend() for the Errors/Demo status-badge legend.');
-}
-if (strpos($cssSrc, '.patcherly-legend-shell') === false || strpos($cssSrc, '.patcherly-status-legend__grid') === false) {
-    errors_demo_ui_fail('patcherly-connector.css must style the collapsible legend shell and status-badge legend grid.');
-}
-if (strpos($fmtSrc, 'errors-legend-statuses') === false || strpos($fmtSrc, 'wireCollapsibleLegend') === false) {
-    errors_demo_ui_fail('patcherly-format.js status legend must use collapsible legend shell with persisted expand state.');
-}
-if (strpos($pluginSrc, 'patcherly-status-legend') === false || strpos($demoPhpSrc, 'patcherly-demo-status-legend') === false) {
-    errors_demo_ui_fail('Errors page and Demo page must expose status-badge legend mount points.');
-}
-if (strpos($errSrc, 'mountStatusLegend') === false || strpos($demoJsSrc, 'mountStatusLegend') === false) {
-    errors_demo_ui_fail('patcherly-errors.js and patcherly-demo.js must mount the shared status-badge legend on bind().');
+if (strpos($pluginSrc, 'patcherly-legend-mount') !== false || strpos($demoPhpSrc, 'patcherly-legend-mount') !== false) {
+    errors_demo_ui_fail('Legends live in the Legend drawer, not in page footer mounts.');
 }
 if (strpos($cssSrc, '.patcherly-status-badge--loading') === false && strpos($cssSrc, '.patcherly-status-badge--waiting') === false) {
     errors_demo_ui_fail('patcherly-connector.css must style waiting/applying status badges (.patcherly-status-badge--waiting or compat --loading).');
@@ -318,7 +306,7 @@ if (strpos($fmtSrc, "status === 'pending_analysis') return 'pulse'") === false
     && strpos($fmtSrc, 'status === "pending_analysis") return "pulse"') === false) {
     errors_demo_ui_fail('patcherly-format.js statusWaitingMotion must pulse pending_analysis (parity with dashboard errorStatus.ts).');
 }
-if (strpos($fmtSrc, 'Queued - waiting for AI analysis.') === false) {
+if (strpos($fmtSrc, 'In the queue for AI analysis.') === false) {
     errors_demo_ui_fail('patcherly-format.js STATUS_LEGEND pending_analysis blurb must describe waiting for AI analysis.');
 }
 if (strpos($fmtSrc, 'legendHelpFooter') === false || strpos($fmtSrc, 'Approving patches in Help') === false) {
@@ -619,8 +607,8 @@ if (strpos($fmtSrc, 'pre-apply backup') === false) {
 if (strpos($fmtSrc, 'Detail & history') === false) {
     errors_demo_ui_fail('patcherly-format.js ACTION_LEGEND must include Detail & history (dashboard parity).');
 }
-if (strpos($fmtSrc, 'patcherly-actions-legend__desc') === false || strpos($fmtSrc, 'description:') === false) {
-    errors_demo_ui_fail('patcherly-format.js ACTION_LEGEND entries must include short descriptions rendered in .patcherly-actions-legend__desc.');
+if (strpos($fmtSrc, 'patcherly-legend-row__desc') === false || strpos($fmtSrc, 'description:') === false) {
+    errors_demo_ui_fail('patcherly-format.js ACTION_LEGEND entries must include short descriptions rendered in .patcherly-legend-row__desc.');
 }
 if (strpos($fmtSrc, 'Approve for Analysis') !== false || strpos($fmtSrc, 'Queue this error for AI analysis') !== false) {
     errors_demo_ui_fail('patcherly-format.js ACTION_LEGEND must not use retired Approve for Analysis copy.');
