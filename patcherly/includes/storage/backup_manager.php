@@ -597,7 +597,7 @@ class Patcherly_BackupManager {
             }
             $path = $dir . DIRECTORY_SEPARATOR . $item;
             if (is_file($path)) {
-                if ($skip_protection_stubs && in_array($item, ['.htaccess', 'index.php', 'web.config'], true)) {
+                if ($skip_protection_stubs && in_array($item, ['.htaccess', 'index.php', 'index.html', 'web.config'], true)) {
                     continue;
                 }
                 $total += (int) @filesize($path);

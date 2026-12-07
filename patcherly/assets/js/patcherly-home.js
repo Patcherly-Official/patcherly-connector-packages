@@ -589,8 +589,76 @@
     showUpgradeBar(true, billingUrl || cfg.billingUpgradeUrl || '');
   }
 
+  /** 495 → "8h 15m" (same as the dashboard savings cards). */
+  function formatMinutes(min) {
+    var total = Math.round(Number(min) || 0);
+    var h = Math.floor(total / 60);
+    var m = total % 60;
+    if (h === 0) return m + 'm';
+    return m === 0 ? h + 'h' : h + 'h ' + m + 'm';
+  }
+
+  /**
+   * Connect-time log history card (status `history_summary`): stats, top issues and the
+   * estimates the API computed. Hidden once the server prunes the summary.
+   */
+  function renderHistorySummary(data) {
+    var card = $('patcherly-history-card');
+    if (!card) return;
+    var h = data && data.history_summary;
+    if (!h || !h.totals) {
+      card.hidden = true;
+      return;
+    }
+    var q = function (sel) { return card.querySelector(sel); };
+    q('.patcherly-history-card__intro').textContent = t('historyIntro', 'From the last %d days of your logs, read once when you connected. These old errors are not in your error list; if one happens again, Patcherly catches it.').replace('%d', String(h.window_days || 30));
+    q('.patcherly-history-card__stats').innerHTML = [
+      [t('historyIssues', 'Issues'), h.totals.issues, ''],
+      [t('historyFatal', 'Fatal errors'), h.totals.fatal, h.totals.fatal > 0 ? ' patcherly-history-card__stat--fatal' : ''],
+      [t('historyLast7', 'Last 7 days'), h.totals.last_7_days, '']
+    ].map(function (x) {
+      return '<div class="patcherly-history-card__stat' + x[2] + '"><span>' + escHtml(x[0]) + '</span><strong>' + escHtml(formatNum(x[1])) + '</strong></div>';
+    }).join('');
+    q('.patcherly-history-card__issues').innerHTML = (h.top_groups || []).map(function (g) {
+      var where = g.file ? g.file + (g.line != null ? ':' + g.line : '') : '';
+      return '<li><span class="patcherly-history-card__level patcherly-history-card__level--' + escHtml(g.level) + '">' + escHtml(g.level) + '</span> ' +
+        '<code>' + escHtml(g.message) + '</code>' + (where ? ' <span class="patcherly-history-card__where">' + escHtml(where) + '</span>' : '') +
+        ' <span class="patcherly-history-card__count">×' + escHtml(formatNum(g.count)) + '</span></li>';
+    }).join('');
+    var lines = [];
+    var row = function (label, byHand, withUs) {
+      return '<tr><th scope="row">' + escHtml(label) + '</th><td>' + escHtml(byHand) + '</td><td class="patcherly-history-card__with">' + escHtml(withUs) + '</td></tr>';
+    };
+    if (h.debugging) {
+      lines.push(row(
+        t('historyDebugging', 'Fixing the fatal errors'),
+        formatMinutes(h.debugging.by_hand_minutes) + ' · ' + formatMoney(h.debugging.by_hand_cost),
+        formatMinutes(h.debugging.with_patcherly_minutes) + ' ' + t('historyReview', 'review')
+      ));
+    }
+    if (h.store) {
+      lines.push(row(
+        t('historyStore', 'Lost sales while the store was down') + ' (' + t('historyPerHour', '%s lost per hour down').replace('%s', formatMoney(h.store.lost_per_hour)) + ')',
+        formatMinutes(h.store.down_by_hand_minutes) + ' · ' + formatMoney(h.store.lost_sales_by_hand),
+        formatMinutes(h.store.down_with_patcherly_minutes) + ' · ' + formatMoney(h.store.lost_sales_with_patcherly)
+      ));
+    }
+    q('.patcherly-history-card__savings').innerHTML = lines.length
+      ? '<table class="patcherly-history-card__table"><thead><tr><td></td><th scope="col">' + escHtml(t('historyByHand', 'By hand')) + '</th><th scope="col">' + escHtml(t('historyWithUs', 'With Patcherly')) + '</th></tr></thead><tbody>' + lines.join('') + '</tbody></table>' +
+        (h.store && h.store.typical ? '<p class="description">' + escHtml(t('historyTypical', 'No fatal errors in your logs: the store line shows one typical fatal error.')) + '</p>' : '')
+      : '';
+    var link = q('.patcherly-history-card__link');
+    var url = (data && data.metrics_dashboard_url) || '';
+    if (link) {
+      link.hidden = !url;
+      if (url) link.href = url;
+    }
+    card.hidden = false;
+  }
+
   function renderMetrics(data) {
     applyMetricsFormat(data);
+    renderHistorySummary(data);
     var paired = cfg.oauthConnected || (data && data.target_id);
     if (!paired) {
       renderMetricsUnpaired();

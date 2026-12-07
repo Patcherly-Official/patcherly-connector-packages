@@ -4,7 +4,7 @@
  * Description: The WordPress connector for <a href="https://patcherly.com" target="_blank">Patcherly</a>: monitor your site for errors and fix them automatically in seconds, safely and without downtime.
  * Text Domain: patcherly
  * Domain Path: /languages
- * Version: 2.14.3
+ * Version: 2.14.4
  * Requires at least: 5.3
  * Tested up to: 7.1
  * Requires PHP: 7.4
@@ -1248,6 +1248,19 @@ class Patcherly_Connector_Plugin {
                     'noAudit'           => __('No audit events yet for this site', 'patcherly'),
                     'pairToStartErrors' => __('Connect to see recent errors', 'patcherly'),
                     'noRecentErrors'    => __('No recent errors for this site', 'patcherly'),
+                    /* translators: %d: number of days of logs scanned when the site was connected */
+                    'historyIntro'      => __('From the last %d days of your logs, read once when you connected. These old errors are not in your error list; if one happens again, Patcherly catches it.', 'patcherly'),
+                    'historyIssues'     => __('Issues', 'patcherly'),
+                    'historyFatal'      => __('Fatal errors', 'patcherly'),
+                    'historyLast7'      => __('Last 7 days', 'patcherly'),
+                    'historyByHand'     => __('By hand', 'patcherly'),
+                    'historyWithUs'     => __('With Patcherly', 'patcherly'),
+                    'historyDebugging'  => __('Fixing the fatal errors', 'patcherly'),
+                    'historyReview'     => __('review', 'patcherly'),
+                    'historyStore'      => __('Lost sales while the store was down', 'patcherly'),
+                    /* translators: %s: money lost per hour while the store is down */
+                    'historyPerHour'    => __('%s lost per hour down', 'patcherly'),
+                    'historyTypical'    => __('No fatal errors in your logs: the store line shows one typical fatal error.', 'patcherly'),
                     'viewErrorsPlugin'  => __('View all errors →', 'patcherly'),
                     'msgExpandHint'     => __('Click to expand', 'patcherly'),
                     'msgCollapseHint'   => __('Click to collapse', 'patcherly'),
@@ -3349,6 +3362,7 @@ class Patcherly_Connector_Plugin {
             <?php $this->maybe_render_wp_plugin_update_notice(); ?>
             <?php $this->render_monitoring_live_section($is_paired && !$refresh_failed); ?>
             <?php $this->render_metrics_grid(); ?>
+            <?php $this->render_history_summary_card(); ?>
             <?php $this->render_wp_custom_error_log_warning(true); ?>
             <?php $this->render_logging_readiness_overview_tip(); ?>
             <?php $this->maybe_render_post_pair_setup_banner(); ?>
@@ -3475,6 +3489,24 @@ class Patcherly_Connector_Plugin {
                 <p id="patcherly-monitoring-live-msg" class="patcherly-monitoring-live__msg"><?php echo esc_html($msg); ?></p>
                 <ul id="patcherly-monitoring-live-checks" class="patcherly-monitoring-live__checks" hidden></ul>
             </div>
+        </div>
+        <?php
+    }
+
+    /**
+     * Connect-time log history (filled by patcherly-home.js from the status response
+     * `history_summary`). Shown only while the server keeps the summary: it is removed
+     * 7 days after the first new error, when the real metrics take over.
+     */
+    private function render_history_summary_card() {
+        ?>
+        <div id="patcherly-history-card" class="patcherly-card patcherly-history-card" hidden>
+            <h2><?php esc_html_e('What already happened on this site', 'patcherly'); ?></h2>
+            <p class="patcherly-history-card__intro"></p>
+            <div class="patcherly-history-card__stats"></div>
+            <ul class="patcherly-history-card__issues"></ul>
+            <div class="patcherly-history-card__savings"></div>
+            <a class="patcherly-history-card__link" href="#" target="_blank" rel="noopener noreferrer" hidden><?php esc_html_e('See the full breakdown on your dashboard →', 'patcherly'); ?></a>
         </div>
         <?php
     }

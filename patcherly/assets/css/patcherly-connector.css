@@ -2333,6 +2333,25 @@
   grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
   gap: 12px;
 }
+/* Connect-time log history (Home, while the server keeps the scan summary). */
+.patcherly-history-card h2 { margin: 0 0 4px; }
+.patcherly-history-card__intro { margin: 0 0 12px; color: var(--pcx-muted); }
+.patcherly-history-card__stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
+.patcherly-history-card__stat { border: 1px solid var(--pcx-card-border); border-radius: 10px; padding: 10px 14px; }
+.patcherly-history-card__stat span { display: block; font-size: 12px; color: var(--pcx-muted); }
+.patcherly-history-card__stat strong { font-size: 20px; }
+.patcherly-history-card__stat--fatal strong { color: #dc2626; }
+.patcherly-history-card__issues { margin: 0 0 12px; padding: 0; list-style: none; }
+.patcherly-history-card__issues li { padding: 6px 0; border-top: 1px solid var(--pcx-card-border); overflow-wrap: anywhere; }
+.patcherly-history-card__level { font-weight: 600; text-transform: capitalize; }
+.patcherly-history-card__level--fatal, .patcherly-history-card__level--error { color: #dc2626; }
+.patcherly-history-card__level--warning { color: #ca8a04; }
+.patcherly-history-card__where, .patcherly-history-card__count { color: var(--pcx-muted); font-size: 12px; }
+.patcherly-history-card__table { width: 100%; border-collapse: collapse; margin-bottom: 8px; }
+.patcherly-history-card__table th, .patcherly-history-card__table td { text-align: left; padding: 6px 8px; border-top: 1px solid var(--pcx-card-border); }
+.patcherly-history-card__with { color: var(--pcx-emerald-deep); font-weight: 600; }
+.patcherly-history-card__link { display: inline-block; margin-top: 4px; }
+@media (max-width: 600px) { .patcherly-history-card__stats { grid-template-columns: 1fr; } }
 .patcherly-metric-card {
   border: 1px solid var(--pcx-card-border);
   border-radius: 10px;

@@ -71,6 +71,8 @@ if (!function_exists('plugin_dir_path'))            { function plugin_dir_path($
 if (!function_exists('plugin_dir_url'))             { function plugin_dir_url($f) { return 'http://example.test/' . basename(dirname($f)) . '/'; } }
 if (!function_exists('plugin_basename'))            { function plugin_basename($f) { return basename(dirname($f)) . '/' . basename($f); } }
 if (!function_exists('patcherly_debug_log'))        { function patcherly_debug_log($_m, $_c = []) {} }
+// No recent file-content cache: the basename fallback in path_resolve.php finds nothing.
+if (!function_exists('get_transient'))              { function get_transient($_k) { return false; } }
 
 // Load the shared resolver (delegated from Patcherly_Connector_Plugin::resolve_patch_target_candidates).
 $pluginSource = file_get_contents(dirname(__DIR__) . '/patcherly.php');

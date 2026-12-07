@@ -10,6 +10,7 @@
 
 /* BEGIN GENERATED_AUDIT_DISPLAY */
   var EVENT_LABELS = {
+    "access_denied": "Access Denied",
     "acknowledge": "Alert Acknowledged",
     "activate_cascade": "Activate Cascade",
     "add_language_framework": "Language/Framework Added",
@@ -316,6 +317,7 @@
   };
 
   var EVENT_VARIANT = {
+    "access_denied": "warning",
     "acknowledge": "success",
     "activate_cascade": "accent",
     "add_language_framework": "success",
