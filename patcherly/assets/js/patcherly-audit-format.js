@@ -277,12 +277,14 @@
   };
 
   var CATEGORY_LABELS = {
+    "connector": "Connector",
+    "data_lifecycle": "Data lifecycle",
     "email": "Emails",
-    "error_workflow": "Error Workflow",
+    "error_workflow": "Error workflow",
     "security": "Security",
     "system": "System",
     "unknown": "Unknown",
-    "user_action": "User Action",
+    "user_action": "User actions",
   };
 
   var STEP_LABELS = {

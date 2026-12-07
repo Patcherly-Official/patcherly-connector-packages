@@ -4,7 +4,7 @@
  * Description: The WordPress connector for <a href="https://patcherly.com" target="_blank">Patcherly</a>: monitor your site for errors and fix them automatically in seconds, safely and without downtime.
  * Text Domain: patcherly
  * Domain Path: /languages
- * Version: 2.14.2
+ * Version: 2.14.3
  * Requires at least: 5.3
  * Tested up to: 7.1
  * Requires PHP: 7.4
@@ -223,6 +223,8 @@ class Patcherly_Connector_Plugin {
     const OPTION_EXCLUDE_PATHS_CACHE_TIME = 'patcherly_exclude_paths_cache_time';
     const OPTION_LOG_PATHS = 'patcherly_log_paths';
     const OPTION_LOG_PATHS_CACHE_TIME = 'patcherly_log_paths_cache_time';
+    /** Target id whose one-time log history summary was sent (or skipped). */
+    const OPTION_HISTORY_SCAN_TARGET = 'patcherly_history_scan_target';
     const OPTION_MENU_BADGE_COUNT = 'patcherly_menu_badge_count';
     const OPTION_MENU_BADGE_COUNT_TIME = 'patcherly_menu_badge_count_time';
     /** Show the Patcherly shield in wp-admin top bar. Default on ('1'). */
@@ -5043,14 +5045,11 @@ class Patcherly_Connector_Plugin {
             $key = $rel_path;
             $is_new_path = !array_key_exists($key, $offsets);
             $offset = $offsets[$key] ?? 0;
-            if ($is_new_path && is_readable($abs)) {
+            if ($is_new_path) {
+                // First time we see this path: start at EOF. Errors already in the
+                // file go to the one-time history summary, not the error list.
                 clearstatcache(true, $abs);
-                $size = (int) @filesize($abs);
-                if ($size > 0) {
-                    // First time we see this path - scan the tail so a recent error
-                    // is not missed because we jumped straight to EOF.
-                    $offset = max(0, $size - (64 * 1024));
-                }
+                $offset = max(0, (int) @filesize($abs));
             }
             $prior_since = isset($carry[$key]) ? (float) $carry[$key] : null;
             $result = $this->tail_log_file_events($abs, $offset, $prior_since);
@@ -5069,6 +5068,7 @@ class Patcherly_Connector_Plugin {
             patcherly_write_log_carry($carry);
         }
         patcherly_write_coord(['owner' => 'main', 'last_log_poll_at' => time()]);
+        $this->maybe_send_history_summary($paths);
         if ($enqueued > 0) {
             $this->queueManager->drainQueue(function ($payload) {
                 $server_url = self::get_configured_server_url();
@@ -5114,6 +5114,90 @@ class Patcherly_Connector_Plugin {
         }
         $this->maybe_process_rolling_back_errors('log_poll', null, true);
         $this->maybe_reconcile_applying_test_results();
+    }
+
+    /**
+     * One-time log history summary for the dashboard first-run setup.
+     *
+     * Asks the API whether to scan (the user may have turned it off while
+     * connecting), reads the end of each monitored log, groups the error lines
+     * of the last days locally (sanitized) and sends one summary. Done once per
+     * paired site; an API without the route (404) also counts as done.
+     *
+     * @param string[] $paths Monitored log paths (as configured, relative or absolute).
+     */
+    private function maybe_send_history_summary(array $paths): void {
+        $target_id  = (string) get_option(self::OPTION_TARGET_ID, '');
+        $server_url = self::get_configured_server_url();
+        if ($target_id === '' || !$server_url || get_option(self::OPTION_HISTORY_SCAN_TARGET, '') === $target_id) {
+            return;
+        }
+        $done = static function () use ($target_id): void {
+            update_option(self::OPTION_HISTORY_SCAN_TARGET, $target_id, false);
+        };
+        $base = PatcherlyApiPaths::appPath('targets', rawurlencode($target_id), 'history-summary');
+
+        $req_path = $base . '/request';
+        $headers  = $this->sign_request('GET', $req_path, '', ['Content-Type' => 'application/json']);
+        if (empty($headers['Authorization'])) {
+            return;
+        }
+        $resp = wp_remote_get($server_url . $req_path, ['timeout' => 10, 'headers' => $headers]);
+        if (is_wp_error($resp)) {
+            return;
+        }
+        $code = (int) wp_remote_retrieve_response_code($resp);
+        if ($code === 404) {
+            $done();
+            return;
+        }
+        $req = $code === 200 ? json_decode((string) wp_remote_retrieve_body($resp), true) : null;
+        if (!is_array($req)) {
+            return;
+        }
+        if (empty($req['scan'])) {
+            $done();
+            return;
+        }
+
+        if (!function_exists('patcherly_history_group_events')) {
+            require_once __DIR__ . '/includes/monitoring/history_summary.php';
+        }
+        if (!function_exists('patcherly_sanitize_log_line_for_ingest')) {
+            require_once __DIR__ . '/includes/security/sanitizer.php';
+        }
+        $window_days = max(1, (int) ($req['window_days'] ?? 30));
+        $readable    = [];
+        foreach ($paths as $rel_path) {
+            $abs = is_string($rel_path) && $rel_path !== '' ? $this->resolve_log_absolute_path($rel_path) : null;
+            if ($abs && is_readable($abs)) {
+                $readable[$abs] = true;
+            }
+        }
+        $budget = $readable ? intdiv(max(1, (int) ($req['max_bytes'] ?? 2097152)), count($readable)) : 0;
+        $events = [];
+        foreach (array_keys($readable) as $abs) {
+            foreach (patcherly_history_read_events($abs, $budget) as $event) {
+                $events[] = patcherly_sanitize_log_line_for_ingest($event);
+            }
+        }
+        $groups = patcherly_history_group_events($events, time() - $window_days * DAY_IN_SECONDS, (int) ($req['max_groups'] ?? 200));
+        $woo    = class_exists('WooCommerce')
+            ? ['active' => true, 'currency' => function_exists('get_woocommerce_currency') ? (string) get_woocommerce_currency() : null]
+            : ['active' => false];
+        $body = wp_json_encode(['window_days' => $window_days, 'groups' => $groups, 'woocommerce' => $woo]);
+        if (!is_string($body)) {
+            return;
+        }
+        $headers = $this->sign_request('POST', $base, $body, ['Content-Type' => 'application/json']);
+        $resp    = wp_remote_post($server_url . $base, ['timeout' => 15, 'headers' => $headers, 'body' => $body]);
+        if (is_wp_error($resp)) {
+            return;
+        }
+        $code = (int) wp_remote_retrieve_response_code($resp);
+        if (($code >= 200 && $code < 300) || $code === 404 || $code === 409) {
+            $done();
+        }
     }
 
     /**

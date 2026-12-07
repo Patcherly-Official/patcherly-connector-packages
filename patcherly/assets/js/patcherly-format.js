@@ -117,7 +117,6 @@
     analysis_failed: true,
     excluded: true,
     failed: true,
-    rolled_back: true,
     rollback_failed: true
   };
 

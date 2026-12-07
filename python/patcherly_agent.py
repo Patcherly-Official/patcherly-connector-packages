@@ -106,7 +106,7 @@ DEFAULT_API_URL = "https://api.patcherly.com"
 # Bumped automatically by setup/git-hooks/bump_version_from_branch.py (pre-commit) and the
 # update-release-latest.yml workflow so the value baked into every released tarball matches
 # the connector release version. Reported to the API on every context upload.
-PATCHERLY_CONNECTOR_VERSION = "2.14.2"
+PATCHERLY_CONNECTOR_VERSION = "2.14.3"
 
 
 def _is_explicit_server_url() -> bool:
@@ -649,6 +649,7 @@ class PatcherlyAgent:
             # Readiness-only sample (no ingest) when API marks pending.
             if bool(j.get('log_readiness_pending')):
                 await self._maybe_report_log_readiness()
+            await self._maybe_send_history_summary()
         except Exception as e:
             logging.debug(f"Failed to update exclude_paths: {e}")
 
@@ -714,6 +715,65 @@ class PatcherlyAgent:
             logging.debug("log readiness report error: %s", exc)
         finally:
             self._log_readiness_inflight = False
+
+    async def _maybe_send_history_summary(self) -> None:
+        """One-time log history summary for the dashboard first-run setup.
+
+        Asks the API whether to scan, reads the end of each monitored log, groups
+        the error lines of the last days (sanitized) and sends one summary. Never
+        ingested as errors. The API answers scan=false once a summary exists.
+        """
+        if getattr(self, "_history_summary_done", False) or not self.target_id or not self._ensure_fresh_oauth():
+            return
+        from lib.history_summary import group_history_events, read_log_tail
+        from sanitizer import sanitize_log_line_for_ingest
+
+        base = _api_paths.app_path("targets", str(self.target_id), "history-summary")
+        try:
+            req_path = f"{base}/request"
+            r = await self.session.get(
+                self._build_api_endpoint(req_path), headers=self._sign_request("GET", req_path), timeout=15.0
+            )
+            if r.status_code == 404:
+                self._history_summary_done = True
+                return
+            if r.status_code != 200:
+                return
+            req = r.json() or {}
+            if not req.get("scan"):
+                self._history_summary_done = True
+                return
+            paths = []
+            for log_path in self._dedupe_log_paths(
+                [p for p in self.log_paths if isinstance(p, str) and p.strip()] or [self.log_file]
+            ):
+                try:
+                    _validate_log_path(log_path)
+                except Exception:
+                    continue
+                if os.path.exists(log_path):
+                    paths.append(log_path)
+            budget = int(req.get("max_bytes") or 2097152) // len(paths) if paths else 0
+            events: List[str] = []
+            for log_path in paths:
+                lines: List[str] = []
+                for line in read_log_tail(log_path, budget).splitlines():
+                    for occurrence in self._split_log_occurrences(line):
+                        lines.append(occurrence + "\n")
+                events.extend(sanitize_log_line_for_ingest(ev) for ev in self._extract_error_events(lines))
+            window_days = max(1, int(req.get("window_days") or 30))
+            groups = group_history_events(events, time.time() - window_days * 86400, int(req.get("max_groups") or 200))
+            body = json.dumps({"window_days": window_days, "groups": groups})
+            resp = await self.session.post(
+                self._build_api_endpoint(base),
+                headers={**self._sign_request("POST", base, body), "Content-Type": "application/json"},
+                content=body,
+                timeout=20.0,
+            )
+            if resp.status_code < 300 or resp.status_code in (404, 409):
+                self._history_summary_done = True
+        except Exception as exc:
+            logging.debug("history summary error: %s", exc)
 
     async def _maybe_apply_connector_update(self, intent: object) -> None:
         """Download+verify CDN archive when status returns connector_update intent."""

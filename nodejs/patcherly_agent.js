@@ -237,7 +237,7 @@ const { DEFAULT_API_URL, getConfiguredServerUrl, isExplicitApiBaseConfigured } =
  * update-release-latest.yml workflow so the value baked into every released tarball matches
  * the connector release version. Reported to the API on every context upload.
  */
-const PATCHERLY_CONNECTOR_VERSION = '2.14.1';
+const PATCHERLY_CONNECTOR_VERSION = '2.14.3';
 // So auth_provider User-Agent matches the agent version anchor (not only package.json).
 if (!process.env.PATCHERLY_CONNECTOR_VERSION) {
     process.env.PATCHERLY_CONNECTOR_VERSION = PATCHERLY_CONNECTOR_VERSION;
@@ -1003,6 +1003,7 @@ async function updateExcludePaths() {
         if (j.log_readiness_pending) {
             await maybeReportLogReadiness();
         }
+        await maybeSendHistorySummary();
     } catch (e) {
         // Non-critical
     }
@@ -1057,6 +1058,62 @@ async function maybeReportLogReadiness() {
         console.debug('log readiness report error', exc && exc.message ? exc.message : exc);
     } finally {
         logReadinessInflight = false;
+    }
+}
+
+let historySummaryDone = false;
+
+/**
+ * One-time log history summary for the dashboard first-run setup: asks the API
+ * whether to scan, reads the end of each monitored log, groups the error lines
+ * of the last days (sanitized) and sends one summary. Never ingested as errors.
+ * The API answers scan=false once a summary exists, so a restart does not resend.
+ */
+async function maybeSendHistorySummary() {
+    if (historySummaryDone || !TARGET_ID) return;
+    const base = appPath('targets', String(TARGET_ID), 'history-summary');
+    try {
+        const reqPath = `${base}/request`;
+        const reqHeaders = await signRequest('GET', reqPath, '', { 'Content-Type': 'application/json' });
+        const r = await fetch(buildApiEndpoint(reqPath), { method: 'GET', headers: reqHeaders });
+        if (r.status === 404) {
+            historySummaryDone = true;
+            return;
+        }
+        if (!r.ok) return;
+        const req = await r.json();
+        if (!req || !req.scan) {
+            historySummaryDone = true;
+            return;
+        }
+        const { groupHistoryEvents, readLogTail } = require('./lib/history_summary.js');
+        const paths = monitoredLogPaths().filter((p) => {
+            try {
+                validateLogPath(p);
+                return fs.existsSync(p);
+            } catch (_) {
+                return false;
+            }
+        });
+        const budget = paths.length ? Math.floor((Number(req.max_bytes) || 2097152) / paths.length) : 0;
+        const events = [];
+        for (const p of paths) {
+            for (const ev of extractErrorContext(readLogTail(p, budget))) {
+                events.push(sanitizeLogLineForIngest(ev));
+            }
+        }
+        const windowDays = Math.max(1, Number(req.window_days) || 30);
+        const groups = groupHistoryEvents(events, Date.now() - windowDays * 86400000, Number(req.max_groups) || 200);
+        const body = JSON.stringify({ window_days: windowDays, groups });
+        const headers = await signRequest('POST', base, body, { 'Content-Type': 'application/json' });
+        const resp = await fetch(buildApiEndpoint(base), {
+            method: 'POST',
+            headers: { ...headers, 'Content-Type': 'application/json' },
+            body,
+        });
+        if (resp.ok || resp.status === 404 || resp.status === 409) historySummaryDone = true;
+    } catch (exc) {
+        console.debug('history summary error', exc && exc.message ? exc.message : exc);
     }
 }
 
