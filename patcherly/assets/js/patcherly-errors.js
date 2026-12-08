@@ -1358,6 +1358,12 @@
           ? F.canShowApproveFixAction(row)
           : (F.isPatchReadyStatus && F.isPatchReadyStatus(row.status));
         var canMark = F.canMarkFixedManually ? F.canMarkFixedManually(row) : false;
+        if (canApprove && cfg.termsAiFixesUrl) {
+          contentEl.insertAdjacentHTML('beforeend', '<p class="description patcherly-fix-modal__terms">'
+            + esc(cfg.applyTermsNote || 'AI fixes can be wrong. Applying this patch is your decision, so review it first.')
+            + ' <a href="' + esc(cfg.termsAiFixesUrl) + '" target="_blank" rel="noopener noreferrer">'
+            + esc(cfg.termsLabel || 'Terms') + '</a></p>');
+        }
         if (canApprove) {
           footHtml += '<button type="button" class="button patcherly-fix-modal__btn patcherly-fix-modal__btn--success" data-preview-act="approve_fix" data-preview-id="'
             + esc(id) + '">'

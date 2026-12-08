@@ -619,6 +619,14 @@
     ].map(function (x) {
       return '<div class="patcherly-history-card__stat' + x[2] + '"><span>' + escHtml(x[0]) + '</span><strong>' + escHtml(formatNum(x[1])) + '</strong></div>';
     }).join('');
+    var deprecatedEl = q('.patcherly-history-card__deprecated');
+    if (deprecatedEl) {
+      var deprecated = Number(h.totals.deprecated) || 0;
+      deprecatedEl.textContent = deprecated === 1
+        ? t('historyDeprecatedOne', '1 deprecation warning that will break on a newer PHP version.')
+        : t('historyDeprecated', '%d deprecation warnings that will break on a newer PHP version.').replace('%d', formatNum(deprecated));
+      deprecatedEl.hidden = deprecated === 0;
+    }
     q('.patcherly-history-card__issues').innerHTML = (h.top_groups || []).map(function (g) {
       var where = g.file ? g.file + (g.line != null ? ':' + g.line : '') : '';
       return '<li><span class="patcherly-history-card__level patcherly-history-card__level--' + escHtml(g.level) + '">' + escHtml(g.level) + '</span> ' +
@@ -993,7 +1001,46 @@
     }
   }
 
+  /**
+   * WP core relocates #wpbody-content > .notice:not(.inline) after the first h1/h2.
+   * On Home that h2 lives inside Monitoring live, so foreign plugin notices land mid-card.
+   * Move them above the Patcherly brand header. Skip .inline and Patcherly-owned dry-run.
+   */
+  function hoistForeignAdminNotices() {
+    var content = document.getElementById('wpbody-content');
+    var header = content && content.querySelector('.patcherly-brand-header');
+    if (!content || !header || !header.parentNode) return;
+    var list = [];
+    function consider(el) {
+      if (!el || !el.classList || el.classList.contains('inline') || el.classList.contains('patcherly-dry-run-notice')) {
+        return;
+      }
+      if (list.indexOf(el) !== -1) return;
+      // Already a sibling sitting above the brand header — leave alone.
+      if (el.parentNode === header.parentNode &&
+          (el.compareDocumentPosition(header) & Node.DOCUMENT_POSITION_FOLLOWING)) {
+        return;
+      }
+      list.push(el);
+    }
+    Array.prototype.forEach.call(content.children, function (el) {
+      if (el.classList && el.classList.contains('notice')) consider(el);
+    });
+    var wrap = content.querySelector('.patcherly-wrap');
+    if (wrap) {
+      Array.prototype.forEach.call(wrap.querySelectorAll('.notice:not(.inline)'), consider);
+    }
+    if (!list.length) return;
+    var frag = document.createDocumentFragment();
+    list.forEach(function (el) { frag.appendChild(el); });
+    header.parentNode.insertBefore(frag, header);
+  }
+
   function init() {
+    hoistForeignAdminNotices();
+    // WP common.js may relocate notices after our first run — hoist again once.
+    window.setTimeout(hoistForeignAdminNotices, 0);
+    window.addEventListener('load', hoistForeignAdminNotices, { once: true });
     bindAccountBar();
     bindRecentErrorsMsgToggle();
     if (!cfg.oauthConnected) {

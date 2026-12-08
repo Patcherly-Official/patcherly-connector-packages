@@ -4,7 +4,7 @@
  * Description: The WordPress connector for <a href="https://patcherly.com" target="_blank">Patcherly</a>: monitor your site for errors and fix them automatically in seconds, safely and without downtime.
  * Text Domain: patcherly
  * Domain Path: /languages
- * Version: 2.14.5
+ * Version: 2.14.6
  * Requires at least: 5.3
  * Tested up to: 7.1
  * Requires PHP: 7.4
@@ -1261,6 +1261,9 @@ class Patcherly_Connector_Plugin {
                     'historyIssues'     => __('Issues', 'patcherly'),
                     'historyFatal'      => __('Fatal errors', 'patcherly'),
                     'historyLast7'      => __('Last 7 days', 'patcherly'),
+                    'historyDeprecatedOne' => __('1 deprecation warning that will break on a newer PHP version.', 'patcherly'),
+                    /* translators: %d: number of deprecation warnings found in the logs */
+                    'historyDeprecated' => __('%d deprecation warnings that will break on a newer PHP version.', 'patcherly'),
                     'historyByHand'     => __('By hand', 'patcherly'),
                     'historyWithUs'     => __('With Patcherly', 'patcherly'),
                     'historyDebugging'  => __('Fixing the fatal errors', 'patcherly'),
@@ -1345,6 +1348,10 @@ class Patcherly_Connector_Plugin {
                 'dashboardUrl'   => self::derive_dashboard_url($server_url),
                 'errApiDown'     => __('API is down: Retry in a few minutes.', 'patcherly'),
                 'colsReset'      => __('Reset', 'patcherly'),
+                // Shown above Apply patch in the fix modal (Terms 2.11).
+                'applyTermsNote' => __('AI fixes can be wrong. Applying this patch is your decision, so review it first.', 'patcherly'),
+                'termsLabel'     => __('Terms', 'patcherly'),
+                'termsAiFixesUrl' => $this->brand_links()['terms'] . '#ai-fixes-approval-and-auto-apply',
             ], patcherly_site_datetime_js_config()));
         } elseif ($page === 'patcherly-demo') {
             // Demo assets live under `demo/`; delegate enqueue so removing the folder + this branch
@@ -2922,7 +2929,7 @@ class Patcherly_Connector_Plugin {
     }
 
     /**
-     * Overview tip when wp-config logging is not ready — skip when snippet present/manual.
+     * Overview tip when wp-config logging is missing/unreadable (live probe, fail-closed).
      * Thin-context coaching for ingested errors stays on the Errors screen / dashboard.
      */
     private function render_logging_readiness_overview_tip(): void {
@@ -2932,22 +2939,22 @@ class Patcherly_Connector_Plugin {
         if (get_option(self::OPTION_POST_PAIR_SETUP_DONE, '0') !== '1') {
             return;
         }
-        $cached = get_transient('patcherly_connector_status_cache');
-        $rescue = is_array($cached) && isset($cached['rescue']) && is_array($cached['rescue'])
-            ? $cached['rescue']
-            : [];
-        $boot = strtolower(trim((string) ($rescue['wp_config_bootstrap'] ?? '')));
-        if ($boot === 'present' || $boot === 'manual') {
+        if (!function_exists('patcherly_rescue_wpconfig_status')) {
             return;
         }
-        $help = 'https://help.patcherly.com/error-management/context-collection/#logging-tips-for-better-analysis';
+        $boot = strtolower(trim((string) patcherly_rescue_wpconfig_status()));
+        // Fail-closed: only coach when the live probe says logging is not set up.
+        if ($boot !== 'missing' && $boot !== 'unreadable') {
+            return;
+        }
+        $help = 'https://help.patcherly.com/connectors/wordpress/#wp-config-bootstrap';
         echo '<div class="notice notice-info inline" style="margin:12px 0;">';
         echo '<p>' . esc_html__(
-            'Set up WordPress error logging with absolute paths and stack traces so Patcherly can analyze bugs reliably.',
+            'WordPress error logging is not set up yet. Apply the Patcherly wp-config debug snippet (Settings → Advanced) so fatals land in a monitored log.',
             'patcherly'
         ) . ' ';
         echo '<a href="' . esc_url($help) . '" target="_blank" rel="noopener noreferrer">'
-            . esc_html__('Logging tips', 'patcherly') . '</a></p>';
+            . esc_html__('wp-config logging help', 'patcherly') . '</a></p>';
         echo '</div>';
     }
 
@@ -3504,7 +3511,7 @@ class Patcherly_Connector_Plugin {
     /**
      * Connect-time log history (filled by patcherly-home.js from the status response
      * `history_summary`). Shown only while the server keeps the summary: it is removed
-     * 7 days after the first new error, when the real metrics take over.
+     * after the first new error (or when the first-run window ends), when real metrics take over.
      */
     private function render_history_summary_card() {
         ?>
@@ -3512,6 +3519,7 @@ class Patcherly_Connector_Plugin {
             <h2><?php esc_html_e('What already happened on this site', 'patcherly'); ?></h2>
             <p class="patcherly-history-card__intro"></p>
             <div class="patcherly-history-card__stats"></div>
+            <p class="patcherly-history-card__deprecated description" hidden></p>
             <ul class="patcherly-history-card__issues"></ul>
             <div class="patcherly-history-card__savings"></div>
             <a class="patcherly-history-card__link" href="#" target="_blank" rel="noopener noreferrer" hidden><?php esc_html_e('See the full breakdown on your dashboard →', 'patcherly'); ?></a>

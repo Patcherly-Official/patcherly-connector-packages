@@ -4,7 +4,7 @@ Tags: bug-fixing, error-monitoring, patch-management, ai, debug
 Requires at least: 5.3
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 2.14.5
+Stable tag: 2.14.6
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 Donate Link: https://github.com/sponsors/Patcherly-Official
@@ -117,9 +117,13 @@ Only if your website is not already configured to log errors and only with your 
 
 == Changelog ==
 
+= 2.14.5 =
+* Home only shows the wp-config logging tip when logging is actually missing or unreadable, with a link to the WordPress connector help.
+* Unrelated WordPress admin notices on Home move above the Patcherly header instead of landing inside Monitoring live.
+
 = 2.14.3 =
 * After you connect, the plugin reads the last 30 days of your logs once and sends a short summary for the dashboard's first-run setup. Nothing from it becomes an error in your list.
-* Home shows "What already happened on this site" from that summary: issues, fatal errors, top issues, and the time (and, for WooCommerce stores, the sales) Patcherly would save. It goes away 7 days after the first new error, when the real metrics take over.
+* Home shows "What already happened on this site" from that summary: issues, fatal errors, top issues, and the time (and, for WooCommerce stores, the sales) Patcherly would save. It is first-run only and goes away after the first new error (or a week after the scan if the site stays quiet), when the real metrics take over.
 * Recent audit shows refused requests as Access Denied.
 * Rolled-back errors can no longer be hidden.
 * Patches that name a file by its basename resolve through the recent file-content cache.
