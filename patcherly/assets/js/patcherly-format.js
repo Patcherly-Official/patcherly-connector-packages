@@ -495,11 +495,13 @@
         + iconHtml(icon)
         + '</a>';
     }
+    var disabledAttr = opts.disabled ? ' disabled aria-disabled="true"' : '';
     return '<button type="button" '
-      + 'class="patcherly-icon-btn patcherly-icon-btn--' + variant + '" '
+      + 'class="patcherly-icon-btn patcherly-icon-btn--' + variant + (opts.disabled ? ' is-disabled' : '') + '" '
       + 'data-act="' + escHtml(act) + '" '
       + 'title="' + escHtml(title) + '" '
-      + 'aria-label="' + escHtml(title) + '">'
+      + 'aria-label="' + escHtml(title) + '"'
+      + disabledAttr + '>'
       + iconHtml(icon)
       + '</button>';
   }

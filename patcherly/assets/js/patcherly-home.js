@@ -305,6 +305,15 @@
       false
     );
 
+    var used = Number(usage.fixes_used || 0);
+    var limit = Number(usage.fixes_monthly_limit || 0);
+    var exhausted = !fixesUnlimited && limit >= 0 && used >= limit;
+    var isLifetime = String(usage.period || '').toLowerCase() === 'lifetime';
+    try {
+      window.PatcherlyFixesQuotaExhausted = exhausted;
+      window.PatcherlyFixesQuotaLifetime = isLifetime;
+    } catch (e) { /* ignore */ }
+
     var resetEl = $('patcherly-usage-reset');
     if (resetEl) {
       var resetPrefix = (cfg.i18n && cfg.i18n.usageResets) || 'Usage resets on';
@@ -312,6 +321,14 @@
         resetEl.textContent = resetPrefix + ' ' + formatDateTime(usage.period_reset);
       } else if (fixesUnlimited) {
         resetEl.textContent = (cfg.i18n && cfg.i18n.usageFixesUnlimited) || 'Fixes used: unlimited on your plan';
+      } else if (isLifetime && exhausted) {
+        resetEl.textContent =
+          (cfg.i18n && cfg.i18n.usagePersonalExhausted) ||
+          'Complimentary AI fix used — upgrade on the Patcherly dashboard for more fixes.';
+      } else if (isLifetime) {
+        resetEl.textContent =
+          (cfg.i18n && cfg.i18n.usagePersonalLifetime) ||
+          'Personal plan: one complimentary AI fix (no monthly reset).';
       } else {
         resetEl.textContent = '';
       }

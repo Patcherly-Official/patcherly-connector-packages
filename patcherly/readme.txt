@@ -4,7 +4,7 @@ Tags: bug-fixing, error-monitoring, patch-management, ai, debug
 Requires at least: 5.3
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 2.14.6
+Stable tag: 2.14.7
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 Donate Link: https://github.com/sponsors/Patcherly-Official
@@ -116,6 +116,9 @@ Only if your website is not already configured to log errors and only with your 
 
 
 == Changelog ==
+
+= 2.14.6 =
+* Usage on Home only shows a reset date when your plan has one (Personal complimentary fix has no monthly reset).
 
 = 2.14.5 =
 * Home only shows the wp-config logging tip when logging is actually missing or unreadable, with a link to the WordPress connector help.

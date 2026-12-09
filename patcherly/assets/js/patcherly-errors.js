@@ -1579,6 +1579,12 @@
     var st = it.status || '';
     var topHtml = '';
     var bottomHtml = '';
+    var quotaExhausted = !!window.PatcherlyFixesQuotaExhausted;
+    var quotaTitle = quotaExhausted
+      ? (window.PatcherlyFixesQuotaLifetime
+        ? 'Complimentary AI fix used — upgrade on the Patcherly dashboard'
+        : 'Analysis quota reached')
+      : '';
     // Top row - match dashboard errors/page.tsx: analyze → preview → approve → reject → retry → rollback.
     if (st === 'pending_analysis') {
       if (it.analysis_retry_scheduled) {
@@ -1590,7 +1596,13 @@
       } else topHtml += busyIcon('Pending analysis', 'ai');
     }
     if (st === 'pending') {
-      topHtml += iconBtn({ act: 'analyze', title: 'Analyze with AI', icon: 'brain', variant: 'ai' });
+      topHtml += iconBtn({
+        act: 'analyze',
+        title: quotaExhausted ? quotaTitle : 'Analyze with AI',
+        icon: 'brain',
+        variant: 'ai',
+        disabled: quotaExhausted
+      });
     }
     if (
       window.PatcherlyFormat &&
@@ -1624,14 +1636,26 @@
       PatcherlyFormat.canShowApproveFixAction &&
       PatcherlyFormat.canShowApproveFixAction(it)
     ) {
-      topHtml += iconBtn({ act: 'approve_fix', title: 'Approve patch', icon: 'check', variant: 'success' });
+      topHtml += iconBtn({
+        act: 'approve_fix',
+        title: quotaExhausted ? quotaTitle : 'Approve patch',
+        icon: 'check',
+        variant: 'success',
+        disabled: quotaExhausted
+      });
     } else if (
       window.PatcherlyFormat &&
       !PatcherlyFormat.canShowApproveFixAction &&
       PatcherlyFormat.isPatchReadyStatus &&
       PatcherlyFormat.isPatchReadyStatus(st)
     ) {
-      topHtml += iconBtn({ act: 'approve_fix', title: 'Approve patch', icon: 'check', variant: 'success' });
+      topHtml += iconBtn({
+        act: 'approve_fix',
+        title: quotaExhausted ? quotaTitle : 'Approve patch',
+        icon: 'check',
+        variant: 'success',
+        disabled: quotaExhausted
+      });
     }
     // Reject stays beside Approve (dashboard parity - not after Retry).
     if (window.PatcherlyFormat && PatcherlyFormat.canShowRejectPatchAction && PatcherlyFormat.canShowRejectPatchAction(st)) {
@@ -1659,9 +1683,10 @@
     if (canRetryApply(it)) {
       topHtml += iconBtn({
         act: 'retry_apply',
-        title: retryApplyActionTitle(it),
+        title: quotaExhausted ? quotaTitle : retryApplyActionTitle(it),
         icon: 'shield',
-        variant: 'success'
+        variant: 'success',
+        disabled: quotaExhausted
       });
     }
     if (st === 'rolling_back') topHtml += busyIcon('Rolling back', 'warning');
