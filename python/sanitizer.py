@@ -28,7 +28,10 @@ MULTILINE_SENSITIVE_PATTERNS = [
     # with no algorithm prefix - the format `openssl pkcs8` exports for modern
     # Ed25519/RSA/EC keys) get redacted alongside OPENSSH / RSA / DSA / EC /
     # ENCRYPTED PRIVATE KEY blocks.
-    (r'-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----', 'PRIVATE_KEY_REDACTED'),
+    (
+        r'-----BEGIN [A-Z ]*PRIVATE KEY-----(?:(?!-----BEGIN )[\s\S])*?-----END [A-Z ]*PRIVATE KEY-----',
+        'PRIVATE_KEY_REDACTED',
+    ),
     (r'(ssh-rsa|ssh-ed25519|ssh-dss|ecdsa-sha2-nistp(?:256|384|521))\s+AAAA[A-Za-z0-9+/=\s]{40,}(?:\s+[^\s\n]+)?', 'SSH_PUBLIC_KEY_REDACTED'),
 ]
 

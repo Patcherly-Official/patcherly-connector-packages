@@ -14,7 +14,8 @@ function patcherly_sanitize_sensitive_data($content) {
     // The per-line loop below can't see across lines; line count is preserved by padding with newlines.
     $multiline_patterns = [
         // `[A-Z ]*` (not `+`) so PKCS#8 unencrypted PRIVATE KEY blocks match alongside OPENSSH/RSA/DSA/EC/ENCRYPTED.
-        '/-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----/' => 'PRIVATE_KEY_REDACTED',
+        '/-----BEGIN [A-Z ]*PRIVATE KEY-----(?:(?!-----BEGIN )[\s\S])*?-----END [A-Z ]*PRIVATE KEY-----/'
+            => 'PRIVATE_KEY_REDACTED',
         '/(ssh-rsa|ssh-ed25519|ssh-dss|ecdsa-sha2-nistp(?:256|384|521))\s+AAAA[A-Za-z0-9+\/=\s]{40,}(?:\s+[^\s\n]+)?/' => 'SSH_PUBLIC_KEY_REDACTED',
     ];
     foreach ($multiline_patterns as $multi_pattern => $multi_replacement) {
