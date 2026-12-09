@@ -4,7 +4,7 @@
  * Description: The WordPress connector for <a href="https://patcherly.com" target="_blank">Patcherly</a>: monitor your site for errors and fix them automatically in seconds, safely and without downtime.
  * Text Domain: patcherly
  * Domain Path: /languages
- * Version: 2.14.8
+ * Version: 2.14.9
  * Requires at least: 5.3
  * Tested up to: 7.1
  * Requires PHP: 7.4
@@ -135,7 +135,7 @@ if ($patcherly_boot_ok) {
 class Patcherly_Connector_Plugin {
     /** Connector-side allow-list of log-path root prefixes (server-side policy is canonical). */
     private const ALLOWED_LOG_PATH_ROOTS = [
-        '/var/log/', '/srv/', '/opt/', '/home/', '/tmp/',
+        '/var/log/', '/var/www/', '/srv/', '/opt/', '/home/', '/tmp/',
         'wp-content/', 'logs/', 'log/',
     ];
 
