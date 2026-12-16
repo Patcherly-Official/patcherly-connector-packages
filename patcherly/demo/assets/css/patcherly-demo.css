@@ -1,178 +1,94 @@
 /*
  * Patcherly Demo Mode - scoped admin styles.
  *
- * Everything lives under `.patcherly-demo-wrap` (the .wrap on the demo
- * page) so nothing leaks into the rest of wp-admin. Respects
- * prefers-reduced-motion. Uses the same emerald palette as the
- * connector CSS via inherited CSS variables.
+ * The list, panel, dialogs and toasts share patcherly-connector.css with the
+ * real Errors page. This file only adds the demo banner and the guided tour.
+ * Respects prefers-reduced-motion.
  */
 
-.patcherly-demo-wrap {
-  --pcx-emerald: #34d399;
-  --pcx-emerald-deep: #059669;
-  --pcx-emerald-soft: #6ee7b7;
-  --pcx-emerald-veil: rgba(52, 211, 153, 0.08);
-}
-
-.patcherly-demo-banner {
-  border-left-color: var(--pcx-emerald-deep) !important;
-  background: linear-gradient(180deg, rgba(52, 211, 153, 0.10), #ffffff) !important;
-}
-
-.patcherly-demo-toolbar {
+.patcherly-demo-wrap .patcherly-demo-banner {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin: 12px 0;
+  gap: 12px;
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  border: 1px solid #c4b5fd;
+  background: linear-gradient(90deg, #f5f3ff, #faf5ff);
+  color: #4c1d95;
 }
+.patcherly-demo-banner .dashicons { color: #7c3aed; flex: none; }
+.patcherly-demo-banner p { margin: 0; font-size: 13px; line-height: 1.5; }
 
-/* Status pills + row-action buttons are rendered via PatcherlyFormat helpers; styles
- * live in patcherly-connector.css (.patcherly-status-badge, .patcherly-icon-btn). */
-
-.patcherly-demo-toast {
-  position: fixed;
-  bottom: 24px;
-  right: 24px;
-  background: #0f172a;
-  color: #fff;
-  padding: 10px 16px;
-  border-radius: 8px;
-  font-size: 13px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
-  opacity: 0;
-  transform: translateY(8px);
-  transition: opacity .25s ease, transform .25s ease;
-  z-index: 1000;
-  max-width: 360px;
-}
-.patcherly-demo-toast.is-visible {
-  opacity: 1;
-  transform: translateY(0);
-}
-@media (prefers-reduced-motion: reduce) {
-  .patcherly-demo-toast { transition: none !important; }
-}
-
-/* ── Guided tour overlay ───────────────────────────────────────────── */
+/* ── Guided tour ───────────────────────────────────────────────────── */
 .patcherly-demo-tour {
   position: fixed;
   inset: 0;
-  /* Above wp-admin bar (99999) and above .patcherly-demo-tour-highlight (100000)
-   * so the bubble is never painted under the highlighted target. */
+  /* Above wp-admin bar (99999) and above .patcherly-demo-tour-highlight. */
   z-index: 100001;
 }
+.patcherly-demo-tour[hidden] { display: none; }
 /* Backdrop receives clicks; outside-bubble clicks dismiss the tour. */
 .patcherly-demo-tour__backdrop {
   position: absolute;
   inset: 0;
-  background: rgba(15, 23, 42, 0.55);
-  pointer-events: auto;
+  background: rgba(15, 23, 42, .45);
   cursor: pointer;
 }
 .patcherly-demo-tour__bubble {
-  /* Fixed positioning so the bubble stays in the viewport on scroll. */
   position: fixed;
   width: 340px;
   max-width: calc(100vw - 24px);
-  background: #fff;
+  padding: 16px;
   border-radius: 12px;
-  padding: 16px 18px;
-  box-shadow: 0 20px 60px rgba(15, 23, 42, 0.35);
-  border: 1px solid rgba(15, 23, 42, 0.08);
-  pointer-events: auto;
-  z-index: 10001;
+  background: #0f172a;
+  color: #e2e8f0;
+  box-shadow: 0 20px 40px -12px rgba(15, 23, 42, .45);
 }
-/* Intro/outro narrative cards - no anchor, so render as a centered modal
- * with a wider bubble and a top accent strip in the brand emerald to mark
- * the card as “story”, not “tooltip”. */
+/* Intro/outro cards have no anchor: centered, wider. */
 .patcherly-demo-tour__bubble.is-centered {
-  position: fixed;
   top: 50%;
   left: 50%;
   width: 480px;
   max-width: calc(100vw - 32px);
   transform: translate(-50%, -50%);
   padding: 22px 24px;
-  border-top: 4px solid var(--pcx-emerald-deep);
 }
-.patcherly-demo-tour__bubble.is-centered .patcherly-demo-tour__title {
-  font-size: 18px;
-  margin-bottom: 8px;
+.patcherly-demo-tour__step {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: #6ee7b7;
 }
-.patcherly-demo-tour__bubble.is-centered .patcherly-demo-tour__body {
-  font-size: 14px;
-  line-height: 1.55;
-  margin-bottom: 16px;
-}
-.patcherly-demo-tour__title {
-  margin: 0 0 6px;
-  font-size: 16px;
-  color: #0f172a;
-}
-.patcherly-demo-tour__body {
-  margin: 0 0 12px;
-  font-size: 13px;
-  color: #334155;
-  line-height: 1.45;
-}
+.patcherly-demo-tour__step[hidden] { display: none; }
+.patcherly-demo-tour__title { margin: 6px 0 4px; font-size: 15px; color: #fff; }
+.patcherly-demo-tour__bubble.is-centered .patcherly-demo-tour__title { font-size: 18px; margin: 0 0 8px; }
+.patcherly-demo-tour__body { margin: 0; font-size: 13px; line-height: 1.5; color: #cbd5e1; }
+.patcherly-demo-tour__bubble.is-centered .patcherly-demo-tour__body { font-size: 14px; line-height: 1.55; }
 .patcherly-demo-tour__body a.patcherly-demo-tour__link {
-  color: var(--pcx-emerald-deep);
+  color: #6ee7b7;
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 2px;
 }
-.patcherly-demo-tour__body a.patcherly-demo-tour__link:hover,
-.patcherly-demo-tour__body a.patcherly-demo-tour__link:focus {
-  color: #047857;
-}
-.patcherly-demo-tour__cta {
-  margin: 0 0 14px;
-  max-width: 100%;
-}
-.patcherly-demo-tour__cta-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  max-width: 100%;
-  box-sizing: border-box;
-  padding: 10px 16px;
-  border-radius: 8px;
-  background: linear-gradient(135deg, var(--pcx-emerald), var(--pcx-emerald-deep));
-  border: 1px solid var(--pcx-emerald-deep);
-  color: #fff;
-  font-size: 14px;
-  font-weight: 600;
-  text-decoration: none;
-  text-align: center;
-  white-space: normal;
-  word-break: break-word;
-  line-height: 1.35;
-  box-shadow: 0 2px 8px rgba(5, 150, 105, 0.25);
-}
-.patcherly-demo-tour__cta-btn:hover,
-.patcherly-demo-tour__cta-btn:focus {
-  background: linear-gradient(135deg, var(--pcx-emerald-deep), #047857);
-  color: #fff;
-}
-.patcherly-demo-tour__nav {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-/* Push Back + Next to the right edge so Skip stays anchored to the left.
- * (Replaces the removed "Step X of Y" progress span that used to flex-grow
- * between Skip and Back.) */
-.patcherly-demo-tour__back { margin-left: auto; }
+.patcherly-demo-tour__cta { margin: 14px 0 0; }
+.patcherly-demo-tour__cta[hidden] { display: none; }
+.patcherly-demo-tour__cta-btn { width: 100%; }
+.patcherly-demo-tour__nav { display: flex; align-items: center; gap: 8px; margin-top: 14px; }
+.patcherly-demo-tour__skip { background: transparent; color: #cbd5e1; }
+.patcherly-demo-tour__skip:hover { color: #fff; }
+.patcherly-demo-tour__back { background: #1e293b; color: #e2e8f0; border-color: #334155; }
+.patcherly-demo-tour__back[hidden] { display: none; }
 
 .patcherly-demo-tour-highlight {
-  outline: 3px solid var(--pcx-emerald);
-  outline-offset: 3px;
-  border-radius: 4px;
-  box-shadow: 0 0 0 6px rgba(52, 211, 153, 0.18);
   position: relative;
-  z-index: 10000;
-  background: #ffffff;
+  z-index: 100002;
+  outline: 3px solid #34d399;
+  outline-offset: 3px;
+  border-radius: 6px;
+  box-shadow: 0 0 0 6px rgba(52, 211, 153, .18);
+  background: #fff;
 }
 @media (prefers-reduced-motion: reduce) {
   .patcherly-demo-tour-highlight { box-shadow: none; }

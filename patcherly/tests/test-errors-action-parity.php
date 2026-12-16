@@ -16,9 +16,9 @@ if (!defined('ABSPATH') && PHP_SAPI !== 'cli') { exit; }
  *   2. Each is registered via `add_action('wp_ajax_patcherly_error_*')`.
  *   3. Each goes through the shared `proxy_error_action()` helper so
  *      the authn / signing / structured-error paths are uniform.
- *   4. `assets/js/patcherly-errors.js` `rowActionsHtml()` emits tenant
- *      lifecycle verbs (analyze, preview_fix, approve_fix, reject_patch
- *      on patch-ready rows only, rollback, restore, ignore, delete).
+ *   4. `assets/js/patcherly-errors-ui.js` (row next step + error panel, shared
+ *      with the Demo page) emits the tenant lifecycle verbs and
+ *      `assets/js/patcherly-errors.js` handles each of them.
  *   5. The shared format helper is enqueued by both pages.
  */
 
@@ -27,13 +27,15 @@ function parity_fail($msg) { fwrite(STDERR, "FAIL: {$msg}\n"); exit(1); }
 $plugin = __DIR__ . '/../patcherly.php';
 $errJs  = __DIR__ . '/../assets/js/patcherly-errors.js';
 $fmtJs  = __DIR__ . '/../assets/js/patcherly-format.js';
+$uiJs   = __DIR__ . '/../assets/js/patcherly-errors-ui.js';
 $cssFile = __DIR__ . '/../assets/css/patcherly-connector.css';
-foreach ([$plugin, $errJs, $fmtJs, $cssFile] as $f) {
+foreach ([$plugin, $errJs, $fmtJs, $uiJs, $cssFile] as $f) {
     if (!is_file($f)) { parity_fail("Missing file: {$f}"); }
 }
 $pluginSrc = file_get_contents($plugin);
 $errSrc    = file_get_contents($errJs);
 $fmtSrc    = file_get_contents($fmtJs);
+$uiSrc     = file_get_contents($uiJs);
 $cssSrc    = file_get_contents($cssFile);
 
 $proxies = ['ajax_error_analyze', 'ajax_error_preview_fix', 'ajax_error_apply_fix', 'ajax_error_rollback', 'ajax_error_restore', 'ajax_error_ignore', 'ajax_error_mark_fixed', 'ajax_error_reject_patch'];
@@ -55,62 +57,64 @@ if (!preg_match('#private\s+function\s+proxy_error_action#', $pluginSrc)) {
     parity_fail('proxy_error_action() shared helper is missing.');
 }
 
-$verbs = ['analyze', 'preview_fix', 'approve_fix', 'rollback', 'restore', 'reject_patch', 'ignore', 'delete', 'mark_fixed', 'retry_apply'];
+$verbs = ['analyze', 'retry_analysis', 'preview_fix', 'approve_fix', 'rollback', 'restore', 'reject_patch', 'ignore', 'delete', 'mark_fixed', 'retry_apply'];
 foreach ($verbs as $verb) {
-    // Loose-match: any occurrence of the verb as a btn() argument or in a switch is fine.
-    if (strpos($errSrc, "'" . $verb . "'") === false && strpos($errSrc, '"' . $verb . '"') === false) {
-        parity_fail("patcherly-errors.js does not emit the canonical action verb: {$verb}");
+    if (strpos($uiSrc, "act('" . $verb . "'") === false && strpos($uiSrc, "act: '" . $verb . "'") === false) {
+        parity_fail("patcherly-errors-ui.js does not emit the canonical action verb: {$verb}");
+    }
+    if (strpos($errSrc, "'" . $verb . "'") === false && strpos($errSrc, $verb . ':') === false) {
+        parity_fail("patcherly-errors.js does not handle the action verb: {$verb}");
     }
 }
-if (strpos($errSrc, 'Analyze with AI') === false) {
-    parity_fail('patcherly-errors.js must surface Analyze with AI on pending errors.');
+if (strpos($uiSrc, "'Analyze with AI'") === false) {
+    parity_fail('patcherly-errors-ui.js must surface Analyze with AI on pending errors.');
 }
 if (strpos($fmtSrc, "label: 'Analyze with AI'") === false) {
-    parity_fail('patcherly-format.js ACTION_LEGEND must label the analyze action Analyze with AI.');
+    parity_fail('patcherly-format.js ACTION_LEGEND_GROUPS must label the analyze action Analyze with AI.');
 }
 if (strpos($fmtSrc, 'Approve for Analysis') !== false || strpos($fmtSrc, 'Queue this error for AI analysis') !== false) {
     parity_fail('patcherly-format.js must not use legacy Approve for Analysis legend copy.');
 }
 
-if (strpos($errSrc, 'data-act') === false) {
-    parity_fail('patcherly-errors.js click dispatcher must use data-act attributes.');
+if (strpos($uiSrc, 'data-act') === false || strpos($errSrc, "getAttribute('data-act')") === false) {
+    parity_fail('Row and panel actions must dispatch through data-act attributes.');
 }
-if (strpos($errSrc, 'renderLoadingRows') === false) {
-    parity_fail('patcherly-errors.js must show a loading spinner while fetching errors (renderLoadingRows).');
-}
-if (strpos($errSrc, 'tableSkeletonRowsHtml') === false) {
-    parity_fail('patcherly-errors.js must prefer tableSkeletonRowsHtml for loading placeholders.');
-}
-if (strpos($errSrc, 'setActBtnBusy') === false) {
-    parity_fail('patcherly-errors.js must mark row action buttons busy while requests run (setActBtnBusy).');
+if (strpos($errSrc, 'renderLoadingRows') === false || strpos($errSrc, 'tableSkeletonRowsHtml') === false) {
+    parity_fail('patcherly-errors.js must show skeleton rows while fetching errors (renderLoadingRows + tableSkeletonRowsHtml).');
 }
 if (strpos($fmtSrc, 'tableSkeletonRowsHtml') === false) {
     parity_fail('patcherly-format.js must export tableSkeletonRowsHtml for shared loading rows.');
 }
-if (strpos($errSrc, 'canRollbackFix') === false) {
-    parity_fail('patcherly-errors.js must gate rollback on canRollbackFix (backup_path required).');
+if (strpos($errSrc, 'setBusy(btn, true)') === false) {
+    parity_fail('patcherly-errors.js must mark action buttons busy while requests run (setBusy).');
 }
-if (strpos($errSrc, 'openRejectPatchModal') === false) {
-    parity_fail('patcherly-errors.js must open the reject-patch resolution modal before calling the API.');
+if (strpos($uiSrc, 'canRollbackFix') === false) {
+    parity_fail('patcherly-errors-ui.js must gate rollback on canRollbackFix (backup_path required).');
 }
-if (strpos($errSrc, 'openMarkFixedModal') === false) {
-    parity_fail('patcherly-errors.js must open the mark-fixed resolution modal before calling the API.');
+if (strpos($errSrc, 'UI.chooseRejectResolution()') === false || strpos($errSrc, 'UI.chooseMarkFixedResolution()') === false) {
+    parity_fail('patcherly-errors.js must ask for the reject / mark-fixed resolution before calling the API.');
 }
-if (strpos($errSrc, 'patcherly-row-actions__top') === false || strpos($errSrc, 'patcherly-row-actions__bottom') === false) {
-    parity_fail('patcherly-errors.js rowActionsHtml() must split actions into __top and __bottom rows.');
+// Dashboard parity (renderDetailActions): Retry Patch → Apply patch → Reject patch → Mark as manually patched.
+$retryApplyPos = strpos($uiSrc, "act('retry_apply'");
+$approvePos = strpos($uiSrc, "act('approve_fix'");
+$rejectPos = strpos($uiSrc, "act('reject_patch'");
+$markPos = strpos($uiSrc, "act('mark_fixed'");
+if ($approvePos === false || $rejectPos === false || $retryApplyPos === false || $markPos === false) {
+    parity_fail('patcherly-errors-ui.js panelActions() must emit retry_apply, approve_fix, reject_patch and mark_fixed.');
 }
-// Dashboard parity: Approve → Reject → Retry (reject stays beside approve, not after retry).
-$approvePos = strpos($errSrc, "act: 'approve_fix'");
-$rejectPos = strpos($errSrc, "act: 'reject_patch'");
-$retryApplyPos = strpos($errSrc, "act: 'retry_apply'");
-if ($approvePos === false || $rejectPos === false || $retryApplyPos === false) {
-    parity_fail('patcherly-errors.js must emit approve_fix, reject_patch, and retry_apply acts.');
+$panelStart = strpos($uiSrc, 'function panelActions(');
+if ($panelStart === false) {
+    parity_fail('patcherly-errors-ui.js panelActions() is missing.');
 }
-if (!($approvePos < $rejectPos && $rejectPos < $retryApplyPos)) {
-    parity_fail('patcherly-errors.js must order approve_fix before reject_patch before retry_apply (dashboard parity).');
+$panelBody = substr($uiSrc, $panelStart, 2500);
+$order = [strpos($panelBody, "act('retry_apply'"), strpos($panelBody, "act('approve_fix'"), strpos($panelBody, "act('reject_patch'"), strpos($panelBody, "act('mark_fixed'")];
+$sorted = $order;
+sort($sorted);
+if (in_array(false, $order, true) || $order !== $sorted) {
+    parity_fail('panelActions() must order Retry Patch, Apply patch, Reject patch, Mark as manually patched (dashboard renderDetailActions).');
 }
-if (strpos($cssSrc, '.patcherly-row-actions__top') === false || strpos($cssSrc, '.patcherly-row-actions__bottom') === false) {
-    parity_fail('patcherly-connector.css must style patcherly-row-actions__top and __bottom flex rows.');
+if (strpos($cssSrc, '.patcherly-row-actions__inner') === false || strpos($cssSrc, '.patcherly-panel__foot') === false) {
+    parity_fail('patcherly-connector.css must style the row action cell and the error panel footer.');
 }
 if (strpos($fmtSrc, 'blocked by site security. Apply from WordPress.') === false) {
     parity_fail('patcherly-format.js retryApplyActionTitle must use short Cloudflare copy for WP.');
@@ -134,7 +138,7 @@ if (strpos($fmtSrc, 'IGNORE_USER_ALLOWED_STATUSES') === false) {
 if (strpos($fmtSrc, 'IGNORE_ACTION_HIDDEN_STATUSES') !== false) {
     parity_fail('patcherly-format.js must not use legacy IGNORE_ACTION_HIDDEN_STATUSES deny-list.');
 }
-if (strpos($errSrc, "act === 'ignore'") === false || strpos($errSrc, "showToast(ignoreMsg") === false) {
+if (strpos($errSrc, "act === 'ignore'") === false || strpos($errSrc, "'Hide Error & Ignore failed.'") === false) {
     parity_fail('patcherly-errors.js must surface Hide failures via showToast.');
 }
 

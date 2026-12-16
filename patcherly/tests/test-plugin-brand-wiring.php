@@ -105,9 +105,8 @@ foreach ($pages as $method) {
     }
 }
 
-// 3. Logo assets referenced by the brand must exist on disk.
+// 3. Logo assets referenced by the brand must exist on disk (the light footer uses the dark-ink logo).
 $assets = [
-    'logo_patcherly_light.png' => dirname(__DIR__) . '/assets/img/logo_patcherly_light.png',
     'logo_patcherly_dark.png'  => dirname(__DIR__) . '/assets/img/logo_patcherly_dark.png',
 ];
 foreach ($assets as $label => $path) {
@@ -209,13 +208,13 @@ if (strpos($src, "dashboard_register_attribution_url('wp_plugin_tnr')") === fals
 //    plugins, version-busting, and any third-party `style_loader_*` filter
 //    can reason about it the same way as every other plugin asset. Four
 //    invariants:
-//      (a) `assets/css/patcherly-brand.css` exists and carries the dark
-//          header/footer rules we expect, with dual-scoping under
+//      (a) `assets/css/patcherly-brand.css` exists and carries the app bar
+//          and footer rules we expect, with dual-scoping under
 //          `body.wp-admin` AND `#wpbody-content`.
 //      (b) enqueue_assets() registers the file via wp_enqueue_style with a
 //          dedicated handle, declares `patcherly` as a dependency, and
 //          mtime-busts via self::asset_version().
-//      (c) The main `patcherly-connector.css` no longer contains any
+//      (c) The main `patcherly-connector.css` does not contain any
 //          `.patcherly-brand-header` / `.patcherly-brand-footer` rule
 //          (single-source-of-truth - if both files defined brand rules,
 //          one could drift behind the other).
@@ -247,7 +246,7 @@ foreach ($brandRuleAnchors as $sel) {
 // `<body>`. Lock the dual scoping for the most prominent header rule.
 if (strpos($brandCss, 'body.wp-admin .patcherly-brand-header') === false
     || strpos($brandCss, '#wpbody-content .patcherly-brand-header') === false) {
-    brand_fail('patcherly-brand.css must dual-scope `.patcherly-brand-header` under BOTH `body.wp-admin` and `#wpbody-content` so the dark bar survives custom admin shells.');
+    brand_fail('patcherly-brand.css must dual-scope `.patcherly-brand-header` under BOTH `body.wp-admin` and `#wpbody-content` so the app bar survives custom admin shells.');
 }
 
 // (b) enqueue_assets() must register the brand CSS via wp_enqueue_style

@@ -10,7 +10,9 @@
       "log_line": "PHP Fatal error: Uncaught Error: Call to undefined method WP_Query::set_orderby() in /wp-includes/class-wp-query.php on line 4218",
       "file": "wp-includes/class-wp-query.php",
       "line": 4218,
-      "framework": "wordpress-core"
+      "framework": "wordpress-core",
+      "error_type": "fatal",
+      "occurrences_count": 14
     },
     {
       "id": "demo-002",
@@ -21,7 +23,9 @@
       "log_line": "PHP Fatal error: Uncaught WC_Data_Exception: Invalid order status \"processing-x\" in /wp-content/plugins/woocommerce/includes/abstracts/abstract-wc-order.php on line 1142",
       "file": "wp-content/plugins/woocommerce/includes/abstracts/abstract-wc-order.php",
       "line": 1142,
-      "framework": "woocommerce"
+      "framework": "woocommerce",
+      "error_type": "fatal",
+      "occurrences_count": 3
     },
     {
       "id": "demo-003",
@@ -33,7 +37,9 @@
       "log_line": "PHP Warning: A non-numeric value encountered in /wp-content/plugins/woocommerce/includes/class-wc-cart.php on line 2017",
       "file": "wp-content/plugins/woocommerce/includes/class-wc-cart.php",
       "line": 2017,
-      "framework": "woocommerce"
+      "framework": "woocommerce",
+      "error_type": "warning",
+      "occurrences_count": 5
     },
     {
       "id": "demo-004",
@@ -46,7 +52,9 @@
       "log_line": "PHP Deprecated: WPSEO_Frontend::get_canonical is deprecated since version 14.0! Use WPSEO_Frontend::canonical instead in /wp-content/plugins/wordpress-seo/inc/class-wpseo-frontend.php on line 1281",
       "file": "wp-content/plugins/wordpress-seo/inc/class-wpseo-frontend.php",
       "line": 1281,
-      "framework": "yoast-seo"
+      "framework": "yoast-seo",
+      "error_type": "deprecated",
+      "occurrences_count": 9
     },
     {
       "id": "demo-005",
@@ -57,7 +65,9 @@
       "log_line": "PHP Notice: Undefined index: nonce in /wp-content/plugins/contact-form-7/includes/submission.php on line 312",
       "file": "wp-content/plugins/contact-form-7/includes/submission.php",
       "line": 312,
-      "framework": "contact-form-7"
+      "framework": "contact-form-7",
+      "error_type": "notice",
+      "occurrences_count": 3
     },
     {
       "id": "demo-006",
@@ -68,7 +78,8 @@
       "log_line": "TypeError: Cannot read properties of undefined (reading 'preview_settings') at /wp-content/plugins/elementor/assets/js/frontend.min.js:1:54223",
       "file": "wp-content/plugins/elementor/assets/js/frontend.min.js",
       "line": 1,
-      "framework": "elementor"
+      "framework": "elementor",
+      "occurrences_count": 6
     },
     {
       "id": "demo-007",
@@ -79,7 +90,9 @@
       "log_line": "PHP Fatal error: Uncaught Error: Class 'Acme_Membership_Plans' not found in /wp-content/plugins/acme-membership/acme-membership.php on line 87",
       "file": "wp-content/plugins/acme-membership/acme-membership.php",
       "line": 87,
-      "framework": "acme-membership"
+      "framework": "acme-membership",
+      "error_type": "fatal",
+      "occurrences_count": 2
     },
     {
       "id": "demo-008",
@@ -92,7 +105,9 @@
       "log_line": "PHP Parse error: syntax error, unexpected token \"function\" in /wp-content/themes/twentytwentyfour/functions.php on line 214",
       "file": "wp-content/themes/twentytwentyfour/functions.php",
       "line": 214,
-      "framework": "theme"
+      "framework": "theme",
+      "error_type": "parse",
+      "occurrences_count": 1
     },
     {
       "id": "demo-009",
@@ -104,7 +119,9 @@
       "log_line": "[Wed Jun 04 18:54:59 2026] [error] [client 203.0.113.42] .htaccess: Invalid command 'RewriteRule' for module mod_rewrite -- the module is loaded but the file passed a malformed pattern.",
       "file": ".htaccess",
       "line": 1,
-      "framework": "apache"
+      "framework": "apache",
+      "error_type": "server_error",
+      "occurrences_count": 4
     },
     {
       "id": "demo-010",
@@ -115,7 +132,9 @@
       "log_line": "PHP message: WordPress PHP-FPM worker out of memory: tried to allocate 134217728 bytes (memory_limit=128M). Process 18482 killed.",
       "file": "/var/log/php-fpm/error.log",
       "line": 0,
-      "framework": "php-fpm"
+      "framework": "php-fpm",
+      "error_type": "fatal",
+      "occurrences_count": 7
     },
     {
       "id": "demo-011",
@@ -126,7 +145,9 @@
       "log_line": "PHP Fatal error: Uncaught Stripe\\Exception\\AuthenticationException: Invalid API Key provided in /wp-content/plugins/woocommerce-gateway-stripe/includes/class-wc-stripe-api.php on line 304",
       "file": "wp-content/plugins/woocommerce-gateway-stripe/includes/class-wc-stripe-api.php",
       "line": 304,
-      "framework": "woocommerce-stripe"
+      "framework": "woocommerce-stripe",
+      "error_type": "fatal",
+      "occurrences_count": 2
     },
     {
       "id": "demo-012",
@@ -137,7 +158,9 @@
       "log_line": "PHP Notice: wp_register_script was called incorrectly. Scripts and styles should not be registered or enqueued until the wp_enqueue_scripts hook in /wp-content/plugins/wpforms-lite/src/Frontend/Frontend.php on line 88",
       "file": "wp-content/plugins/wpforms-lite/src/Frontend/Frontend.php",
       "line": 88,
-      "framework": "wpforms"
+      "framework": "wpforms",
+      "error_type": "notice",
+      "occurrences_count": 3
     },
     {
       "id": "demo-013",
@@ -148,7 +171,9 @@
       "log_line": "PHP Fatal error: Allowed memory size of 268435456 bytes exhausted (tried to allocate 102400 bytes) in /wp-content/plugins/wp-rocket/inc/Engine/Optimization/Minify/JS/Combine.php on line 215",
       "file": "wp-content/plugins/wp-rocket/inc/Engine/Optimization/Minify/JS/Combine.php",
       "line": 215,
-      "framework": "wp-rocket"
+      "framework": "wp-rocket",
+      "error_type": "fatal",
+      "occurrences_count": 8
     },
     {
       "id": "demo-014",
@@ -161,7 +186,9 @@
       "log_line": "PHP Fatal error: Uncaught wfWAFStorageEngineMySQLi::query() error: SQLSTATE[HY000]: General error: 2006 MySQL server has gone away in /wp-content/plugins/wordfence/vendor/wordfence/wf-waf/src/lib/storage/mysqli.php on line 412",
       "file": "wp-content/plugins/wordfence/vendor/wordfence/wf-waf/src/lib/storage/mysqli.php",
       "line": 412,
-      "framework": "wordfence"
+      "framework": "wordfence",
+      "error_type": "fatal",
+      "occurrences_count": 2
     },
     {
       "id": "demo-015",
@@ -172,7 +199,9 @@
       "log_line": "PHP Warning: file_get_contents(/wp-content/uploads/cache/timthumb-cache/external_b2f9.txt): Failed to open stream: Permission denied in /wp-content/themes/legacy-theme/lib/timthumb.php on line 1734",
       "file": "wp-content/themes/legacy-theme/lib/timthumb.php",
       "line": 1734,
-      "framework": "theme"
+      "framework": "theme",
+      "error_type": "warning",
+      "occurrences_count": 11
     },
     {
       "id": "demo-016",
@@ -183,7 +212,9 @@
       "log_line": "PHP Fatal error: Uncaught Error: Cannot redeclare yith_wcwl_install() (previously declared in /wp-content/plugins/yith-woocommerce-wishlist/init.php:39) in /wp-content/plugins/yith-woocommerce-wishlist/init.php on line 39",
       "file": "wp-content/plugins/yith-woocommerce-wishlist/init.php",
       "line": 39,
-      "framework": "yith"
+      "framework": "yith",
+      "error_type": "fatal",
+      "occurrences_count": 1
     },
     {
       "id": "demo-017",
@@ -194,7 +225,8 @@
       "log_line": "ReferenceError: gtag is not defined at /wp-content/themes/storefront/assets/js/customizer.min.js:1:847",
       "file": "wp-content/themes/storefront/assets/js/customizer.min.js",
       "line": 1,
-      "framework": "storefront"
+      "framework": "storefront",
+      "occurrences_count": 6
     },
     {
       "id": "demo-018",
@@ -205,7 +237,9 @@
       "log_line": "PHP Notice: Trying to access array offset on value of type bool in /wp-content/plugins/akismet/class.akismet.php on line 1027",
       "file": "wp-content/plugins/akismet/class.akismet.php",
       "line": 1027,
-      "framework": "akismet"
+      "framework": "akismet",
+      "error_type": "notice",
+      "occurrences_count": 1
     },
     {
       "id": "demo-019",
@@ -216,7 +250,9 @@
       "log_line": "PHP Warning: Cannot modify header information - headers already sent by (output started at /wp-content/plugins/jetpack/jetpack.php:42) in /wp-includes/pluggable.php on line 1438",
       "file": "wp-includes/pluggable.php",
       "line": 1438,
-      "framework": "jetpack"
+      "framework": "jetpack",
+      "error_type": "warning",
+      "occurrences_count": 2
     },
     {
       "id": "demo-020",
@@ -227,18 +263,23 @@
       "log_line": "PHP Fatal error: Uncaught Error: ACF database upgrade failed at step 17 \u2014 schema migration aborted to protect existing field data in /wp-content/plugins/advanced-custom-fields-pro/includes/upgrades.php on line 612",
       "file": "wp-content/plugins/advanced-custom-fields-pro/includes/upgrades.php",
       "line": 612,
-      "framework": "advanced-custom-fields"
+      "framework": "advanced-custom-fields",
+      "error_type": "fatal",
+      "occurrences_count": 1
     }
   ],
   "transitions": {
     "pending": {
-      "analyze": "pending_analysis"
+      "analyze": "pending_analysis",
+      "ignore": "ignored"
     },
     "pending_analysis": {
-      "tick": "analyzed"
+      "tick": "analyzed",
+      "ignore": "ignored"
     },
     "analysis_failed": {
-      "analyze": "pending_analysis"
+      "analyze": "pending_analysis",
+      "ignore": "ignored"
     },
     "analyzed": {
       "approve_fix": "awaiting_approval",
@@ -249,7 +290,8 @@
       "reject_patch_analysis_wrong": "analyzed",
       "reject_patch_both_wrong": "analyzed",
       "mark_fixed_manual_suggestion": "fixed",
-      "mark_fixed_manual_own": "fixed"
+      "mark_fixed_manual_own": "fixed",
+      "analyze": "pending_analysis"
     },
     "awaiting_approval": {
       "approve_fix": "applying",
@@ -276,7 +318,8 @@
     "approved": {
       "apply": "applying",
       "mark_fixed_manual_suggestion": "fixed",
-      "mark_fixed_manual_own": "fixed"
+      "mark_fixed_manual_own": "fixed",
+      "retry_apply": "applying"
     },
     "applying": {
       "tick": "fixed",
@@ -289,7 +332,9 @@
     "failed": {
       "rollback": "rolling_back",
       "mark_fixed_manual_suggestion": "fixed",
-      "mark_fixed_manual_own": "fixed"
+      "mark_fixed_manual_own": "fixed",
+      "ignore": "ignored",
+      "retry_apply": "applying"
     },
     "rolling_back": {
       "tick": "rolled_back"
@@ -302,10 +347,14 @@
     "rollback_failed": {
       "restore": "pending",
       "mark_fixed_manual_suggestion": "fixed",
-      "mark_fixed_manual_own": "fixed"
+      "mark_fixed_manual_own": "fixed",
+      "ignore": "ignored"
     },
     "ignored": {
       "restore": "pending"
+    },
+    "excluded": {
+      "ignore": "ignored"
     }
   }
 }

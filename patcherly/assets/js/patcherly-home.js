@@ -217,10 +217,15 @@
     setAccountLoading(false);
     var billingUrl = billingUrlFromData(data);
     var planLabel = (cfg.i18n && cfg.i18n.planLabel) ? cfg.i18n.planLabel : 'Plan';
-    var workspaceLabel = (cfg.i18n && cfg.i18n.workspaceLabel) ? cfg.i18n.workspaceLabel : 'Workspace';
     var tenantName = data && data.tenant_name ? String(data.tenant_name).trim() : '';
     planEl.hidden = false;
     planEl.textContent = '';
+    if (tenantName) {
+      var nameEl = document.createElement('strong');
+      nameEl.textContent = tenantName;
+      planEl.appendChild(nameEl);
+      planEl.appendChild(document.createTextNode(' \u00b7 '));
+    }
     planEl.appendChild(document.createTextNode(planLabel + ': '));
     if (billingUrl) {
       var a = document.createElement('a');
@@ -234,9 +239,6 @@
       planEl.appendChild(a);
     } else {
       planEl.appendChild(document.createTextNode(String(planName)));
-    }
-    if (tenantName) {
-      planEl.appendChild(document.createTextNode(' · ' + workspaceLabel + ': ' + tenantName));
     }
   }
 
@@ -718,171 +720,86 @@
     renderMonitoringLive(data);
   }
 
-  // Collapse long Home recent-error messages; click/Enter toggles full text.
-  var RECENT_MSG_COLLAPSE_AT = 96;
-
-  function recentErrorMessageHtml(msg) {
-    var text = String(msg || '').trim() || ' - ';
-    if (text === ' - ' || text.length <= RECENT_MSG_COLLAPSE_AT) {
-      return escHtml(text);
-    }
-    var hintExpand = t('msgExpandHint', 'Click to expand');
-    var preview = text.slice(0, RECENT_MSG_COLLAPSE_AT).replace(/\s+\S*$/, '');
-    if (!preview || preview.length < 40) preview = text.slice(0, RECENT_MSG_COLLAPSE_AT);
-    preview += '…';
-    return '<div class="patcherly-msg patcherly-msg--recent" role="button" tabindex="0" aria-expanded="false"' +
-      ' data-full-msg="' + escHtml(text) + '"' +
-      ' data-preview-msg="' + escHtml(preview) + '"' +
-      ' title="' + escHtml(hintExpand) + '">' +
-      '<span class="patcherly-msg__text">' + escHtml(preview) + '</span>' +
-      '<span class="patcherly-msg__hint">' + escHtml(hintExpand) + '</span>' +
-      '</div>';
+  /** One-line message state for the Recent errors and Recent activity lists. */
+  function listMessageHtml(el, text) {
+    el.innerHTML = '<li class="patcherly-recent-list__empty">' + escHtml(text) + '</li>';
+    el.removeAttribute('aria-busy');
   }
 
-  function setRecentMsgExpanded(msgEl, expanded) {
-    if (!msgEl) return;
-    msgEl.classList.toggle('is-expanded', expanded);
-    msgEl.setAttribute('aria-expanded', expanded ? 'true' : 'false');
-    var textEl = msgEl.querySelector('.patcherly-msg__text');
-    var hintEl = msgEl.querySelector('.patcherly-msg__hint');
-    if (textEl) {
-      textEl.textContent = expanded
-        ? (msgEl.getAttribute('data-full-msg') || textEl.textContent)
-        : (msgEl.getAttribute('data-preview-msg') || textEl.textContent);
-    }
-    if (hintEl) {
-      hintEl.textContent = expanded
-        ? t('msgCollapseHint', 'Click to collapse')
-        : t('msgExpandHint', 'Click to expand');
-    }
-    msgEl.setAttribute(
-      'title',
-      expanded ? t('msgCollapseHint', 'Click to collapse') : t('msgExpandHint', 'Click to expand')
-    );
-  }
-
-  function bindRecentErrorsMsgToggle() {
-    var tbody = $('patcherly-recent-errors-tbody');
-    if (!tbody || tbody._patcherlyMsgBound) return;
-    tbody._patcherlyMsgBound = true;
-    tbody.addEventListener('click', function (e) {
-      var msgEl = e.target && e.target.closest ? e.target.closest('.patcherly-msg--recent') : null;
-      if (!msgEl || !tbody.contains(msgEl)) return;
-      e.preventDefault();
-      setRecentMsgExpanded(msgEl, !msgEl.classList.contains('is-expanded'));
-    });
-    tbody.addEventListener('keydown', function (e) {
-      if (e.key !== 'Enter' && e.key !== ' ') return;
-      var msgEl = e.target && e.target.closest ? e.target.closest('.patcherly-msg--recent') : null;
-      if (!msgEl || !tbody.contains(msgEl)) return;
-      e.preventDefault();
-      setRecentMsgExpanded(msgEl, !msgEl.classList.contains('is-expanded'));
-    });
-  }
-
+  /** Last 3 errors (any status): kind, message, status and when; each row opens the Errors page. */
   function renderRecentErrors(data) {
-    var tbody = $('patcherly-recent-errors-tbody');
+    var list = $('patcherly-recent-errors-list');
     var footerLink = $('patcherly-recent-errors-plugin-link');
-    var colSpan = 4;
-    if (!tbody) return;
+    if (!list) return;
     var rows = (data && data.recent_errors) || [];
     var paired = cfg.oauthConnected || (data && data.target_id);
-    if (footerLink) {
-      footerLink.hidden = !paired;
-      if (cfg.i18n && cfg.i18n.viewErrorsPlugin) {
-        footerLink.textContent = cfg.i18n.viewErrorsPlugin;
-      }
-    }
+    if (footerLink) footerLink.hidden = !paired;
     if (!paired) {
-      tbody.innerHTML = '<tr><td colspan="' + colSpan + '" class="patcherly-muted" style="text-align:center">' +
-        (cfg.i18n && cfg.i18n.pairToStartErrors ? cfg.i18n.pairToStartErrors : 'Connect to see recent errors') +
-        '</td></tr>';
+      listMessageHtml(list, t('pairToStartErrors', 'Connect to see recent errors'));
       return;
     }
     if (!rows.length) {
-      tbody.innerHTML = '<tr><td colspan="' + colSpan + '" class="patcherly-muted" style="text-align:center">' +
-        (cfg.i18n && cfg.i18n.noRecentErrors ? cfg.i18n.noRecentErrors : 'No recent errors for this site') +
-        '</td></tr>';
+      listMessageHtml(list, t('noRecentErrors', 'No recent errors for this site'));
       return;
     }
+    var ui = window.PatcherlyErrorsUi;
     var fmt = window.PatcherlyFormat;
-    var html = '';
-    var limit = Math.min(rows.length, 3);
-    for (var i = 0; i < limit; i++) {
-      var row = rows[i] || {};
-      var statusCell = (fmt && fmt.statusBadgeHtml)
-        ? fmt.statusBadgeHtml(row.status, row)
-        : escHtml(row.status || ' - ');
-      var severityCell = (fmt && fmt.severityBadgeHtml)
-        ? fmt.severityBadgeHtml(row.severity)
-        : escHtml(row.severity || ' - ');
+    var href = escHtml(cfg.errorsUrl || '');
+    list.innerHTML = rows.slice(0, 3).map(function (row) {
+      row = row || {};
       var msg = String(row.message || '').trim() || ' - ';
-      html += '<tr>' +
-        '<td>' + formatDateTime(row.created_at) + '</td>' +
-        '<td>' + statusCell + '</td>' +
-        '<td>' + severityCell + '</td>' +
-        '<td class="patcherly-msg-cell">' + recentErrorMessageHtml(msg) + '</td>' +
-        '</tr>';
-    }
-    tbody.innerHTML = html;
+      var kind = ui ? ui.kindLabel(row) : 'Error';
+      var status = ui ? ui.statusCellHtml(row) : (fmt && fmt.statusBadgeHtml ? fmt.statusBadgeHtml(row.status, row) : escHtml(row.status || ''));
+      return '<li class="patcherly-recent-list__row"><a class="patcherly-recent-list__open" href="' + href + '">'
+        + '<span class="patcherly-err-line">' + (ui ? ui.severityDotHtml(row.severity) : '')
+        + '<strong class="patcherly-err-kind">' + escHtml(kind) + '</strong>'
+        + '<span class="patcherly-err-msg patcherly-mono" title="' + escHtml(msg) + '">' + escHtml(msg) + '</span></span>'
+        + '<span class="patcherly-recent-list__meta">' + status + '<span class="patcherly-muted">' + formatDateTime(row.created_at) + '</span></span>'
+        + '</a></li>';
+    }).join('');
+    list.removeAttribute('aria-busy');
   }
 
+  /** Last 3 audit events as a timeline (event, actor, when, link). */
   function renderAudit(data) {
-    var tbody = $('patcherly-audit-tbody');
-    var panel = $('patcherly-audit-panel');
+    var list = $('patcherly-audit-list');
     var auditLink = $('patcherly-audit-dashboard-link');
     var auditFmt = window.PatcherlyAuditFormat;
-    var colSpan = 5;
-    if (!tbody) return;
+    if (!list) return;
     var events = (data && data.recent_audit_events) || [];
     var paired = cfg.oauthConnected || (data && data.target_id);
+    var auditUrl = (data && data.audit_dashboard_url) || cfg.auditDashboardUrl || '';
     if (auditLink) {
-      var auditUrl = (data && data.audit_dashboard_url) || cfg.auditDashboardUrl || '';
-      if (paired && auditUrl) {
-        auditLink.href = auditUrl;
-        auditLink.hidden = false;
-      } else {
-        auditLink.hidden = true;
-      }
+      auditLink.hidden = !(paired && auditUrl);
+      if (paired && auditUrl) auditLink.href = auditUrl;
     }
     if (!paired) {
-      tbody.innerHTML = '<tr><td colspan="' + colSpan + '" class="patcherly-muted" style="text-align:center">' +
-        (cfg.i18n && cfg.i18n.pairToStartAudit ? cfg.i18n.pairToStartAudit : 'Connect to see audit events') +
-        '</td></tr>';
+      listMessageHtml(list, t('pairToStartAudit', 'Connect to see audit events'));
       return;
     }
     if (!events.length) {
-      tbody.innerHTML = '<tr><td colspan="' + colSpan + '" class="patcherly-muted" style="text-align:center">' +
-        (cfg.i18n && cfg.i18n.noAudit ? cfg.i18n.noAudit : 'No audit events yet for this site') +
-        '</td></tr>';
+      listMessageHtml(list, t('noAudit', 'No audit events yet for this site'));
       return;
     }
     var linkCtx = {
       metrics_dashboard_url: data && data.metrics_dashboard_url,
       dashboardUrl: cfg.dashboardUrl || '',
-      audit_dashboard_url: (data && data.audit_dashboard_url) || cfg.auditDashboardUrl || '',
-      auditDashboardUrl: (data && data.audit_dashboard_url) || cfg.auditDashboardUrl || '',
+      audit_dashboard_url: auditUrl,
+      auditDashboardUrl: auditUrl,
       targets_focus_url: data && data.targets_focus_url,
       target_id: data && data.target_id
     };
-    var html = '';
-    var limit = Math.min(events.length, 3);
-    for (var i = 0; i < limit; i++) {
-      var ev = events[i];
-      var eventCell = auditFmt ? auditFmt.eventBadgeHtml(ev) : (ev.event_type || ' - ');
-      var catCell = auditFmt ? auditFmt.categoryBadgeHtml(ev.event_category) : (ev.event_category || ' - ');
-      var actorCell = auditFmt ? auditFmt.formatActor(ev, cfg.i18n) : (ev.actor_display || ev.actor || ' - ');
-      var actionCell = auditFmt ? auditFmt.actionCellHtml(ev, linkCtx, cfg.i18n) : ' - ';
-      html += '<tr>' +
-        '<td>' + formatDateTime(ev.timestamp) + '</td>' +
-        '<td>' + eventCell + '</td>' +
-        '<td>' + catCell + '</td>' +
-        '<td>' + actorCell + '</td>' +
-        '<td class="patcherly-audit-table__actions">' + actionCell + '</td>' +
-        '</tr>';
-    }
-    tbody.innerHTML = html;
-    if (panel) panel.removeAttribute('hidden');
+    list.innerHTML = events.slice(0, 3).map(function (ev) {
+      var eventCell = auditFmt ? auditFmt.eventBadgeHtml(ev) : escHtml(ev.event_type || ' - ');
+      var actor = auditFmt ? auditFmt.formatActor(ev, cfg.i18n) : escHtml(ev.actor_display || ev.actor || ' - ');
+      var action = auditFmt ? auditFmt.actionCellHtml(ev, linkCtx, cfg.i18n) : '';
+      return '<li class="patcherly-timeline__item"><span class="patcherly-timeline__dot" aria-hidden="true"></span>'
+        + '<div class="patcherly-timeline__body"><div class="patcherly-timeline__title">' + eventCell
+        + (auditFmt ? ' ' + auditFmt.categoryBadgeHtml(ev.event_category) : '') + '</div>'
+        + '<div class="patcherly-timeline__meta">' + actor + ' \u00b7 ' + formatDateTime(ev.timestamp)
+        + (action.replace(/<[^>]*>/g, '').trim().replace(/^-$/, '') ? ' \u00b7 ' + action : '') + '</div></div></li>';
+    }).join('');
+    list.removeAttribute('aria-busy');
   }
 
   function scrollToPair() {
@@ -1059,7 +976,6 @@
     window.setTimeout(hoistForeignAdminNotices, 0);
     window.addEventListener('load', hoistForeignAdminNotices, { once: true });
     bindAccountBar();
-    bindRecentErrorsMsgToggle();
     if (!cfg.oauthConnected) {
       renderMetricsUnpaired();
       renderRecentErrors(null);

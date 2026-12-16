@@ -11,49 +11,17 @@ if (!defined('ABSPATH') && PHP_SAPI !== 'cli') { exit; }
  *
  * Asserted invariants:
  *
- *   1. Status badges expose hover tooltips
- *      - patcherly-format.js defines a STATUS_TOOLTIPS map covering every
- *        canonical lifecycle status (server/app/core/state.py).
- *      - statusBadgeHtml() embeds the tooltip via `title=` on the badge.
- *      - formatStatusTooltip() is exported on PatcherlyFormat.
- *
- *   2. Action icons mirror the dashboard
- *      - patcherly-format.js exposes iconButtonHtml() AND inline SVG
- *        paths for the eight icons used by the React Errors page
- *        (eye, brain, check, x, rotateCcw, refreshCw, clock, shield, trash, loader).
- *      - patcherly-errors.js + patcherly-demo.js both call
- *        PatcherlyFormat.iconButtonHtml() in their row-actions builder.
- *      - The CSS exposes `.patcherly-icon-btn` + the six variant classes
- *        (info, accent, success, warning, danger, muted) so the dashboard
- *        ActionIcon palette is reproducible inside wp-admin.
- *
- *   3. Column management
- *      - patcherly-errors.js declares COLUMNS, COLUMNS_DEFAULT_VISIBLE,
- *        and persists prefs via localStorage under
- *        `patcherly_errors_columns_v1`.
- *      - Language is hidden by default (NOT in COLUMNS_DEFAULT_VISIBLE).
- *      - patcherly-demo.js mirrors the contract under
- *        `patcherly_demo_columns_v1` using sessionStorage (the demo
- *        contract forbids localStorage - pinned by
- *        test-demo-self-contained.php).
- *      - patcherly.php (Errors page) and demo/demo.php both render the
- *        Columns toggle button + menu container.
- *
- *   4. "Created" → "Detected" rename
- *      - Both the Errors page and the Demo page header cells use the new
- *        label. The string "Created" no longer appears as a column
- *        heading in either renderer.
- *
- *   5. Demo tour polish
- *      - Outside-click on the tour overlay closes the tour (the JS
- *        click handler dismisses when the click target is NOT inside
- *        the bubble), so the backdrop's `pointer-events` is set to auto
- *        in patcherly-demo.css.
- *      - The Actions step copy is now short (no longer >300 chars).
- *      - Anchored bubbles clamp themselves inside the viewport via the
- *        bw/bh + vw/vh math in showTourStep().
- *      - The centered bubble uses inline-styled position: fixed (belt
- *        and suspenders against leaked admin CSS).
+ *   0. patcherly-connector.css parses (balanced braces).
+ *   1. Status badges expose hover tooltips (STATUS_TOOLTIPS, title=).
+ *   2. Action icons and legends: PatcherlyFormat icons, iconButtonHtml(),
+ *      the Legend drawer and its v2 action groups, status legend parity.
+ *   3. One list card for both pages (render_errors_list_card): status
+ *      tabs, filters, columns (dashboard v2 defaults), Legend + pager.
+ *   4. One JS module for rows, the error panel, dialogs and toasts
+ *      (patcherly-errors-ui.js) gated by the PatcherlyFormat rules.
+ *   5. Demo tour targets the shared card and clamps to the viewport.
+ *   6. Detected / Last seen timestamps use the site timezone.
+ *   7. Delete outcomes show a toast.
  *
  * Usage:  php connectors/patcherly/tests/test-errors-and-demo-ui.php
  */
@@ -67,12 +35,14 @@ $css     = __DIR__ . '/../assets/css/patcherly-connector.css';
 $demoPhp = __DIR__ . '/../demo/demo.php';
 $demoJs  = __DIR__ . '/../demo/assets/js/patcherly-demo.js';
 $demoCss = __DIR__ . '/../demo/assets/css/patcherly-demo.css';
-foreach ([$plugin, $errJs, $fmtJs, $css, $demoPhp, $demoJs, $demoCss] as $f) {
+$uiJs    = __DIR__ . '/../assets/js/patcherly-errors-ui.js';
+foreach ([$plugin, $errJs, $fmtJs, $css, $demoPhp, $demoJs, $demoCss, $uiJs] as $f) {
     if (!is_file($f)) { errors_demo_ui_fail("Missing file: {$f}"); }
 }
 $pluginSrc  = file_get_contents($plugin);
 $errSrc     = file_get_contents($errJs);
 $fmtSrc     = file_get_contents($fmtJs);
+$uiSrc      = file_get_contents($uiJs);
 $cssSrc     = file_get_contents($css);
 
 /* ── 0. Connector CSS must parse (balanced braces) ─────────────────── */
@@ -94,7 +64,6 @@ if (strpos($cssSrc, '.patcherly-info-tip') === false || strpos($cssSrc, '.patche
 
 $demoPhpSrc = file_get_contents($demoPhp);
 $demoJsSrc  = file_get_contents($demoJs);
-$demoCssSrc = file_get_contents($demoCss);
 
 /* ── 1. Status badge tooltips ───────────────────────────────────────── */
 if (strpos($fmtSrc, 'STATUS_TOOLTIPS') === false) {
@@ -146,23 +115,6 @@ foreach (['eye', 'brain', 'check', 'x', 'rotateCcw', 'refreshCw', 'clock', 'tras
 if (strpos($fmtSrc, "shield:") === false || strpos($fmtSrc, 'shieldCheck:') === false) {
     errors_demo_ui_fail('patcherly-format.js ICON_PATHS must include shield and shieldCheck for apply actions.');
 }
-if (strpos($errSrc, 'PatcherlyFormat.iconButtonHtml') === false) {
-    errors_demo_ui_fail('patcherly-errors.js must route row-action buttons through PatcherlyFormat.iconButtonHtml() so the demo and the real page stay in lockstep.');
-}
-if (strpos($demoJsSrc, 'PatcherlyFormat.iconButtonHtml') === false) {
-    errors_demo_ui_fail('patcherly-demo.js must route row-action buttons through PatcherlyFormat.iconButtonHtml() so the demo previews the real page.');
-}
-if (strpos($demoJsSrc, 'patcherly-row-actions__top') === false
-    || strpos($demoJsSrc, 'patcherly-row-actions__bottom') === false) {
-    errors_demo_ui_fail('patcherly-demo.js must wrap row actions in __top / __bottom like patcherly-errors.js (not a flat column of icons).');
-}
-if (strpos($errSrc, 'patcherly-row-actions__top') === false
-    || strpos($errSrc, 'patcherly-row-actions__bottom') === false) {
-    errors_demo_ui_fail('patcherly-errors.js must wrap row actions in __top / __bottom.');
-}
-if (strpos($demoJsSrc, "btn_analyze', 'Analyze with AI'") === false) {
-    errors_demo_ui_fail('patcherly-demo.js must use Analyze with AI in row actions.');
-}
 if (strpos($demoJsSrc, 'buildOutroTourBodyHtml') === false || strpos($demoJsSrc, 'patcherly-demo-tour__cta-btn') === false) {
     errors_demo_ui_fail('patcherly-demo.js outro tour step must link dashboard URLs and render a Go To Dashboard CTA.');
 }
@@ -189,8 +141,8 @@ $errorsJsSrc = file_get_contents(__DIR__ . '/../assets/js/patcherly-errors.js');
 if ($errorsJsSrc === false || strpos($errorsJsSrc, "formatRetryDispatchFeedback") === false) {
     errors_demo_ui_fail("patcherly-errors.js retry success toast must use formatRetryDispatchFeedback.");
 }
-if (strpos($errorsJsSrc, "isAwaitingPrMerge") === false) {
-    errors_demo_ui_fail("patcherly-errors.js applying spinner must use isAwaitingPrMerge for Awaiting PR merge.");
+if (strpos($uiSrc, "isAwaitingPrMerge") === false) {
+    errors_demo_ui_fail("patcherly-errors-ui.js applying state must use isAwaitingPrMerge for Awaiting PR merge.");
 }
 if (strpos($fmtSrc, "dismissed:               'Dismissed (legacy)'") !== false) {
     errors_demo_ui_fail("patcherly-format.js must not suffix dismissed with (legacy).");
@@ -209,18 +161,6 @@ if (strpos($pluginSrc, "'Dismissed (legacy)'") !== false || strpos($demoPhpSrc, 
     errors_demo_ui_fail('Errors/Demo status filter options must not use Dismissed (legacy).');
 }
 // Legacy dismissed/manual stay on badge maps but are omitted from default filter selects.
-if (preg_match("/'dismissed'\\s*=>/", $pluginSrc) && preg_match("/patcherly-flt-status[\\s\\S]{0,800}'dismissed'\\s*=>/", $pluginSrc)) {
-    errors_demo_ui_fail('Errors status filter must omit legacy dismissed (keep API/badge maps only).');
-}
-if (preg_match("/patcherly-flt-status[\\s\\S]{0,1200}'manual'\\s*=>\\s*__\\('Manual'/", $pluginSrc)) {
-    errors_demo_ui_fail('Errors status filter must omit legacy manual (keep API/badge maps only).');
-}
-if (preg_match("/patcherly-demo-flt-status[\\s\\S]{0,1200}'dismissed'\\s*=>/", $demoPhpSrc)) {
-    errors_demo_ui_fail('Demo status filter must omit legacy dismissed.');
-}
-if (strpos($errSrc, 'view=history') === false) {
-    errors_demo_ui_fail('patcherly-errors.js must deep-link Detail & history to /errors?error=…&view=history.');
-}
 $auditFmtSrc = file_get_contents(__DIR__ . '/../assets/js/patcherly-audit-format.js');
 if ($auditFmtSrc === false || strpos($auditFmtSrc, "view=history") === false) {
     errors_demo_ui_fail('patcherly-audit-format.js must deep-link error audit rows to /errors?error=…&view=history.');
@@ -230,14 +170,6 @@ if (strpos($pluginSrc, "'dashboardUrl'") === false || strpos($pluginSrc, 'PATCHE
     if (!preg_match("/wp_localize_script\\(\\s*'patcherly-errors'[\\s\\S]{0,900}'dashboardUrl'/", $pluginSrc)) {
         errors_demo_ui_fail("PATCHERLY_ERRORS localize must include dashboardUrl for history deep-links.");
     }
-}
-if (strpos($pluginSrc, "'fixed'                  => __('Fixed', 'patcherly')") !== false
-    || strpos($demoPhpSrc, "'fixed'                  => __('Fixed', 'patcherly')") !== false) {
-    errors_demo_ui_fail("Errors/Demo status filter must label fixed as Patched (dashboard parity), not Fixed.");
-}
-if (strpos($pluginSrc, "'fixed'                  => __('Patched', 'patcherly')") === false
-    || strpos($demoPhpSrc, "'fixed'                  => __('Patched', 'patcherly')") === false) {
-    errors_demo_ui_fail("Errors/Demo status filter must include Patched for fixed.");
 }
 if (strpos($fmtSrc, "awaiting_approval:       'ok'") === false) {
     errors_demo_ui_fail("patcherly-format.js must use ok (green) badge tone for awaiting_approval (Ready to Patch - dashboard parity).");
@@ -287,12 +219,6 @@ if (strpos($fmtSrc, 'actionsLegendHtml') === false || strpos($fmtSrc, 'statusLeg
 if (strpos($cssSrc, '.patcherly-legend-drawer') === false || strpos($cssSrc, '.patcherly-legend-rows') === false) {
     errors_demo_ui_fail('patcherly-connector.css must style the Legend drawer and its rows.');
 }
-if (strpos($pluginSrc, 'patcherly-legend-open') === false || strpos($demoPhpSrc, 'patcherly-demo-legend-open') === false) {
-    errors_demo_ui_fail('Errors page and Demo page toolbars must have a Legend button.');
-}
-if (strpos($errSrc, "bindLegendButton('patcherly-legend-open'") === false || strpos($demoJsSrc, "bindLegendButton('patcherly-demo-legend-open'") === false) {
-    errors_demo_ui_fail('patcherly-errors.js and patcherly-demo.js must bind the shared Legend drawer on bind().');
-}
 if (strpos($pluginSrc, 'patcherly-legend-mount') !== false || strpos($demoPhpSrc, 'patcherly-legend-mount') !== false) {
     errors_demo_ui_fail('Legends live in the Legend drawer, not in page footer mounts.');
 }
@@ -324,50 +250,14 @@ if (strpos($cssSrc, 'rainbow gradient') !== false) {
 if (strpos($cssSrc, '.patcherly-icon-btn--waiting-ai') === false || strpos($cssSrc, '.patcherly-icon-btn--waiting-warning') === false) {
     errors_demo_ui_fail('patcherly-connector.css must style AI and warning waiting icon tints.');
 }
-if (strpos($errSrc, "busyIcon('Pending analysis', 'ai')") === false && strpos($errSrc, 'busyIcon("Pending analysis", "ai")') === false) {
-    // Tolerate either quote style; also accept template with variable second arg nearby.
-    if (strpos($errSrc, "'ai'") === false || strpos($errSrc, 'Pending analysis') === false) {
-        errors_demo_ui_fail('patcherly-errors.js pending_analysis busy icon must use AI stage tint.');
-    }
-}
-if (strpos($errSrc, "'warning'") === false || strpos($errSrc, 'Rolling back') === false) {
-    errors_demo_ui_fail('patcherly-errors.js rolling_back busy icon must use warning stage tint.');
-}
-if (strpos($demoJsSrc, 'patcherly-col-cb') === false) {
-    errors_demo_ui_fail('patcherly-demo.js row render must include the patcherly-col-cb checkbox column so headers align with the real Errors page.');
-}
 if (strpos($fmtSrc, 'canShowIgnoreAction') === false) {
     errors_demo_ui_fail('patcherly-format.js must export canShowIgnoreAction() for row-action parity with the dashboard.');
-}
-if (strpos($errSrc, 'PatcherlyFormat.canShowIgnoreAction') === false) {
-    errors_demo_ui_fail('patcherly-errors.js must gate the ignore icon via PatcherlyFormat.canShowIgnoreAction() so excluded rows can be hidden.');
-}
-if (strpos($demoJsSrc, 'PatcherlyFormat.canShowIgnoreAction') === false) {
-    errors_demo_ui_fail('patcherly-demo.js must gate the ignore icon via PatcherlyFormat.canShowIgnoreAction().');
-}
-if (strpos($fmtSrc, "key: 'ignore'") === false || strpos($fmtSrc, 'Hide Error & Ignore') === false) {
-    errors_demo_ui_fail('patcherly-format.js ACTION_LEGEND must include Hide Error & Ignore (scoped by IGNORE_USER_ALLOWED_STATUSES).');
 }
 if (strpos($fmtSrc, 'IGNORE_USER_ALLOWED_STATUSES') === false) {
     errors_demo_ui_fail('patcherly-format.js must gate Hide via IGNORE_USER_ALLOWED_STATUSES allow-list.');
 }
 if (strpos($fmtSrc, 'canShowRejectPatchAction') === false) {
     errors_demo_ui_fail('patcherly-format.js must export canShowRejectPatchAction() for post-analysis reject parity.');
-}
-if (strpos($errSrc, 'PatcherlyFormat.canShowRejectPatchAction') === false) {
-    errors_demo_ui_fail('patcherly-errors.js must gate reject patch via PatcherlyFormat.canShowRejectPatchAction() - reject only after analysis.');
-}
-if (strpos($demoJsSrc, 'PatcherlyFormat.canShowRejectPatchAction') === false) {
-    errors_demo_ui_fail('patcherly-demo.js must gate reject patch via PatcherlyFormat.canShowRejectPatchAction().');
-}
-if (strpos($errSrc, 'openRejectPatchModal') === false) {
-    errors_demo_ui_fail('patcherly-errors.js must open the reject-patch resolution modal before calling the API.');
-}
-if (strpos($errSrc, 'patcherly-errors-row--excluded') === false) {
-    errors_demo_ui_fail('patcherly-errors.js must add patcherly-errors-row--excluded on excluded status rows.');
-}
-if (strpos($demoJsSrc, 'patcherly-errors-row--excluded') === false) {
-    errors_demo_ui_fail('patcherly-demo.js must add patcherly-errors-row--excluded on excluded status rows.');
 }
 if (strpos($cssSrc, 'patcherly-errors-row--excluded') === false || strpos($cssSrc, 'td:not(.patcherly-row-actions)') === false) {
     errors_demo_ui_fail('patcherly-connector.css must fade excluded row cells while keeping action icons full strength.');
@@ -378,165 +268,136 @@ if (strpos($fmtSrc, 'excludedPathRuleLine') === false || strpos($fmtSrc, 'exclud
 if (strpos($fmtSrc, 'excluded_reason_display') === false || strpos($fmtSrc, 'causeClassBadgeHtml') === false) {
     errors_demo_ui_fail('patcherly-format.js must prefer excluded_reason_display and export causeClassBadgeHtml for excluded cause tips.');
 }
-if (strpos($errSrc, 'causeClassBadgeHtml') === false) {
-    errors_demo_ui_fail('patcherly-errors.js formatStatus must append causeClassBadgeHtml for excluded rows.');
-}
-if (strpos($errSrc, 'patcherly-error-modal__notice') === false || strpos($errSrc, 'excludedPathRuleLine') === false) {
-    errors_demo_ui_fail('patcherly-errors.js error modal must surface excludedPathRuleLine() at the top of the detail view.');
-}
-if (strpos($fmtSrc, 'analysisRetryOverdueHint') === false || strpos($errSrc, 'analysisRetryOverdueHint') === false) {
-    errors_demo_ui_fail('patcherly-format.js and patcherly-errors.js must wire analysisRetryOverdueHint for overdue retry parity.');
-}
 
-/* ── 3. Column management ──────────────────────────────────────────── */
-if (strpos($errSrc, "'patcherly_errors_columns_v2'") === false) {
-    errors_demo_ui_fail('patcherly-errors.js must persist column prefs under localStorage key `patcherly_errors_columns_v2`.');
+/* ── 3. Shared list card, columns and status tabs ───────────────────── */
+// Both pages render the same card (tabs, filters, table, Legend + pager)
+// from one PHP method, and the same rows / panel / dialogs from one JS module.
+if (strpos($pluginSrc, "self::render_errors_list_card('patcherly-errors')") === false
+    || strpos($demoPhpSrc, "Patcherly_Connector_Plugin::render_errors_list_card('patcherly-demo')") === false) {
+    errors_demo_ui_fail('Errors and Demo pages must render the shared render_errors_list_card() card.');
 }
-if (strpos($errSrc, "'patcherly_errors_columns_v1'") === false || strpos($errSrc, "id === 'error'") === false) {
-    errors_demo_ui_fail('patcherly-errors.js must migrate older column prefs (v1 / data-col error → message).');
+$cardStart = strpos($pluginSrc, 'public static function render_errors_list_card(');
+if ($cardStart === false) {
+    errors_demo_ui_fail('patcherly.php must define render_errors_list_card().');
 }
-if (strpos($errSrc, 'localStorage.getItem') === false || strpos($errSrc, 'localStorage.setItem') === false) {
-    errors_demo_ui_fail('patcherly-errors.js column-pref module must read AND write localStorage.');
-}
-if (!preg_match("#COLUMNS_DEFAULT_VISIBLE\s*=\s*\[[^\]]*\]#", $errSrc, $defmatch)) {
-    errors_demo_ui_fail('patcherly-errors.js must declare a COLUMNS_DEFAULT_VISIBLE array.');
-}
-if (strpos($defmatch[0], "'language'") !== false) {
-    errors_demo_ui_fail("patcherly-errors.js default visibility must NOT include 'language' - the operator asked for it to be hidden by default.");
-}
-if (strpos($demoJsSrc, "'patcherly_demo_columns_v1'") === false) {
-    errors_demo_ui_fail('patcherly-demo.js must persist column prefs under sessionStorage key `patcherly_demo_columns_v1` (the demo contract forbids localStorage).');
-}
-if (strpos($demoJsSrc, 'sessionStorage') === false) {
-    errors_demo_ui_fail('patcherly-demo.js column-pref module must use sessionStorage.');
-}
-if (!preg_match("#COLS_DEFAULT_VISIBLE\s*=\s*\[[^\]]*\]#", $demoJsSrc, $demoDefMatch)) {
-    errors_demo_ui_fail('patcherly-demo.js must declare a COLS_DEFAULT_VISIBLE array.');
-}
-if (strpos($demoDefMatch[0], "'language'") !== false) {
-    errors_demo_ui_fail("patcherly-demo.js default visibility must NOT include 'language' - the demo must mirror the real page's first paint.");
-}
-if (strpos($pluginSrc, 'id="patcherly-columns-toggle"') === false || strpos($pluginSrc, 'id="patcherly-columns-menu"') === false) {
-    errors_demo_ui_fail('patcherly.php Errors page must render the Columns toggle + menu container.');
-}
-if (strpos($pluginSrc, 'id="patcherly-filters-toggle"') === false || strpos($pluginSrc, 'id="patcherly-filters-panel"') === false) {
-    errors_demo_ui_fail('patcherly.php Errors page must render collapsible Filters toggle + panel.');
-}
-if (strpos($pluginSrc, '<h2><?php esc_html_e(\'Filters\'') !== false) {
-    errors_demo_ui_fail('patcherly.php Errors page must not use a standalone Filters heading - use the Filters toolbar button.');
-}
-if (strpos($errSrc, 'bindFiltersPanel') === false || strpos($errSrc, 'patcherly-filters-toggle') === false) {
-    errors_demo_ui_fail('patcherly-errors.js must bind the collapsible Filters panel toggle.');
-}
-if (strpos($pluginSrc, 'patcherly-errors-list') === false || strpos($pluginSrc, 'patcherly-errors-table') === false) {
-    errors_demo_ui_fail('patcherly.php Errors page must use patcherly-errors-list + patcherly-errors-table (full-width table layout).');
-}
-if (strpos($pluginSrc, 'max-width:960px') !== false || strpos($pluginSrc, 'widefat fixed') !== false) {
-    errors_demo_ui_fail('patcherly.php Errors table must not use max-width:960px or widefat fixed (causes narrow layout + stacked header letters).');
-}
-if (strpos($cssSrc, '.patcherly-errors-table thead th') === false || strpos($cssSrc, 'white-space: nowrap') === false) {
-    errors_demo_ui_fail('patcherly-connector.css must keep errors table headers on one line (white-space: nowrap).');
-}
-if (strpos($cssSrc, 'table-layout: auto') === false || strpos($cssSrc, 'table-layout: fixed') !== false) {
-    errors_demo_ui_fail('patcherly-connector.css must use table-layout: auto on the errors table (fixed squeezes translated headers into stacked letters).');
-}
-if (strpos($demoPhpSrc, 'id="patcherly-demo-columns-toggle"') === false || strpos($demoPhpSrc, 'id="patcherly-demo-columns-menu"') === false) {
-    errors_demo_ui_fail('demo/demo.php must render the Columns toggle + menu container.');
-}
-if (strpos($demoPhpSrc, 'id="patcherly-demo-filters-toggle"') === false || strpos($demoPhpSrc, 'id="patcherly-demo-filters-panel"') === false) {
-    errors_demo_ui_fail('demo/demo.php must render collapsible Filters toggle + panel.');
-}
-if (strpos($demoJsSrc, 'bindDemoFiltersPanel') === false) {
-    errors_demo_ui_fail('patcherly-demo.js must bind the collapsible Filters panel toggle.');
-}
-// `data-col` attributes on the headers + (rendered) body rows let the
-// JS hide cells with display:none after every render - required so the
-// thead/tbody stay aligned and column toggles are instant.
-foreach (['created', 'severity', 'status', 'language', 'message', 'actions'] as $colId) {
-    if (strpos($pluginSrc, 'data-col="' . $colId . '"') === false) {
-        errors_demo_ui_fail("patcherly.php Errors page header is missing data-col=\"{$colId}\" - applyColumnVisibility() can't hide it.");
-    }
-    if (strpos($demoPhpSrc, 'data-col="' . $colId . '"') === false) {
-        errors_demo_ui_fail("demo/demo.php is missing data-col=\"{$colId}\" on its header.");
+$cardSrc = substr($pluginSrc, $cardStart, 9000);
+foreach (['-tabs', '-flt-status', '-flt-sev', '-flt-lang', '-flt-clear', '-del-selected', '-columns-toggle', '-columns-menu', '-cb-all', '-tbody', '-legend-open', '-pagination-summary', '-flt-limit', '-page-first', '-page-prev', '-page-status', '-page-next', '-page-last'] as $suffix) {
+    if (strpos($cardSrc, '<?php echo $p; ?>' . $suffix . '"') === false) {
+        errors_demo_ui_fail("render_errors_list_card() must render the {$suffix} control.");
     }
 }
+// data-col on every header lets cols.apply() hide cells after each render.
+foreach (['message' => 'Error', 'language' => 'Language', 'last_seen' => 'Last seen', 'created' => 'Detected', 'status' => 'Status', 'actions' => 'Action'] as $colId => $label) {
+    if (!preg_match('#<th[^>]*data-col="' . $colId . '"[^>]*>\s*<\?php esc_html_e\(\'' . preg_quote($label, '#') . '\', \'patcherly\'\); \?>\s*</th>#', $cardSrc)) {
+        errors_demo_ui_fail("render_errors_list_card() header must label data-col=\"{$colId}\" as \"{$label}\".");
+    }
+}
+if (strpos($cardSrc, 'errors_status_filter_options()') === false) {
+    errors_demo_ui_fail('The Status filter must list errors_status_filter_options() (one list for both pages).');
+}
+$optStart = strpos($pluginSrc, 'public static function errors_status_filter_options(');
+$optSrc = $optStart === false ? '' : substr($pluginSrc, $optStart, 1600);
+if ($optSrc === '' || strpos($optSrc, "'fixed'                  => __('Patched', 'patcherly')") === false
+    || strpos($optSrc, "__('Fixed', 'patcherly')") !== false) {
+    errors_demo_ui_fail('errors_status_filter_options() must label fixed as Patched (dashboard parity).');
+}
+if (preg_match("/'(dismissed|manual)'\s*=>/", $optSrc)) {
+    errors_demo_ui_fail('errors_status_filter_options() must omit legacy dismissed/manual (API and badge maps keep them).');
+}
+if (strpos($uiSrc, "COLUMNS_DEFAULT = ['message', 'last_seen', 'status', 'actions']") === false) {
+    errors_demo_ui_fail('patcherly-errors-ui.js COLUMNS_DEFAULT must match the dashboard v2 defaults (Language and Detected hidden).');
+}
+if (strpos($errSrc, "storage: window.localStorage, key: 'patcherly_errors_columns_v3'") === false) {
+    errors_demo_ui_fail('patcherly-errors.js must persist column prefs in localStorage (patcherly_errors_columns_v3).');
+}
+if (strpos($demoJsSrc, "storage: window.sessionStorage, key: 'patcherly_demo_columns_v3'") === false) {
+    errors_demo_ui_fail('patcherly-demo.js must persist column prefs in sessionStorage (the demo contract forbids localStorage).');
+}
+// Status tabs mirror dashboard lib/errors/errorStatus.ts ErrorStatusGroup.
+foreach (["needs: 'Needs action'", "resolved: 'Resolved'", "ignored: 'Ignored & excluded'", "all: 'All'"] as $label) {
+    if (strpos($uiSrc, $label) === false) {
+        errors_demo_ui_fail("patcherly-errors-ui.js status tabs must include {$label}.");
+    }
+}
+if (strpos($uiSrc, 'RESOLVED_STATUSES = { fixed: 1, dismissed: 1, manual: 1 }') === false
+    || strpos($uiSrc, 'IGNORED_STATUSES = { ignored: 1, excluded: 1 }') === false) {
+    errors_demo_ui_fail('patcherly-errors-ui.js statusGroup() must group statuses like the dashboard (legacy dismissed/manual are Resolved).');
+}
+if (strpos($errSrc, "fd.set('include_ignored', 'true')") === false || strpos($pluginSrc, "\$params['include_ignored'] = 'true';") === false) {
+    errors_demo_ui_fail('The Ignored & excluded and All tabs must pass include_ignored=true through the WP proxy.');
+}
 
-if (!preg_match("#<th[^>]*data-col=\"message\"[^>]*>\s*<\?php esc_html_e\('Error', 'patcherly'\); \?>\s*</th>#", $pluginSrc)) {
-    errors_demo_ui_fail('patcherly.php Errors page must use the label "Error" (not "Message") for the error text column.');
+/* ── 4. Rows, panel, dialogs (patcherly-errors-ui.js) ───────────────── */
+foreach (['UI.rowHtml(', 'UI.createPanel(', 'UI.chooseRejectResolution()', 'UI.chooseMarkFixedResolution()', 'UI.renderTabs(', 'UI.renderPager(', 'UI.bindSelection('] as $call) {
+    if (strpos($errSrc, $call) === false || strpos($demoJsSrc, $call) === false) {
+        errors_demo_ui_fail("Errors and Demo pages must both use the shared {$call} so the demo cannot drift.");
+    }
 }
-if (!preg_match("#<th[^>]*data-col=\"message\"[^>]*>\s*<\?php esc_html_e\('Error', 'patcherly'\); \?>\s*</th>#", $demoPhpSrc)) {
-    errors_demo_ui_fail('demo/demo.php must use the label "Error" (not "Message") for the error text column.');
+foreach (['canShowIgnoreAction', 'canShowRejectPatchAction', 'canShowApproveFixAction', 'canMarkFixedManually', 'canDeleteError', 'canRetryApply', 'canShowReAnalyzeAction', 'isAwaitingPrMerge', 'analysisRetryOverdueHint', 'causeClassBadgeHtml', 'excludedPathRuleLine', 'errorRowTintClass', 'f.iconButtonHtml('] as $rule) {
+    if (strpos($uiSrc, $rule) === false) {
+        errors_demo_ui_fail("patcherly-errors-ui.js must gate rows/panel through PatcherlyFormat {$rule} (dashboard parity).");
+    }
+}
+if (strpos($uiSrc, "'view=history'") === false && strpos($uiSrc, '&view=history') === false) {
+    errors_demo_ui_fail('The error panel must deep-link Detail & history to /errors?error=…&view=history.');
+}
+if (strpos($uiSrc, "'Analyze with AI'") === false || strpos($uiSrc, "'Apply patch'") === false || strpos($uiSrc, "'Preview patch'") === false) {
+    errors_demo_ui_fail('patcherly-errors-ui.js must use the dashboard v2 labels Analyze with AI, Preview patch, Apply patch.');
+}
+if (strpos($uiSrc, 'Approve for patching') !== false || strpos($uiSrc, 'Accept fix') !== false) {
+    errors_demo_ui_fail('patcherly-errors-ui.js must not surface retired Accept fix / Approve for patching actions.');
+}
+if (strpos($pluginSrc, 'patcherly-fix-modal') !== false || strpos($errSrc, 'patcherly-error-modal') !== false || strpos($cssSrc, '.patcherly-fix-modal') !== false) {
+    errors_demo_ui_fail('The error side panel replaces the preview-fix and full-error modals; their markup and styles must be gone.');
+}
+if (strpos($cssSrc, '.patcherly-panel__aside') === false || strpos($cssSrc, '.patcherly-dialog') === false || strpos($cssSrc, 'td:not(.patcherly-row-actions)') === false) {
+    errors_demo_ui_fail('patcherly-connector.css must style the error panel, the dialogs and the row tints (action cell untinted).');
+}
+if (strpos($pluginSrc, 'build_format_i18n()') === false || strpos($demoPhpSrc, 'build_format_i18n()') === false
+    || strpos($pluginSrc, 'build_errors_ui_i18n') === false) {
+    errors_demo_ui_fail('Errors and Demo pages must localize PATCHERLY_FORMAT via build_format_i18n() (legend, disposition and list UI copy).');
 }
 
-/* ── 4. "Created" → "Detected" rename ──────────────────────────────── */
-if (!preg_match("#<th[^>]*data-col=\"created\"[^>]*>\s*<\?php esc_html_e\('Detected', 'patcherly'\); \?>\s*</th>#", $pluginSrc)) {
-    errors_demo_ui_fail('patcherly.php Errors page must use the label "Detected" (not "Created") for the created-at column.');
+/* ── 5. Demo tour ───────────────────────────────────────────────────── */
+// The overlay click handler must close the tour when the click target
+// is not inside the bubble - sniff the bubble.contains(e.target) guard.
+if (strpos($demoJsSrc, 'bubble.contains(e.target)') === false) {
+    errors_demo_ui_fail('patcherly-demo.js overlay click handler must dismiss the tour when the click is outside the bubble (bubble.contains(e.target) guard).');
 }
-if (!preg_match("#<th[^>]*data-col=\"created\"[^>]*>\s*<\?php esc_html_e\('Detected', 'patcherly'\); \?>\s*</th>#", $demoPhpSrc)) {
-    errors_demo_ui_fail('demo/demo.php must use the label "Detected" (not "Created") for the created-at column.');
+// Anchored-card viewport clamp.
+foreach (['var bw', 'var bh', 'window.innerHeight', 'window.innerWidth', 'rect.bottom', 'rect.top'] as $needle) {
+    if (strpos($demoJsSrc, $needle) === false) {
+        errors_demo_ui_fail("patcherly-demo.js positionTourBubble() must measure bubble + viewport ({$needle}) to clamp inside boundaries.");
+    }
+}
+foreach (['[data-tour="tabs"]', '[data-tour="status"]', '[data-tour="actions"]', '[data-tour="filters"]'] as $target) {
+    if (strpos($demoJsSrc, $target) === false || strpos($cardSrc, substr($target, 1, -1)) === false) {
+        errors_demo_ui_fail("Demo tour step {$target} must target an element the shared list card renders.");
+    }
+}
+// Find the Actions tour step body - keep it short.
+$actionsStep = '';
+if (preg_match("#selector:\s*'\[data-tour=\"actions\"\]'\s*,\s*title:\s*'[^']*'\s*,\s*body:\s*'([^']*)'#", $demoJsSrc, $am)) {
+    $actionsStep = $am[1];
+} else {
+    errors_demo_ui_fail("Couldn't locate the Actions step in patcherly-demo.js TOUR: copy-shortening test can't run.");
+}
+if (strlen($actionsStep) > 350) {
+    errors_demo_ui_fail('Actions tour step body is too long (' . strlen($actionsStep) . " chars). Keep it under 350 chars.");
+}
+if (strpos($demoJsSrc, 'buildOutroTourBodyHtml') === false || strpos($demoJsSrc, 'patcherly-demo-tour__cta-btn') === false) {
+    errors_demo_ui_fail('patcherly-demo.js outro tour step must link dashboard URLs and render a Go To Dashboard CTA.');
 }
 
-/* ── 4b. Errors pagination footer ───────────────────────────────────── */
-if (strpos($pluginSrc, 'id="patcherly-errors-tablenav"') === false) {
-    errors_demo_ui_fail('patcherly.php Errors page must render patcherly-errors-tablenav below the table.');
-}
-if (strpos($pluginSrc, 'id="patcherly-flt-limit"') === false || strpos($pluginSrc, 'patcherly-errors-tablenav__limit') === false) {
-    errors_demo_ui_fail('Rows-per-page control must live in the pagination footer (patcherly-errors-tablenav__limit).');
-}
-if (strpos($errSrc, 'renderPagination') === false || (strpos($errSrc, "fd.set('offset'") === false && strpos($errSrc, "p.set('offset'") === false)) {
-    errors_demo_ui_fail('patcherly-errors.js must implement server-side pagination (offset param + renderPagination).');
-}
+/* ── 5b. List loading ───────────────────────────────────────────────── */
 if (strpos($errSrc, 'payload.items') === false) {
     errors_demo_ui_fail('patcherly-errors.js must parse the paginated errors_list payload shape (items/total/offset/limit).');
 }
 if (strpos($errSrc, "fd.set('action', 'patcherly_errors_list')") === false || strpos($errSrc, "method: 'POST'") === false) {
     errors_demo_ui_fail('patcherly-errors.js must POST patcherly_errors_list via FormData (GET admin-ajax is blocked on some hosts).');
 }
-if (strpos($pluginSrc, 'id="patcherly-flt-show-ignored"') === false) {
-    errors_demo_ui_fail('patcherly.php Errors filters must include a Show only ignored toggle (dashboard parity).');
-}
-if (strpos($errSrc, 'patcherly-flt-show-ignored') === false || strpos($errSrc, 'showOnlyIgnoredFilterActive') === false) {
-    errors_demo_ui_fail('patcherly-errors.js must wire the Show only ignored filter into list loading and row actions.');
-}
-if (strpos($pluginSrc, 'id="patcherly-flt-clear"') === false) {
-    errors_demo_ui_fail('patcherly.php Errors filters must include a Clear button (dashboard FilterBar parity).');
-}
-if (strpos($errSrc, 'clearErrorFilters') === false) {
-    errors_demo_ui_fail('patcherly-errors.js must implement clearErrorFilters for the Clear button.');
-}
-// Unchecking Show only ignored must not leave Status stuck on ignored.
-if (strpos($errSrc, "statusEl.value === 'ignored'") === false || strpos($errSrc, "statusEl.value = ''") === false) {
-    errors_demo_ui_fail('syncShowIgnoredStatusFilter must reset Status to Any when Show only ignored is unchecked.');
-}
-
-/* ── 5. Demo tour polish ────────────────────────────────────────────── */
-if (strpos($demoCssSrc, 'pointer-events: auto') === false) {
-    errors_demo_ui_fail("patcherly-demo.css must set the tour backdrop's `pointer-events: auto` so outside-click can close the tour.");
-}
-// The overlay click handler must close the tour when the click target
-// is not inside the bubble - sniff the bubble.contains(e.target) guard.
-if (strpos($demoJsSrc, 'bubble.contains(e.target)') === false) {
-    errors_demo_ui_fail('patcherly-demo.js overlay click handler must dismiss the tour when the click is outside the bubble (bubble.contains(e.target) guard).');
-}
-// Anchored-card viewport clamp - sniff the bw/bh and vw/vh declarations.
-foreach (['var bw', 'var bh', 'var vw', 'var vh', 'rect.bottom', 'rect.top'] as $needle) {
-    if (strpos($demoJsSrc, $needle) === false) {
-        errors_demo_ui_fail("patcherly-demo.js showTourStep() must measure bubble + viewport ({$needle}) to clamp inside boundaries.");
-    }
-}
-// Centered card belt-and-suspenders inline styles.
-if (!preg_match("#bubble\.style\.position\s*=\s*'fixed'#", $demoJsSrc)) {
-    errors_demo_ui_fail('patcherly-demo.js must set the centered bubble `position: fixed` inline so leaked admin CSS cannot strand it in the top-left.');
-}
-// Find the Actions tour step body - must not be the old 600+ char essay.
-$actionsStep = '';
-if (preg_match("#selector:\s*'\[data-tour=\"actions\"\]'\s*(?:,\s*placement:\s*'[^']*')?\s*,\s*title:\s*'[^']*'\s*,\s*body:\s*'([^']*)'#", $demoJsSrc, $am)) {
-    $actionsStep = $am[1];
-} else {
-    errors_demo_ui_fail("Couldn't locate the Actions step in patcherly-demo.js TOUR: copy-shortening test can't run.");
-}
-if (strlen($actionsStep) > 350) {
-    errors_demo_ui_fail('Actions tour step body is too long (' . strlen($actionsStep) . " chars). Keep it under 350 chars; per-verb explanations belong on icon tooltips, not in the tour card.");
+if (strpos($errSrc, "fd.set('offset'") === false) {
+    errors_demo_ui_fail('patcherly-errors.js must implement server-side pagination (offset param).');
 }
 
 /* ── 6. Detected timestamps use site timezone ───────────────────────── */
@@ -580,15 +441,6 @@ if (strpos($pluginSrc, 'format_errors_list_items_for_display') === false) {
 if (strpos($demoPhpSrc, 'patcherly_demo_format_dataset_datetimes') === false) {
     errors_demo_ui_fail('demo/demo.php must format Detected timestamps via patcherly_demo_format_dataset_datetimes().');
 }
-if (strpos($demoJsSrc, 'messageCellHtml') === false || strpos($demoJsSrc, 'patcherly-msg') === false) {
-    errors_demo_ui_fail('patcherly-demo.js must render expandable Error cells via messageCellHtml() + .patcherly-msg.');
-}
-if (strpos($demoJsSrc, 'btn_approve_fix') === false || strpos($demoJsSrc, 'Approve patch') === false) {
-    errors_demo_ui_fail('patcherly-demo.js must use Approve patch for the single fix-approval action.');
-}
-if (strpos($errSrc, 'approve_fix') === false || strpos($errSrc, 'Approve patch') === false) {
-    errors_demo_ui_fail('patcherly-errors.js must use approve_fix / Approve patch for fix approval rows.');
-}
 if (strpos($errSrc, 'Approve for patching') !== false || strpos($errSrc, 'Accept fix') !== false) {
     errors_demo_ui_fail('patcherly-errors.js must not surface retired Accept fix / Approve for patching row actions.');
 }
@@ -597,15 +449,6 @@ if (strpos($fmtSrc, 'shouldSkipMessageInFullText') === false) {
 }
 if (strpos($fmtSrc, 'normalizeIsoForParse') === false) {
     errors_demo_ui_fail('patcherly-format.js must normalize API microsecond timestamps before Date.parse().');
-}
-if (strpos($fmtSrc, 'Restore to queue') !== false) {
-    errors_demo_ui_fail('patcherly-format.js ACTION_LEGEND must not use retired Restore to queue - dashboard uses Unignore when viewing ignored errors only.');
-}
-if (strpos($fmtSrc, 'pre-apply backup') === false) {
-    errors_demo_ui_fail('patcherly-format.js ACTION_LEGEND Rollback copy must mention the pre-apply backup (dashboard parity).');
-}
-if (strpos($fmtSrc, 'Detail & history') === false) {
-    errors_demo_ui_fail('patcherly-format.js ACTION_LEGEND must include Detail & history (dashboard parity).');
 }
 if (strpos($fmtSrc, 'patcherly-legend-row__desc') === false || strpos($fmtSrc, 'description:') === false) {
     errors_demo_ui_fail('patcherly-format.js ACTION_LEGEND entries must include short descriptions rendered in .patcherly-legend-row__desc.');
@@ -622,20 +465,13 @@ if (strpos($pluginSrc, 'build_action_legend_i18n') === false) {
 if (strpos($pluginSrc, "wp_localize_script('patcherly-format', 'PATCHERLY_FORMAT'") === false) {
     errors_demo_ui_fail('Errors page must localize PATCHERLY_FORMAT.actionLegend onto patcherly-format.js.');
 }
-if (strpos($demoPhpSrc, "wp_localize_script('patcherly-format', 'PATCHERLY_FORMAT'") === false) {
-    errors_demo_ui_fail('Demo page must localize PATCHERLY_FORMAT.actionLegend onto patcherly-format.js.');
-}
 if (strpos($fmtSrc, 'legendCopy') === false || strpos($fmtSrc, 'PATCHERLY_FORMAT.actionLegend') === false) {
     errors_demo_ui_fail('patcherly-format.js must read PATCHERLY_FORMAT.actionLegend via legendCopy() when rendering the action legend.');
 }
 
 /* ── 7. Delete shows a success/failure toast ────────────────────────────
-   Deleting an error removes its row, so the button-anchored
-   showActionFailure has no anchor on success. A transient toast confirms
-   the outcome for both single-row and bulk delete. */
-if (strpos($errSrc, 'function showToast') === false) {
-    errors_demo_ui_fail('patcherly-errors.js must define showToast() so delete outcomes are confirmed to the operator.');
-}
+   Deleting an error removes its row, so a transient toast confirms the
+   outcome for both single-row and bulk delete. */
 if (strpos($errSrc, "showToast('Error deleted.', 'success')") === false) {
     errors_demo_ui_fail('Single-row delete must call showToast() with a success message after the row is removed.');
 }
@@ -645,13 +481,13 @@ if (!preg_match('/errors deleted\.[\'"]\s*\)?\s*,\s*[\'"]success[\'"]/', $errSrc
 if (!preg_match("/showToast\([^)]*,\s*'error'\)/", $errSrc)) {
     errors_demo_ui_fail('Bulk delete must call showToast() with an error message when the request fails.');
 }
+if (strpos($uiSrc, 'function toast(') === false || strpos($uiSrc, "'aria-live', 'polite'") === false) {
+    errors_demo_ui_fail('patcherly-errors-ui.js must provide toast() with an aria-live wrapper so screen readers announce outcomes.');
+}
 if (strpos($cssSrc, '.patcherly-toast') === false
     || strpos($cssSrc, '.patcherly-toast--success') === false
     || strpos($cssSrc, '.patcherly-toast--error') === false) {
     errors_demo_ui_fail('patcherly-connector.css must style the toast (.patcherly-toast + --success/--error variants).');
-}
-if (strpos($errSrc, 'aria-live') === false) {
-    errors_demo_ui_fail('showToast() wrapper must carry aria-live so screen readers announce delete outcomes.');
 }
 
 echo "wp test-errors-and-demo-ui.php: OK\n";

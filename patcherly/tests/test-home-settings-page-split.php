@@ -37,17 +37,19 @@ if (strpos($src, '[$this, \'render_settings_page\']') === false) {
 $pos_home = strpos($src, 'function render_home_page');
 if ($pos_home === false) { home_split_fail('render_home_page() is missing.'); }
 $home_block = substr($src, $pos_home, 5000);
-foreach (['patcherly-home-top-row', 'render_account_status_bar', 'render_usage_limits_bar', 'render_monitoring_live_section', 'render_metrics_grid', 'render_recent_errors_panel', 'render_audit_panel', 'patcherly-status-details', 'render_status_module('] as $needle) {
+foreach (['patcherly-overview-hero', 'render_account_status_bar', 'render_usage_limits_bar', 'render_monitoring_live_section', 'render_metrics_grid', 'render_recent_errors_panel', 'render_audit_panel', 'patcherly-status-details', 'render_status_module('] as $needle) {
     if (strpos($home_block, $needle) === false) {
         home_split_fail("render_home_page() must include `{$needle}`.");
     }
 }
-$pos_top_row = strpos($home_block, 'patcherly-home-top-row');
+// Hero: monitoring (left) + connection facts (right); Plan usage sits under Recent errors / activity.
+$pos_hero = strpos($home_block, 'patcherly-overview-hero');
+$pos_live_call = strpos($home_block, 'render_monitoring_live_section');
 $pos_acct_call = strpos($home_block, 'render_account_status_bar');
 $pos_usage_call = strpos($home_block, 'render_usage_limits_bar');
-if ($pos_top_row === false || $pos_acct_call === false || $pos_usage_call === false
-    || $pos_top_row > $pos_acct_call || $pos_acct_call > $pos_usage_call) {
-    home_split_fail('Account + usage bars must render inside .patcherly-home-top-row (account before usage).');
+$pos_audit_call = strpos($home_block, 'render_audit_panel');
+if ($pos_hero > $pos_live_call || $pos_live_call > $pos_acct_call || $pos_audit_call > $pos_usage_call) {
+    home_split_fail('Overview hero must hold monitoring then the account facts; Plan usage renders after Recent activity.');
 }
 $pos_recent = strpos($home_block, 'render_recent_errors_panel');
 $pos_audit = strpos($home_block, 'render_audit_panel');
@@ -182,19 +184,15 @@ if (strpos($liveCssSrc, 'patcherly-checking-blink') === false
     || strpos($liveCssSrc, '[data-state="loading"] .patcherly-monitoring-live__title') === false) {
     home_split_fail('Connector CSS must slow-blink the Checking monitoring title while data-state=loading.');
 }
-if (strpos($liveCssSrc, '.patcherly-home-top-row') === false
-    || strpos($liveCssSrc, ':has(#patcherly-usage-bar[hidden])') === false) {
-    home_split_fail('Connector CSS must place account + usage in .patcherly-home-top-row and expand when usage is hidden.');
+if (strpos($liveCssSrc, '.patcherly-overview-hero') === false
+    || !preg_match('/@media \(max-width: 960px\)\s*\{[^}]*\.patcherly-overview-hero\s*\{[^}]*grid-template-columns:\s*1fr/s', $liveCssSrc)) {
+    home_split_fail('Connector CSS must lay out the Overview hero in two columns and stack it at max-width 960px.');
 }
-if (strpos($liveCssSrc, '@media (max-width: 1200px)') === false
-    || !preg_match('/@media \(max-width: 1200px\)\s*\{[^}]*\.patcherly-home-top-row\s*\{[^}]*grid-template-columns:\s*1fr/s', $liveCssSrc)) {
-    home_split_fail('Connector CSS must stack .patcherly-home-top-row to one column at max-width 1200px.');
+if (strpos($liveCssSrc, 'grid-template-columns: repeat(6, minmax(0, 1fr))') === false) {
+    home_split_fail('Overview KPI tiles must sit on one row of six on wide screens.');
 }
-if (strpos($liveCssSrc, 'minmax(0, 1fr) max-content') === false) {
-    home_split_fail('Connector CSS must size usage column to content (1fr / max-content).');
-}
-if (strpos($liveCssSrc, 'repeat(3, minmax(118px, 136px)) auto') === false) {
-    home_split_fail('Usage bar row must use compact fixed-width quota meters beside the Plan CTA.');
+if (strpos($liveCssSrc, 'grid-template-columns: auto repeat(3, minmax(0, 1fr)) auto') === false) {
+    home_split_fail('Plan usage must lay out title, three meters and the Plan & upgrades button on one row.');
 }
 if (strpos($src, 'patcherly-metrics-period') === false) {
     home_split_fail('render_metrics_grid() must expose #patcherly-metrics-period beside the Overview title.');
@@ -205,16 +203,17 @@ if (strpos($src, "esc_html_e('Last 30 days', 'patcherly')") === false) {
 if (strpos($homeJsSrc, 'renderMetricsUnpaired') === false || strpos($homeJsSrc, 'showMetricsDashboardLink') === false) {
     home_split_fail('patcherly-home.js must keep Overview header chrome when unpaired via renderMetricsUnpaired/showMetricsDashboardLink.');
 }
-if (strpos($src, 'patcherly-metric-card--pending') === false) {
+if (strpos($src, 'patcherly-metric-card patcherly-metric-card--<?php echo esc_attr($tile[0]); ?>') === false
+    || strpos($liveCssSrc, '.patcherly-metric-card--pending') === false) {
     home_split_fail('Home metrics cards must use per-metric color modifier classes.');
 }
 if (strpos($src, 'patcherly-metric-card__link') === false
     || strpos($src, "esc_html_e('View errors →', 'patcherly')") === false) {
     home_split_fail('Bugs Pending card must link to the plugin Errors page (View errors).');
 }
-$pos_pending_card = strpos($src, 'id="patcherly-metric-pending"');
+$pos_pending_card = strpos($src, "'patcherly-metric-pending'  =>");
 $pos_errors_link = $pos_pending_card === false ? false : strpos($src, 'page=patcherly-connector-errors', $pos_pending_card);
-if ($pos_pending_card === false || $pos_errors_link === false || ($pos_errors_link - $pos_pending_card) > 600) {
+if ($pos_pending_card === false || $pos_errors_link === false || ($pos_errors_link - $pos_pending_card) > 4000) {
     home_split_fail('Bugs Pending card must deep-link to page=patcherly-connector-errors.');
 }
 $pos_acct_actions = strpos($src, 'patcherly-account-bar__actions');
@@ -250,8 +249,10 @@ if (strpos($src, "'Fixes', 'patcherly'") === false) {
 if (strpos($src, 'render_card_label_with_tip') === false || strpos($src, 'patcherly-info-tip') === false) {
     home_split_fail('Home usage and metric cards must expose info-tip labels via render_card_label_with_tip().');
 }
-if (substr_count($src, 'render_card_label_with_tip(') < 8) {
-    home_split_fail('Home must render info tips on all three usage meters and five Overview metric cards.');
+foreach (['Bugs Pending', 'Errors fixed', 'Time saved', 'Money saved', 'Bugs caught', 'Errors analyzed', "'Fixes', 'patcherly'", "'Sites', 'patcherly'", "'Users', 'patcherly'"] as $tipLabel) {
+    if (strpos($src, $tipLabel) === false) {
+        home_split_fail("Overview must render the {$tipLabel} card with an info tip.");
+    }
 }
 if (strpos($src, 'technical reasons') === false) {
     home_split_fail('Errors analyzed info tip must clarify analysis_failed means technical failure, not rollbacks.');
@@ -259,31 +260,20 @@ if (strpos($src, 'technical reasons') === false) {
 if (strpos($src, 'patcherly-audit-dashboard-link') === false) {
     home_split_fail('render_audit_panel() must include dashboard audit deep-link.');
 }
-if (strpos($src, 'Last 3 workflow events') === false) {
-    home_split_fail('render_audit_panel() must describe last 3 audit events.');
+if (strpos($src, 'Last 3 workflow events') === false || strpos($src, 'id="patcherly-audit-list"') === false) {
+    home_split_fail('render_audit_panel() must render the last 3 audit events as a timeline list.');
 }
-if (strpos($src, 'render_recent_errors_panel') === false || strpos($src, 'Last 3 errors') === false) {
-    home_split_fail('render_recent_errors_panel() must describe last 3 errors.');
+if (strpos($src, 'Last 3 errors') === false || strpos($src, 'id="patcherly-recent-errors-list"') === false) {
+    home_split_fail('render_recent_errors_panel() must render the last 3 errors as a list.');
 }
 if (strpos($src, 'patcherly-recent-errors-panel') === false || strpos($homeJsSrc, 'recent_errors') === false) {
     home_split_fail('Home must expose recent errors panel wired to recent_errors payload.');
 }
-if (strpos($src, "esc_html_e('View all errors →', 'patcherly')") === false) {
-    home_split_fail('Recent errors footer must use View all errors link copy.');
+if (strpos($src, "esc_html_e('All errors', 'patcherly')") === false || strpos($homeJsSrc, 'cfg.errorsUrl') === false) {
+    home_split_fail('Recent errors must link to the plugin Errors page (All errors + each row).');
 }
-if (strpos($homeJsSrc, 'statusBadgeHtml') === false || strpos($homeJsSrc, 'severityBadgeHtml') === false) {
-    home_split_fail('patcherly-home.js recent errors must render status and severity badges.');
-}
-if (strpos($homeJsSrc, 'recentErrorMessageHtml') === false
-    || strpos($homeJsSrc, 'patcherly-msg--recent') === false
-    || strpos($homeJsSrc, 'bindRecentErrorsMsgToggle') === false) {
-    home_split_fail('Home recent errors must collapse long messages via patcherly-msg--recent + click to expand.');
-}
-if (strpos($homeJsSrc, 'RECENT_MSG_COLLAPSE_AT') === false) {
-    home_split_fail('Home recent errors must define RECENT_MSG_COLLAPSE_AT for collapsed message length.');
-}
-if (strpos($src, "'msgExpandHint'") === false || strpos($src, "'msgCollapseHint'") === false) {
-    home_split_fail('PATCHERLY_HOME i18n must include msgExpandHint / msgCollapseHint for recent error expand.');
+if (strpos($homeJsSrc, 'ui.statusCellHtml(row)') === false || strpos($homeJsSrc, 'ui.kindLabel(row)') === false || strpos($homeJsSrc, 'ui.severityDotHtml(') === false) {
+    home_split_fail('patcherly-home.js recent errors must reuse the Errors list kind, severity dot and status cell (PatcherlyErrorsUi).');
 }
 if (strpos($homeJsSrc, 'isDashboardModeOn') === false) {
     home_split_fail('Home mode OFF toggles must gate independently via isDashboardModeOn().');
@@ -292,20 +282,17 @@ $cssSrc = file_get_contents(dirname(__DIR__) . '/assets/css/patcherly-connector.
 if ($cssSrc === false || strpos($cssSrc, '.patcherly-mode-toggles[hidden]') === false) {
     home_split_fail('Connector CSS must force-hide .patcherly-mode-toggles[hidden] against WP .button display rules.');
 }
-if (strpos($cssSrc, '.patcherly-recent-errors-panel__footer') === false) {
-    home_split_fail('Recent errors footer must match audit footer right-align styling.');
-}
 if (strpos($cssSrc, '.patcherly-recent-errors-plugin-link[hidden]') === false) {
     home_split_fail('Recent errors footer link [hidden] must force display:none against theme CSS.');
 }
-if (strpos($homeJsSrc, 'Math.min(events.length, 3)') === false || strpos($homeJsSrc, 'Math.min(rows.length, 3)') === false) {
+if (strpos($homeJsSrc, 'events.slice(0, 3)') === false || strpos($homeJsSrc, 'rows.slice(0, 3)') === false) {
     home_split_fail('patcherly-home.js must client-cap recent errors and audit rows at 3.');
 }
 if (strpos($homeJsSrc, 'audit_dashboard_url') === false || strpos($homeJsSrc, 'auditDashboardUrl') === false) {
     home_split_fail('patcherly-home.js must wire audit dashboard deep-link from API or localize.');
 }
-if (strpos($src, "esc_html_e('Actor', 'patcherly')") === false || strpos($src, "esc_html_e('Actions', 'patcherly')") === false) {
-    home_split_fail('render_audit_panel() must expose Actor and Actions columns.');
+if (strpos($homeJsSrc, 'auditFmt.formatActor(') === false || strpos($homeJsSrc, 'auditFmt.actionCellHtml(') === false) {
+    home_split_fail('Recent activity timeline must show the actor and the dashboard action link.');
 }
 if (strpos($src, 'patcherly-audit-format') === false) {
     home_split_fail('Home page must enqueue patcherly-audit-format.js.');
@@ -324,8 +311,9 @@ if (strpos($home_enqueue, "wp_enqueue_script('patcherly-oauth'") === false) {
     home_split_fail('Home page must enqueue patcherly-oauth.js for Connect / Get started / Refresh context.');
 }
 if (strpos($home_enqueue, "wp_enqueue_script('patcherly-format'") === false
-    || strpos($home_enqueue, "'patcherly-audit-format', 'patcherly-format'") === false) {
-    home_split_fail('Home page must enqueue patcherly-format.js as a dependency of patcherly-home.');
+    || strpos($home_enqueue, "wp_enqueue_script('patcherly-errors-ui'") === false
+    || strpos($home_enqueue, "'patcherly-audit-format', 'patcherly-errors-ui'") === false) {
+    home_split_fail('Home page must enqueue patcherly-format.js and patcherly-errors-ui.js as dependencies of patcherly-home.');
 }
 if (strpos($home_enqueue, 'patcherly_site_datetime_js_config') === false) {
     home_split_fail('PATCHERLY_HOME localize must merge patcherly_site_datetime_js_config().');

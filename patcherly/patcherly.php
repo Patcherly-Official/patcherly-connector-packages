@@ -4,7 +4,7 @@
  * Description: The WordPress connector for <a href="https://patcherly.com" target="_blank">Patcherly</a>: monitor your site for errors and fix them automatically in seconds, safely and without downtime.
  * Text Domain: patcherly
  * Domain Path: /languages
- * Version: 2.14.11
+ * Version: 2.14.12
  * Requires at least: 5.3
  * Tested up to: 7.1
  * Requires PHP: 7.4
@@ -1014,85 +1014,272 @@ class Patcherly_Connector_Plugin {
     }
 
     /**
-     * Translatable labels + descriptions for the Errors/Demo row-action legend.
+     * Translatable labels + descriptions for the Errors/Demo action legend (keys match
+     * ACTION_LEGEND in assets/js/patcherly-format.js).
      *
      * @return array<string, array{label: string, description: string}>
      */
     public static function build_action_legend_i18n(): array {
+        $rows = [
+            'analyze'               => [__('Analyze with AI', 'patcherly'), __('Ask the AI to find the cause and write a patch.', 'patcherly')],
+            'retry_analysis'        => [__('Retry analysis', 'patcherly'), __('Run the analysis again after it failed.', 'patcherly')],
+            're_analyze'            => [__('Re-analyze', 'patcherly'), __('Ask for a better patch when the last one was wrong.', 'patcherly')],
+            'preview_fix'           => [__('Preview patch', 'patcherly'), __('See the exact code change, then apply it from the error panel.', 'patcherly')],
+            'retry_apply'           => [__('Retry Patch', 'patcherly'), __('Try applying again when it did not finish.', 'patcherly')],
+            'rollback_fix'          => [__('Rollback patch', 'patcherly'), __('Undo the patch by restoring the backup taken before it.', 'patcherly')],
+            'unignore'              => [__('Unignore', 'patcherly'), __('Bring an ignored error back to the main list.', 'patcherly')],
+            'open'                  => [__('Click the row', 'patcherly'), __('Open the error panel: overview, analysis and patch.', 'patcherly')],
+            'ignore'                => [__('Hide Error & Ignore', 'patcherly'), __('Hide it from the main list. Shown when you point at the row.', 'patcherly')],
+            'delete'                => [__('Delete', 'patcherly'), __('Remove an error that was never patched. Shown when you point at the row.', 'patcherly')],
+            'in_progress'           => [__('Working', 'patcherly'), __('Analysis, apply or rollback is running.', 'patcherly')],
+            'waiting_for_connector' => [__('Waiting', 'patcherly'), __('Approved: waiting for your site’s connector to pick it up.', 'patcherly')],
+            'approve_fix'           => [__('Apply patch', 'patcherly'), __('Apply the patch on your site, or open a GitHub pull request when Repo PRs are on.', 'patcherly')],
+            'reject_patch_close'    => [__('Reject patch', 'patcherly'), __('Turn the patch down.', 'patcherly')],
+            'mark_fixed'            => [__('Mark as manually patched', 'patcherly'), __('Close it because you fixed it yourself.', 'patcherly')],
+            'ignore_error'          => [__('Ignore error', 'patcherly'), __('Hide a pending error from the main list.', 'patcherly')],
+            'delete_error'          => [__('Delete error', 'patcherly'), __('Remove an error that was never patched.', 'patcherly')],
+        ];
+        $out = [];
+        foreach ($rows as $key => $row) {
+            $out[$key] = ['label' => $row[0], 'description' => $row[1]];
+        }
+        return $out;
+    }
+
+    /**
+     * PATCHERLY_FORMAT for the Errors and Demo pages (patcherly-format.js + patcherly-errors-ui.js).
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    public static function build_format_i18n(): array {
         return [
-            'analyze' => [
-                'label'       => __('Analyze with AI', 'patcherly'),
-                'description' => __('Ask the AI to find the cause and write a patch.', 'patcherly'),
-            ],
-            'retry_analysis' => [
-                'label'       => __('Retry analysis', 'patcherly'),
-                'description' => __('Run the analysis again after it failed.', 'patcherly'),
-            ],
-            'preview_fix' => [
-                'label'       => __('Preview patch', 'patcherly'),
-                'description' => __('See the exact code change before you approve it.', 'patcherly'),
-            ],
-            'approve_fix' => [
-                'label'       => __('Approve patch', 'patcherly'),
-                'description' => __('Apply the patch on your site, or open a GitHub pull request when Repo PRs are on.', 'patcherly'),
-            ],
-            'retry_apply' => [
-                'label'       => __('Retry Patch', 'patcherly'),
-                'description' => __('Try applying again when it did not finish.', 'patcherly'),
-            ],
-            'mark_fixed' => [
-                'label'       => __('Mark as manually patched', 'patcherly'),
-                'description' => __('Close it because you fixed it yourself.', 'patcherly'),
-            ],
-            'waiting_for_connector' => [
-                'label'       => __('Waiting for connector', 'patcherly'),
-                'description' => __('Approved: waiting for your site’s connector to pick it up.', 'patcherly'),
-            ],
-            'reject_patch_close' => [
-                'label'       => __('Reject patch', 'patcherly'),
-                'description' => __('Turn the patch down.', 'patcherly'),
-            ],
-            'rollback_fix' => [
-                'label'       => __('Rollback patch', 'patcherly'),
-                'description' => __('Undo the patch by restoring the backup taken before it.', 'patcherly'),
-            ],
-            'ignore' => [
-                'label'       => __('Hide Error & Ignore', 'patcherly'),
-                'description' => __('Hide it from the main list.', 'patcherly'),
-            ],
-            'unignore' => [
-                'label'       => __('Unignore', 'patcherly'),
-                'description' => __('Bring it back to the main list.', 'patcherly'),
-            ],
-            'history' => [
-                'label'       => __('Detail & history', 'patcherly'),
-                'description' => __('Open the full details.', 'patcherly'),
-            ],
-            'delete' => [
-                'label'       => __('Delete', 'patcherly'),
-                'description' => __('Remove an error that was never patched.', 'patcherly'),
-            ],
-            'in_progress' => [
-                'label'       => __('In progress', 'patcherly'),
-                'description' => __('Analysis, apply or rollback is running.', 'patcherly'),
-            ],
+            'actionLegend' => self::build_action_legend_i18n(),
+            'legendUi'     => self::build_legend_ui_i18n(),
+            'disposition'  => self::build_disposition_i18n(),
+            'errorsUi'     => self::build_errors_ui_i18n(),
         ];
     }
 
     /**
-     * Translatable copy for the Errors/Demo Legend drawer (+ the Columns menu "Show all").
+     * Copy for the shared Errors/Demo list UI (assets/js/patcherly-errors-ui.js): status tabs,
+     * columns, row and panel actions, the error panel and the pager.
+     *
+     * @return array<string, string>
+     */
+    public static function build_errors_ui_i18n(): array {
+        return [
+            'group_needs'        => __('Needs action', 'patcherly'),
+            'group_resolved'     => __('Resolved', 'patcherly'),
+            'group_ignored'      => __('Ignored & excluded', 'patcherly'),
+            'group_all'          => __('All', 'patcherly'),
+            'kind_error'         => __('Error', 'patcherly'),
+            'kind_fatal'         => __('Fatal error', 'patcherly'),
+            'severity_unknown'   => __('Unknown', 'patcherly'),
+            'severity_suffix'    => __('severity', 'patcherly'),
+            'event'              => __('event', 'patcherly'),
+            'events'             => __('events', 'patcherly'),
+            'suspicious'         => __('Suspicious', 'patcherly'),
+            'suspicious_title'   => __('Quarantined - prompt-injection markers detected; patch must not be applied', 'patcherly'),
+            'quota_lifetime'     => __('Complimentary AI fix used - upgrade on the Patcherly dashboard', 'patcherly'),
+            'quota_reached'      => __('Analysis quota reached', 'patcherly'),
+            'act_analyze'        => __('Analyze with AI', 'patcherly'),
+            'act_retry_analysis' => __('Retry analysis', 'patcherly'),
+            'act_preview'        => __('Preview patch', 'patcherly'),
+            'act_apply'          => __('Apply patch', 'patcherly'),
+            'act_reject'         => __('Reject patch', 'patcherly'),
+            'act_retry_apply'    => __('Retry Patch', 'patcherly'),
+            'act_rollback'       => __('Rollback patch', 'patcherly'),
+            'act_mark_fixed'     => __('Mark as manually patched', 'patcherly'),
+            'act_unignore'       => __('Unignore', 'patcherly'),
+            'act_ignore'         => __('Hide Error & Ignore', 'patcherly'),
+            'act_ignore_error'   => __('Ignore error', 'patcherly'),
+            'act_delete'         => __('Delete', 'patcherly'),
+            'act_delete_error'   => __('Delete error', 'patcherly'),
+            'busy_analyzing'     => __('Analyzing', 'patcherly'),
+            'busy_retrying'      => __('Retrying', 'patcherly'),
+            'busy_applying'      => __('Applying', 'patcherly'),
+            'busy_pr'            => __('Awaiting PR merge', 'patcherly'),
+            'busy_rolling_back'  => __('Rolling back', 'patcherly'),
+            'busy_waiting'       => __('Waiting', 'patcherly'),
+            'busy_waiting_title' => __('Waiting for the connector to fetch and apply the fix', 'patcherly'),
+            'col_error'          => __('Error', 'patcherly'),
+            'col_language'       => __('Language', 'patcherly'),
+            'col_last_seen'      => __('Last seen', 'patcherly'),
+            'col_detected'       => __('Detected', 'patcherly'),
+            'col_status'         => __('Status', 'patcherly'),
+            'col_action'         => __('Action', 'patcherly'),
+            'cols_show_all'      => __('Show all', 'patcherly'),
+            'cols_reset'         => __('Reset', 'patcherly'),
+            'select_error'       => __('Select error', 'patcherly'),
+            'open_details'       => __('Open details', 'patcherly'),
+            'delete_selected'    => __('Delete selected', 'patcherly'),
+            'showing'            => __('Showing', 'patcherly'),
+            'of'                 => __('of', 'patcherly'),
+            'no_items'           => __('0 items', 'patcherly'),
+            'loading'            => __('Loading…', 'patcherly'),
+            'panel_sections'     => __('Error detail sections', 'patcherly'),
+            'tab_overview'       => __('Overview', 'patcherly'),
+            'tab_analysis'       => __('Analysis & Patch', 'patcherly'),
+            'open_in_dashboard'  => __('Detail & history on the dashboard', 'patcherly'),
+            'error_log'          => __('Error log', 'patcherly'),
+            'facts'              => __('Details', 'patcherly'),
+            'first_seen'         => __('First seen', 'patcherly'),
+            'last_seen'          => __('Last seen', 'patcherly'),
+            'events_label'       => __('Events', 'patcherly'),
+            'error_type'         => __('Error type', 'patcherly'),
+            'severity'           => __('Severity', 'patcherly'),
+            'language'           => __('Language', 'patcherly'),
+            'detected_in'        => __('Detected in', 'patcherly'),
+            'ai_found'           => __('What the AI found', 'patcherly'),
+            'ai_confidence'      => __('AI confidence', 'patcherly'),
+            'proposed_patch'     => __('Proposed patch', 'patcherly'),
+            'file'               => __('file', 'patcherly'),
+            'files'              => __('files', 'patcherly'),
+            'line_changed'       => __('line changed', 'patcherly'),
+            'lines_changed'      => __('lines changed', 'patcherly'),
+            'backup_note'        => __('A backup of the file is saved on this server before the patch is applied. You can roll it back at any time.', 'patcherly'),
+            'patch_memory'       => __('Patch memory used', 'patcherly'),
+            'patch_memory_body'  => __('A similar prior patch on your site failed, so the AI was asked to avoid repeating it.', 'patcherly'),
+            'prior_error'        => __('Prior error', 'patcherly'),
+            'file_label'         => __('File', 'patcherly'),
+            'why_failed'         => __('Why it failed', 'patcherly'),
+            'when'               => __('When', 'patcherly'),
+            'preview_failed'     => __('Could not load the analysis:', 'patcherly'),
+        ];
+    }
+
+    /**
+     * Status filter options for the Errors and Demo lists. Canonical lifecycle list mirrored
+     * from server/app/core/state.py :: _PREFERRED_STATUS_ORDER and STATUS_LABELS in
+     * assets/js/patcherly-format.js. Legacy dismissed/manual are omitted (the API still returns them).
+     *
+     * @return array<string, string>
+     */
+    public static function errors_status_filter_options(): array {
+        return [
+            'pending'                => __('Pending', 'patcherly'),
+            'pending_analysis'       => __('Pending analysis', 'patcherly'),
+            'analysis_failed'        => __('Analysis failed', 'patcherly'),
+            'analyzed'               => __('Analyzed', 'patcherly'),
+            'awaiting_approval'      => __('Ready to Patch', 'patcherly'),
+            'manual_review_required' => __('Manual review', 'patcherly'),
+            'approved'               => __('Approved', 'patcherly'),
+            'applying'               => __('Applying', 'patcherly'),
+            'fixed'                  => __('Patched', 'patcherly'),
+            'failed'                 => __('Apply failed', 'patcherly'),
+            'rolling_back'           => __('Rolling back', 'patcherly'),
+            'rolled_back'            => __('Rolled back', 'patcherly'),
+            'rollback_failed'        => __('Rollback failed', 'patcherly'),
+            'ignored'                => __('Ignored', 'patcherly'),
+            'excluded'               => __('Excluded', 'patcherly'),
+        ];
+    }
+
+    /**
+     * Errors list card shared by the Errors page and the Demo page: status tabs, filters,
+     * table, Legend + pager footer. Rows, tabs and the pager are filled by
+     * assets/js/patcherly-errors-ui.js; element ids are `{$prefix}-…`.
+     *
+     * @param string $prefix `patcherly-errors` (live list) or `patcherly-demo`.
+     */
+    public static function render_errors_list_card(string $prefix): void {
+        $p = esc_attr($prefix);
+        ?>
+        <section class="patcherly-card patcherly-list-card" aria-label="<?php esc_attr_e('Errors', 'patcherly'); ?>">
+            <div id="<?php echo $p; ?>-tabs" class="patcherly-tabs" role="tablist" aria-label="<?php esc_attr_e('Error status', 'patcherly'); ?>" data-tour="tabs"></div>
+            <div class="patcherly-list-toolbar" role="search" aria-label="<?php esc_attr_e('Filters', 'patcherly'); ?>" data-tour="filters">
+                <label class="patcherly-field">
+                    <span><?php esc_html_e('Status', 'patcherly'); ?></span>
+                    <select id="<?php echo $p; ?>-flt-status">
+                        <option value=""><?php esc_html_e('Any', 'patcherly'); ?></option>
+                        <?php foreach (self::errors_status_filter_options() as $value => $label) : ?>
+                            <option value="<?php echo esc_attr($value); ?>"><?php echo esc_html($label); ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </label>
+                <label class="patcherly-field">
+                    <span><?php esc_html_e('Severity', 'patcherly'); ?></span>
+                    <select id="<?php echo $p; ?>-flt-sev">
+                        <option value=""><?php esc_html_e('Any', 'patcherly'); ?></option>
+                        <option value="Critical"><?php esc_html_e('Critical', 'patcherly'); ?></option>
+                        <option value="High"><?php esc_html_e('High', 'patcherly'); ?></option>
+                        <option value="Medium"><?php esc_html_e('Medium', 'patcherly'); ?></option>
+                        <option value="Low"><?php esc_html_e('Low', 'patcherly'); ?></option>
+                    </select>
+                </label>
+                <label class="patcherly-field">
+                    <span><?php esc_html_e('Language', 'patcherly'); ?></span>
+                    <input id="<?php echo $p; ?>-flt-lang" type="text" placeholder="<?php esc_attr_e('e.g. php', 'patcherly'); ?>" />
+                </label>
+                <button type="button" id="<?php echo $p; ?>-flt-clear" class="button-link" hidden><?php esc_html_e('Clear filters', 'patcherly'); ?></button>
+                <span class="patcherly-list-toolbar__spacer"></span>
+                <span id="<?php echo $p; ?>-list-msg" class="patcherly-muted" aria-live="polite"></span>
+                <button type="button" id="<?php echo $p; ?>-del-selected" class="patcherly-btn patcherly-btn--sm patcherly-btn--danger" data-tour="bulk" hidden>
+                    <span class="dashicons dashicons-trash" aria-hidden="true"></span><span><?php esc_html_e('Delete selected', 'patcherly'); ?></span>
+                </button>
+                <div class="patcherly-columns-wrap" id="<?php echo $p; ?>-columns-wrap">
+                    <button type="button" id="<?php echo $p; ?>-columns-toggle" class="patcherly-btn patcherly-btn--sm patcherly-btn--ghost" aria-haspopup="true" aria-expanded="false">
+                        <span class="dashicons dashicons-screenoptions" aria-hidden="true"></span><span><?php esc_html_e('Columns', 'patcherly'); ?></span>
+                    </button>
+                    <div class="patcherly-columns-menu" id="<?php echo $p; ?>-columns-menu" hidden></div>
+                </div>
+            </div>
+            <div class="patcherly-list-scroll">
+                <table class="patcherly-list">
+                    <thead>
+                        <tr>
+                            <th class="patcherly-col-cb" scope="col"><input type="checkbox" id="<?php echo $p; ?>-cb-all" aria-label="<?php esc_attr_e('Select all errors on this page', 'patcherly'); ?>" /></th>
+                            <th data-col="message" scope="col"><?php esc_html_e('Error', 'patcherly'); ?></th>
+                            <th data-col="language" scope="col"><?php esc_html_e('Language', 'patcherly'); ?></th>
+                            <th data-col="last_seen" scope="col"><?php esc_html_e('Last seen', 'patcherly'); ?></th>
+                            <th data-col="created" scope="col"><?php esc_html_e('Detected', 'patcherly'); ?></th>
+                            <th data-col="status" scope="col" data-tour="status"><?php esc_html_e('Status', 'patcherly'); ?></th>
+                            <th data-col="actions" scope="col" class="patcherly-row-actions" data-tour="actions"><?php esc_html_e('Action', 'patcherly'); ?></th>
+                        </tr>
+                    </thead>
+                    <tbody id="<?php echo $p; ?>-tbody">
+                        <tr class="patcherly-err-empty"><td colspan="99"><?php esc_html_e('Loading…', 'patcherly'); ?></td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="patcherly-list-foot">
+                <button type="button" id="<?php echo $p; ?>-legend-open" class="patcherly-btn patcherly-btn--sm patcherly-btn--ghost">
+                    <span class="dashicons dashicons-book-alt" aria-hidden="true"></span><span><?php esc_html_e('Legend', 'patcherly'); ?></span>
+                </button>
+                <span id="<?php echo $p; ?>-pagination-summary" class="patcherly-list-foot__summary"></span>
+                <span class="patcherly-list-toolbar__spacer"></span>
+                <label for="<?php echo $p; ?>-flt-limit"><?php esc_html_e('Rows per page', 'patcherly'); ?></label>
+                <select id="<?php echo $p; ?>-flt-limit">
+                    <option value="10">10</option>
+                    <option value="25">25</option>
+                    <option value="50">50</option>
+                    <option value="100">100</option>
+                </select>
+                <span class="patcherly-pager">
+                    <button type="button" class="patcherly-btn patcherly-btn--sm patcherly-btn--ghost patcherly-btn--icon" id="<?php echo $p; ?>-page-first" aria-label="<?php esc_attr_e('First page', 'patcherly'); ?>" title="<?php esc_attr_e('First page', 'patcherly'); ?>">«</button>
+                    <button type="button" class="patcherly-btn patcherly-btn--sm patcherly-btn--ghost patcherly-btn--icon" id="<?php echo $p; ?>-page-prev" aria-label="<?php esc_attr_e('Previous page', 'patcherly'); ?>" title="<?php esc_attr_e('Previous page', 'patcherly'); ?>">‹</button>
+                    <span id="<?php echo $p; ?>-page-status" class="patcherly-pager__status"></span>
+                    <button type="button" class="patcherly-btn patcherly-btn--sm patcherly-btn--ghost patcherly-btn--icon" id="<?php echo $p; ?>-page-next" aria-label="<?php esc_attr_e('Next page', 'patcherly'); ?>" title="<?php esc_attr_e('Next page', 'patcherly'); ?>">›</button>
+                    <button type="button" class="patcherly-btn patcherly-btn--sm patcherly-btn--ghost patcherly-btn--icon" id="<?php echo $p; ?>-page-last" aria-label="<?php esc_attr_e('Last page', 'patcherly'); ?>" title="<?php esc_attr_e('Last page', 'patcherly'); ?>">»</button>
+                </span>
+            </div>
+        </section>
+        <?php
+    }
+
+    /**
+     * Translatable copy for the Errors/Demo Legend drawer.
      *
      * @return array<string, string>
      */
     public static function build_legend_ui_i18n(): array {
         return [
-            'actionIconsTitle'  => __('Action icons', 'patcherly'),
+            'actionIconsTitle'  => __('Actions', 'patcherly'),
             'statusBadgesTitle' => __('Status badges', 'patcherly'),
             'button'            => __('Legend', 'patcherly'),
-            'title'             => __('What the badges and icons mean', 'patcherly'),
-            'intro'             => __('Status badges show where each error is. Action icons are the buttons in each row.', 'patcherly'),
+            'title'             => __('What the badges and buttons mean', 'patcherly'),
+            'intro'             => __('Status badges show where each error is. Actions are the buttons in each row and in the error panel.', 'patcherly'),
             'close'             => __('Close', 'patcherly'),
-            'showAll'           => __('Show all', 'patcherly'),
         ];
     }
 
@@ -1217,7 +1404,10 @@ class Patcherly_Connector_Plugin {
             wp_enqueue_script('patcherly-status', $base . 'assets/js/patcherly-status.js', [], self::asset_version('assets/js/patcherly-status.js'), true);
             wp_enqueue_script('patcherly-audit-format', $base . 'assets/js/patcherly-audit-format.js', [], self::asset_version('assets/js/patcherly-audit-format.js'), true);
             wp_enqueue_script('patcherly-format', $base . 'assets/js/patcherly-format.js', [], self::asset_version('assets/js/patcherly-format.js'), true);
-            wp_enqueue_script('patcherly-home', $base . 'assets/js/patcherly-home.js', ['patcherly-audit-format', 'patcherly-format'], self::asset_version('assets/js/patcherly-home.js'), true);
+            wp_localize_script('patcherly-format', 'PATCHERLY_FORMAT', self::build_format_i18n());
+            // Recent errors reuse the Errors list kind label and status cell.
+            wp_enqueue_script('patcherly-errors-ui', $base . 'assets/js/patcherly-errors-ui.js', ['patcherly-format'], self::asset_version('assets/js/patcherly-errors-ui.js'), true);
+            wp_enqueue_script('patcherly-home', $base . 'assets/js/patcherly-home.js', ['patcherly-audit-format', 'patcherly-errors-ui'], self::asset_version('assets/js/patcherly-home.js'), true);
             wp_enqueue_script('patcherly-oauth', $base . 'assets/js/patcherly-oauth.js', ['patcherly-status', 'patcherly-home'], self::asset_version('assets/js/patcherly-oauth.js'), true);
             $localized = $this->build_patcherly_settings_localize($server_url, $is_oauth_connected, $oauth, $admin_nonce);
             wp_localize_script('patcherly-oauth', 'PATCHERLY_OAUTH', $localized);
@@ -1272,12 +1462,8 @@ class Patcherly_Connector_Plugin {
                     /* translators: %s: money lost per hour while the store is down */
                     'historyPerHour'    => __('%s lost per hour down', 'patcherly'),
                     'historyTypical'    => __('No fatal errors in your logs: the store line shows one typical fatal error.', 'patcherly'),
-                    'viewErrorsPlugin'  => __('View all errors →', 'patcherly'),
-                    'msgExpandHint'     => __('Click to expand', 'patcherly'),
-                    'msgCollapseHint'   => __('Click to collapse', 'patcherly'),
                     'metricsUnavailable'=> __('Unavailable', 'patcherly'),
                     'planLabel'         => __('Plan', 'patcherly'),
-                    'workspaceLabel'    => __('Workspace', 'patcherly'),
                     'accountLoadingWorkspace' => __('Loading Workspace info', 'patcherly'),
                     'metricsPeriod'     => __('Last 30 days', 'patcherly'),
                     'usageResets'       => __('Usage resets on', 'patcherly'),
@@ -1330,12 +1516,9 @@ class Patcherly_Connector_Plugin {
             // patcherly-format carries the shared status-label helper used by both Errors
             // and Demo pages so the demo cannot drift away from the live list.
             wp_enqueue_script('patcherly-format', $base . 'assets/js/patcherly-format.js', [], self::asset_version('assets/js/patcherly-format.js'), true);
-            wp_localize_script('patcherly-format', 'PATCHERLY_FORMAT', [
-                'actionLegend' => self::build_action_legend_i18n(),
-                'legendUi'     => self::build_legend_ui_i18n(),
-                'disposition'  => self::build_disposition_i18n(),
-            ]);
-            wp_enqueue_script('patcherly-errors', $base . 'assets/js/patcherly-errors.js', ['patcherly-format'], self::asset_version('assets/js/patcherly-errors.js'), true);
+            wp_localize_script('patcherly-format', 'PATCHERLY_FORMAT', self::build_format_i18n());
+            wp_enqueue_script('patcherly-errors-ui', $base . 'assets/js/patcherly-errors-ui.js', ['patcherly-format'], self::asset_version('assets/js/patcherly-errors-ui.js'), true);
+            wp_enqueue_script('patcherly-errors', $base . 'assets/js/patcherly-errors.js', ['patcherly-errors-ui'], self::asset_version('assets/js/patcherly-errors.js'), true);
             wp_localize_script('patcherly-errors', 'PATCHERLY_ERRORS', array_merge([
                 'url'            => $server_url,
                 'ttl'            => intval(get_option(self::OPTION_CACHE_TTL, 60)),
@@ -1347,7 +1530,6 @@ class Patcherly_Connector_Plugin {
                 // Deep-link base for Detail & history → /errors?error=…&view=history
                 'dashboardUrl'   => self::derive_dashboard_url($server_url),
                 'errApiDown'     => __('API is down: Retry in a few minutes.', 'patcherly'),
-                'colsReset'      => __('Reset', 'patcherly'),
                 // Shown above Apply patch in the fix modal (Terms 2.11).
                 'applyTermsNote' => __('AI fixes can be wrong. Applying this patch is your decision, so review it first.', 'patcherly'),
                 'termsLabel'     => __('Terms', 'patcherly'),
@@ -1653,6 +1835,11 @@ class Patcherly_Connector_Plugin {
             // phpcs:ignore WordPress.Security.NonceVerification.Recommended
             $params['code_language'] = sanitize_text_field(wp_unslash($_REQUEST['language']));
         }
+        // Ignored & excluded / All tabs list ignored rows too (the API hides them by default).
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+        if (isset($_REQUEST['include_ignored']) && sanitize_key(wp_unslash($_REQUEST['include_ignored'])) === 'true') {
+            $params['include_ignored'] = 'true';
+        }
         if (isset($params['offset'])) {
             $params['offset'] = max(0, (int) $params['offset']);
         }
@@ -1738,8 +1925,10 @@ class Patcherly_Connector_Plugin {
             if (!is_array($row)) {
                 continue;
             }
-            if (array_key_exists('created_at', $row)) {
-                $items[$idx]['created_at'] = patcherly_format_api_datetime_for_display($row['created_at']);
+            foreach (['created_at', 'last_seen_at'] as $date_key) {
+                if (array_key_exists($date_key, $row)) {
+                    $items[$idx][$date_key] = patcherly_format_api_datetime_for_display($row[$date_key]);
+                }
             }
             $error_id = isset($row['id']) ? (string) $row['id'] : '';
             if ($error_id !== '' && isset($warm_ids[$error_id])) {
@@ -3358,11 +3547,7 @@ class Patcherly_Connector_Plugin {
         $refresh_failed = $is_paired && function_exists('patcherly_oauth_is_refresh_failed') && patcherly_oauth_is_refresh_failed();
         ?>
         <?php $this->render_plugin_brand_header(); ?>
-        <div class="wrap patcherly-wrap">
-            <div class="patcherly-home-top-row">
-                <?php $this->render_account_status_bar($is_paired, $refresh_failed); ?>
-                <?php $this->render_usage_limits_bar(); ?>
-            </div>
+        <div class="wrap patcherly-wrap patcherly-overview">
             <?php if (!$is_paired || $refresh_failed) : ?>
                 <?php $this->render_pair_block($server_url); ?>
             <?php endif; ?>
@@ -3375,14 +3560,20 @@ class Patcherly_Connector_Plugin {
                 </p>
             </div>
             <?php $this->maybe_render_wp_plugin_update_notice(); ?>
-            <?php $this->render_monitoring_live_section($is_paired && !$refresh_failed); ?>
+            <section class="patcherly-card patcherly-overview-hero">
+                <?php $this->render_monitoring_live_section($is_paired && !$refresh_failed); ?>
+                <?php $this->render_account_status_bar($is_paired, $refresh_failed); ?>
+            </section>
             <?php $this->render_metrics_grid(); ?>
             <?php $this->render_history_summary_card(); ?>
             <?php $this->render_wp_custom_error_log_warning(true); ?>
             <?php $this->render_logging_readiness_overview_tip(); ?>
             <?php $this->maybe_render_post_pair_setup_banner(); ?>
-            <?php $this->render_recent_errors_panel(); ?>
-            <?php $this->render_audit_panel(); ?>
+            <div class="patcherly-overview-columns">
+                <?php $this->render_recent_errors_panel(); ?>
+                <?php $this->render_audit_panel(); ?>
+            </div>
+            <?php $this->render_usage_limits_bar(); ?>
 
             <details class="patcherly-card patcherly-status-details" id="patcherly-status-details">
                 <summary><?php esc_html_e('Connector Status', 'patcherly'); ?></summary>
@@ -3393,70 +3584,75 @@ class Patcherly_Connector_Plugin {
         <?php
     }
 
+    /**
+     * Connection facts beside the monitoring hero: state, workspace + plan (filled by
+     * patcherly-home.js), site, connector version, mode toggles and connect actions.
+     */
     private function render_account_status_bar($is_paired, $refresh_failed) {
-        $dot_class = ($is_paired && !$refresh_failed) ? 'patcherly-status-dot--ok' : 'patcherly-status-dot--err';
-        $label = ($is_paired && !$refresh_failed)
+        $healthy = $is_paired && !$refresh_failed;
+        $label = $healthy
             ? __('Connected to Patcherly', 'patcherly')
             : ($refresh_failed ? __('Connection lost - reconnect required', 'patcherly') : __('Not connected', 'patcherly'));
+        $site_host = (string) wp_parse_url(home_url(), PHP_URL_HOST);
         ?>
-        <div id="patcherly-account-bar" class="patcherly-card patcherly-account-bar" data-paired="<?php echo esc_attr($is_paired && !$refresh_failed ? '1' : '0'); ?>">
-            <div class="patcherly-account-bar__left">
-                <div class="patcherly-account-bar__status">
-                    <span class="patcherly-status-dot <?php echo esc_attr($dot_class); ?>" aria-hidden="true"></span>
+        <div id="patcherly-account-bar" class="patcherly-account-bar" data-paired="<?php echo esc_attr($healthy ? '1' : '0'); ?>">
+            <dl class="patcherly-facts">
+                <dt><?php esc_html_e('Connection', 'patcherly'); ?></dt>
+                <dd>
+                    <span class="patcherly-status-dot <?php echo esc_attr($healthy ? 'patcherly-status-dot--ok' : 'patcherly-status-dot--err'); ?>" aria-hidden="true"></span>
                     <strong><?php echo esc_html($label); ?></strong>
-                    <span id="patcherly-account-loading"
-                          class="patcherly-account-bar__loading"
-                          aria-live="polite"
-                          <?php echo ($is_paired && !$refresh_failed) ? '' : 'hidden'; ?>>
-                        <?php esc_html_e('Loading Workspace info', 'patcherly'); ?>
-                    </span>
-                </div>
-                <span id="patcherly-account-plan" class="patcherly-account-bar__plan" hidden></span>
-            </div>
+                </dd>
+                <dt><?php esc_html_e('Workspace', 'patcherly'); ?></dt>
+                <dd>
+                    <span id="patcherly-account-loading" class="patcherly-account-bar__loading" aria-live="polite"<?php echo $healthy ? '' : ' hidden'; ?>><?php esc_html_e('Loading Workspace info', 'patcherly'); ?></span>
+                    <span id="patcherly-account-plan" class="patcherly-account-bar__plan" hidden></span>
+                    <?php if (!$healthy) : ?><span class="patcherly-muted"> - </span><?php endif; ?>
+                </dd>
+                <dt><?php esc_html_e('Site', 'patcherly'); ?></dt>
+                <dd class="patcherly-mono"><?php echo esc_html($site_host); ?></dd>
+                <dt><?php esc_html_e('Connector', 'patcherly'); ?></dt>
+                <dd><?php echo esc_html('v' . patcherly_plugin_header_data()['version']); ?></dd>
+            </dl>
             <div class="patcherly-account-bar__actions">
                 <span id="patcherly-mode-toggles" class="patcherly-mode-toggles" hidden>
-                    <button type="button" id="patcherly-btn-dry-run-off" class="button button-secondary" hidden><?php esc_html_e('Turn Dry-run off', 'patcherly'); ?></button>
-                    <button type="button" id="patcherly-btn-test-mode-off" class="button button-secondary" hidden><?php esc_html_e('Turn Test Mode off', 'patcherly'); ?></button>
+                    <button type="button" id="patcherly-btn-dry-run-off" class="patcherly-btn patcherly-btn--sm patcherly-btn--warning" hidden><?php esc_html_e('Turn Dry-run off', 'patcherly'); ?></button>
+                    <button type="button" id="patcherly-btn-test-mode-off" class="patcherly-btn patcherly-btn--sm patcherly-btn--warning" hidden><?php esc_html_e('Turn Test Mode off', 'patcherly'); ?></button>
                 </span>
-                <a href="<?php echo esc_url(admin_url('admin.php?page=patcherly-settings')); ?>" class="button button-secondary"><?php esc_html_e('Settings', 'patcherly'); ?></a>
-                <?php if ($is_paired && !$refresh_failed) : ?>
-                    <button type="button" id="patcherly-btn-disconnect-oauth" class="button button-secondary"><?php esc_html_e('Disconnect', 'patcherly'); ?></button>
+                <a href="<?php echo esc_url(admin_url('admin.php?page=patcherly-settings')); ?>" class="patcherly-btn patcherly-btn--sm patcherly-btn--ghost"><?php esc_html_e('Settings', 'patcherly'); ?></a>
+                <?php if ($healthy) : ?>
+                    <button type="button" id="patcherly-btn-disconnect-oauth" class="patcherly-btn patcherly-btn--sm patcherly-btn--ghost"><?php esc_html_e('Disconnect', 'patcherly'); ?></button>
                 <?php elseif (!$is_paired) : ?>
-                    <button type="button" id="patcherly-account-bar-pair" class="button button-primary"><?php esc_html_e('Connect', 'patcherly'); ?></button>
+                    <button type="button" id="patcherly-account-bar-pair" class="patcherly-btn patcherly-btn--sm patcherly-btn--primary"><?php esc_html_e('Connect', 'patcherly'); ?></button>
                 <?php endif; ?>
             </div>
         </div>
         <?php
     }
 
+    /** Plan usage meters (fixes, sites, users) with the billing link; filled by patcherly-home.js. */
     private function render_usage_limits_bar() {
         $billing_url = rtrim(self::derive_dashboard_url(self::get_configured_server_url()), '/') . '/profile?tab=billing';
+        $meters = [
+            'patcherly-usage-fixes'   => [__('Fixes', 'patcherly'), __('AI analyses that counted toward your plan this billing period (whole workspace).', 'patcherly')],
+            'patcherly-usage-targets' => [__('Sites', 'patcherly'), __('Sites connected to your workspace.', 'patcherly')],
+            'patcherly-usage-users'   => [__('Users', 'patcherly'), __('Active members in your workspace.', 'patcherly')],
+        ];
         ?>
-        <div id="patcherly-usage-bar" class="patcherly-card patcherly-usage-bar" hidden>
-            <div class="patcherly-usage-bar__row">
-                <div class="patcherly-usage-meter" id="patcherly-usage-fixes">
-                    <div class="patcherly-usage-meter__label"><?php $this->render_card_label_with_tip(__('Fixes', 'patcherly'), __('AI analyses that counted toward your plan this billing period (whole workspace).', 'patcherly')); ?></div>
-                    <div class="patcherly-usage-meter__value"> - </div>
-                    <div class="patcherly-usage-meter__bar" aria-hidden="true"><span></span></div>
-                </div>
-                <div class="patcherly-usage-meter" id="patcherly-usage-targets">
-                    <div class="patcherly-usage-meter__label"><?php $this->render_card_label_with_tip(__('Sites', 'patcherly'), __('Sites connected to your workspace.', 'patcherly')); ?></div>
-                    <div class="patcherly-usage-meter__value"> - </div>
-                    <div class="patcherly-usage-meter__bar" aria-hidden="true"><span></span></div>
-                </div>
-                <div class="patcherly-usage-meter" id="patcherly-usage-users">
-                    <div class="patcherly-usage-meter__label"><?php $this->render_card_label_with_tip(__('Users', 'patcherly'), __('Active members in your workspace.', 'patcherly')); ?></div>
-                    <div class="patcherly-usage-meter__value"> - </div>
-                    <div class="patcherly-usage-meter__bar" aria-hidden="true"><span></span></div>
-                </div>
-                <div class="patcherly-usage-bar__cta">
-                    <p id="patcherly-usage-reset" class="patcherly-usage-bar__reset patcherly-muted"></p>
-                    <a id="patcherly-usage-upgrade" class="button button-secondary" href="<?php echo esc_url($billing_url); ?>" target="_blank" rel="noopener noreferrer" title="<?php esc_attr_e('Opens Profile → Billing in the dashboard (workspace owner)', 'patcherly'); ?>">
-                        <?php esc_html_e('Plan & upgrades', 'patcherly'); ?>
-                    </a>
-                </div>
+        <section id="patcherly-usage-bar" class="patcherly-card patcherly-usage-bar" aria-labelledby="patcherly-usage-title" hidden>
+            <div class="patcherly-usage-bar__head">
+                <h2 id="patcherly-usage-title"><?php esc_html_e('Plan usage', 'patcherly'); ?></h2>
+                <p id="patcherly-usage-reset" class="patcherly-usage-bar__reset patcherly-muted"></p>
             </div>
-        </div>
+            <?php foreach ($meters as $meter_id => $meter) : ?>
+                <div class="patcherly-usage-meter" id="<?php echo esc_attr($meter_id); ?>">
+                    <div class="patcherly-usage-meter__label"><?php $this->render_card_label_with_tip($meter[0], $meter[1]); ?><span class="patcherly-usage-meter__value"> - </span></div>
+                    <div class="patcherly-usage-meter__bar" aria-hidden="true"><span></span></div>
+                </div>
+            <?php endforeach; ?>
+            <a id="patcherly-usage-upgrade" class="patcherly-btn patcherly-btn--sm patcherly-btn--ghost" href="<?php echo esc_url($billing_url); ?>" target="_blank" rel="noopener noreferrer" title="<?php esc_attr_e('Opens Profile → Billing in the dashboard (workspace owner)', 'patcherly'); ?>">
+                <?php esc_html_e('Plan & upgrades', 'patcherly'); ?>
+            </a>
+        </section>
         <?php
     }
 
@@ -3479,7 +3675,7 @@ class Patcherly_Connector_Plugin {
             : __('Monitoring paused', 'patcherly');
         ?>
         <div id="patcherly-monitoring-live"
-             class="patcherly-card patcherly-monitoring-live"
+             class="patcherly-monitoring-live"
              data-state="<?php echo esc_attr($state); ?>"
              aria-live="polite">
             <div class="patcherly-monitoring-live__visual" aria-hidden="true">
@@ -3527,59 +3723,49 @@ class Patcherly_Connector_Plugin {
         <?php
     }
 
+    /** KPI tiles for this site (filled by patcherly-home.js from smart_connect metrics). */
     private function render_metrics_grid() {
         $target_id     = get_option(self::OPTION_TARGET_ID, '');
         $dashboard_url = self::derive_dashboard_url(self::get_configured_server_url());
         $metrics_url   = ($target_id !== '' && $dashboard_url !== '')
             ? rtrim($dashboard_url, '/') . '/metrics?target_id=' . rawurlencode((string) $target_id)
             : '';
+        $tiles = [
+            'patcherly-metric-pending'  => ['pending', __('Bugs Pending', 'patcherly'), __('Live open bugs on this site waiting for analysis or a fix (not limited to the 30-day Overview window).', 'patcherly')],
+            'patcherly-metric-fixed'    => ['fixed', __('Errors fixed', 'patcherly'), __('Errors successfully fixed by AI on this site.', 'patcherly')],
+            'patcherly-metric-time'     => ['time', __('Time saved', 'patcherly'), __('Estimated hours saved by AI fixes vs manual work.', 'patcherly')],
+            'patcherly-metric-money'    => ['money', __('Money saved', 'patcherly'), __('Time saved converted to money using your dashboard hourly rate.', 'patcherly')],
+            'patcherly-metric-found'    => ['found', __('Bugs caught', 'patcherly'), __('Unique errors detected on this site in the Overview window.', 'patcherly')],
+            'patcherly-metric-analyzed' => ['analyzed', __('Errors analyzed', 'patcherly'), __('Errors where AI analysis completed on this site. Excludes still-pending errors and analysis that could not finish for technical reasons.', 'patcherly')],
+        ];
         ?>
-        <div class="patcherly-card patcherly-metrics-section">
-            <div class="patcherly-metrics-section__head">
-                <div class="patcherly-metrics-section__title">
-                    <h2><?php esc_html_e('Overview', 'patcherly'); ?></h2>
-                    <span id="patcherly-metrics-period" class="patcherly-metrics-section__period"><?php esc_html_e('Last 30 days', 'patcherly'); ?></span>
-                </div>
+        <section class="patcherly-metrics-section" aria-labelledby="patcherly-metrics-title">
+            <div class="patcherly-section-head">
+                <h2 id="patcherly-metrics-title"><?php esc_html_e('This site', 'patcherly'); ?></h2>
+                <span id="patcherly-metrics-period" class="patcherly-metrics-section__period"><?php esc_html_e('Last 30 days', 'patcherly'); ?></span>
+                <span class="patcherly-list-toolbar__spacer"></span>
                 <a id="patcherly-metrics-dashboard-link" class="patcherly-metrics-dashboard-link" href="<?php echo esc_url($metrics_url ?: '#'); ?>" target="_blank" rel="noopener noreferrer"<?php echo $metrics_url === '' ? ' hidden' : ''; ?>>
-                    <?php esc_html_e('View full metrics on dashboard →', 'patcherly'); ?>
+                    <?php esc_html_e('Full metrics on the dashboard', 'patcherly'); ?>
                 </a>
             </div>
             <div id="patcherly-metrics-upgrade" class="patcherly-metrics-upgrade" hidden>
                 <p><?php esc_html_e('Demo metrics - upgrade your plan to see real numbers for this site.', 'patcherly'); ?></p>
-                <a class="button button-primary" href="<?php echo esc_url(rtrim(self::derive_dashboard_url(self::get_configured_server_url()), '/') . '/profile?tab=billing'); ?>" target="_blank" rel="noopener noreferrer" title="<?php esc_attr_e('Opens Profile → Billing (workspace owner)', 'patcherly'); ?>">
+                <a class="patcherly-btn patcherly-btn--sm patcherly-btn--primary" href="<?php echo esc_url(rtrim($dashboard_url, '/') . '/profile?tab=billing'); ?>" target="_blank" rel="noopener noreferrer" title="<?php esc_attr_e('Opens Profile → Billing (workspace owner)', 'patcherly'); ?>">
                     <?php esc_html_e('Upgrade plan', 'patcherly'); ?>
                 </a>
             </div>
             <div id="patcherly-metrics-grid" class="patcherly-metrics-grid" data-state="loading">
-                <div class="patcherly-metric-card patcherly-metric-card--pending" id="patcherly-metric-pending">
-                    <div class="patcherly-metric-card__label"><?php $this->render_card_label_with_tip(__('Bugs Pending', 'patcherly'), __('Live open bugs on this site waiting for analysis or a fix (not limited to the 30-day Overview window).', 'patcherly')); ?></div>
-                    <div class="patcherly-metric-card__value"> - </div>
-                    <a class="patcherly-metric-card__link" href="<?php echo esc_url(admin_url('admin.php?page=patcherly-connector-errors')); ?>"><?php esc_html_e('View errors →', 'patcherly'); ?></a>
-                </div>
-                <div class="patcherly-metric-card patcherly-metric-card--fixed" id="patcherly-metric-fixed">
-                    <div class="patcherly-metric-card__label"><?php $this->render_card_label_with_tip(__('Errors fixed', 'patcherly'), __('Errors successfully fixed by AI on this site.', 'patcherly')); ?></div>
-                    <div class="patcherly-metric-card__value"> - </div>
-                </div>
-                <div class="patcherly-metric-card patcherly-metric-card--time" id="patcherly-metric-time">
-                    <div class="patcherly-metric-card__label"><?php $this->render_card_label_with_tip(__('Time saved', 'patcherly'), __('Estimated hours saved by AI fixes vs manual work.', 'patcherly')); ?></div>
-                    <div class="patcherly-metric-card__value"> - </div>
-                </div>
-                <div class="patcherly-metric-card patcherly-metric-card--money" id="patcherly-metric-money">
-                    <div class="patcherly-metric-card__label"><?php $this->render_card_label_with_tip(__('Money saved', 'patcherly'), __('Time saved converted to money using your dashboard hourly rate.', 'patcherly')); ?></div>
-                    <div class="patcherly-metric-card__value"> - </div>
-                </div>
-                <div class="patcherly-metric-card patcherly-metric-card--stack" id="patcherly-metric-stack">
-                    <div class="patcherly-metric-stack__row" id="patcherly-metric-found">
-                        <div class="patcherly-metric-card__label"><?php $this->render_card_label_with_tip(__('Bugs caught', 'patcherly'), __('Unique errors detected on this site in the Overview window.', 'patcherly')); ?></div>
+                <?php foreach ($tiles as $tile_id => $tile) : ?>
+                    <div class="patcherly-metric-card patcherly-metric-card--<?php echo esc_attr($tile[0]); ?>" id="<?php echo esc_attr($tile_id); ?>">
+                        <div class="patcherly-metric-card__label"><?php $this->render_card_label_with_tip($tile[1], $tile[2]); ?></div>
                         <div class="patcherly-metric-card__value"> - </div>
+                        <?php if ($tile[0] === 'pending') : ?>
+                            <a class="patcherly-metric-card__link" href="<?php echo esc_url(admin_url('admin.php?page=patcherly-connector-errors')); ?>"><?php esc_html_e('View errors →', 'patcherly'); ?></a>
+                        <?php endif; ?>
                     </div>
-                    <div class="patcherly-metric-stack__row" id="patcherly-metric-analyzed">
-                        <div class="patcherly-metric-card__label"><?php $this->render_card_label_with_tip(__('Errors analyzed', 'patcherly'), __('Errors where AI analysis completed on this site. Excludes still-pending errors and analysis that could not finish for technical reasons.', 'patcherly')); ?></div>
-                        <div class="patcherly-metric-card__value"> - </div>
-                    </div>
-                </div>
+                <?php endforeach; ?>
             </div>
-        </div>
+        </section>
         <?php
     }
 
@@ -3625,74 +3811,44 @@ class Patcherly_Connector_Plugin {
         <?php
     }
 
+    /** Last 3 errors for this site (any status); rows filled by patcherly-home.js. */
     private function render_recent_errors_panel() {
         $errors_url = admin_url('admin.php?page=patcherly-connector-errors');
         ?>
-        <div id="patcherly-recent-errors-panel" class="patcherly-card patcherly-recent-errors-panel">
-            <h2><?php esc_html_e('Recent errors', 'patcherly'); ?></h2>
-            <p class="patcherly-muted"><?php esc_html_e('Last 3 errors for this site on Patcherly (any status).', 'patcherly'); ?></p>
-            <table class="widefat striped patcherly-recent-errors-table">
-                <thead>
-                    <tr>
-                        <th><?php esc_html_e('When', 'patcherly'); ?></th>
-                        <th><?php esc_html_e('Status', 'patcherly'); ?></th>
-                        <th><?php esc_html_e('Severity', 'patcherly'); ?></th>
-                        <th><?php esc_html_e('Message', 'patcherly'); ?></th>
-                    </tr>
-                </thead>
-                <tbody id="patcherly-recent-errors-tbody" aria-busy="true">
-                    <?php for ($skel = 0; $skel < 3; $skel++) : ?>
-                    <tr class="patcherly-table-skeleton-row" aria-hidden="true">
-                        <td><span class="patcherly-skel-bar" style="width:68%"></span></td>
-                        <td><span class="patcherly-skel-bar" style="width:52%"></span></td>
-                        <td><span class="patcherly-skel-bar" style="width:40%"></span></td>
-                        <td><span class="patcherly-skel-bar" style="width:78%"></span></td>
-                    </tr>
-                    <?php endfor; ?>
-                </tbody>
-            </table>
-            <p class="patcherly-recent-errors-panel__footer">
-                <a id="patcherly-recent-errors-plugin-link" class="patcherly-recent-errors-plugin-link" href="<?php echo esc_url($errors_url); ?>" hidden>
-                    <?php esc_html_e('View all errors →', 'patcherly'); ?>
+        <section id="patcherly-recent-errors-panel" class="patcherly-card patcherly-recent-errors-panel" aria-labelledby="patcherly-recent-errors-title">
+            <div class="patcherly-card-head">
+                <h2 id="patcherly-recent-errors-title"><?php esc_html_e('Recent errors', 'patcherly'); ?></h2>
+                <span class="patcherly-list-toolbar__spacer"></span>
+                <a id="patcherly-recent-errors-plugin-link" class="patcherly-btn patcherly-btn--sm patcherly-btn--ghost" href="<?php echo esc_url($errors_url); ?>" hidden>
+                    <?php esc_html_e('All errors', 'patcherly'); ?>
                 </a>
-            </p>
-        </div>
+            </div>
+            <ul id="patcherly-recent-errors-list" class="patcherly-recent-list" aria-busy="true">
+                <?php for ($skel = 0; $skel < 3; $skel++) : ?>
+                    <li class="patcherly-recent-list__skel" aria-hidden="true"><span class="patcherly-skel-bar" style="width:<?php echo esc_attr((string) (78 - $skel * 12)); ?>%"></span></li>
+                <?php endfor; ?>
+            </ul>
+        </section>
         <?php
     }
 
+    /** Last 3 workflow events for this site as a timeline; filled by patcherly-home.js. */
     private function render_audit_panel() {
         ?>
-        <div id="patcherly-audit-panel" class="patcherly-card patcherly-audit-panel">
-            <h2><?php esc_html_e('Recent audit events', 'patcherly'); ?></h2>
-            <p class="patcherly-muted"><?php esc_html_e('Last 3 workflow events for this site on Patcherly.', 'patcherly'); ?></p>
-            <table class="widefat striped patcherly-audit-table">
-                <thead>
-                    <tr>
-                        <th><?php esc_html_e('When', 'patcherly'); ?></th>
-                        <th><?php esc_html_e('Event', 'patcherly'); ?></th>
-                        <th><?php esc_html_e('Category', 'patcherly'); ?></th>
-                        <th><?php esc_html_e('Actor', 'patcherly'); ?></th>
-                        <th><?php esc_html_e('Actions', 'patcherly'); ?></th>
-                    </tr>
-                </thead>
-                <tbody id="patcherly-audit-tbody" aria-busy="true">
-                    <?php for ($skel = 0; $skel < 3; $skel++) : ?>
-                    <tr class="patcherly-table-skeleton-row" aria-hidden="true">
-                        <td><span class="patcherly-skel-bar" style="width:62%"></span></td>
-                        <td><span class="patcherly-skel-bar" style="width:70%"></span></td>
-                        <td><span class="patcherly-skel-bar" style="width:48%"></span></td>
-                        <td><span class="patcherly-skel-bar" style="width:44%"></span></td>
-                        <td><span class="patcherly-skel-bar" style="width:36%"></span></td>
-                    </tr>
-                    <?php endfor; ?>
-                </tbody>
-            </table>
-            <p class="patcherly-audit-panel__footer">
+        <section id="patcherly-audit-panel" class="patcherly-card patcherly-audit-panel" aria-labelledby="patcherly-audit-title">
+            <div class="patcherly-card-head">
+                <h2 id="patcherly-audit-title"><?php esc_html_e('Recent activity', 'patcherly'); ?></h2>
+                <span class="patcherly-list-toolbar__spacer"></span>
                 <a id="patcherly-audit-dashboard-link" class="patcherly-audit-dashboard-link" href="#" target="_blank" rel="noopener noreferrer" hidden>
-                    <?php esc_html_e('View full audit log on dashboard →', 'patcherly'); ?>
+                    <?php esc_html_e('Audit log', 'patcherly'); ?>
                 </a>
-            </p>
-        </div>
+            </div>
+            <ol id="patcherly-audit-list" class="patcherly-timeline" aria-busy="true">
+                <?php for ($skel = 0; $skel < 3; $skel++) : ?>
+                    <li class="patcherly-recent-list__skel" aria-hidden="true"><span class="patcherly-skel-bar" style="width:<?php echo esc_attr((string) (70 - $skel * 10)); ?>%"></span></li>
+                <?php endfor; ?>
+            </ol>
+        </section>
         <?php
     }
 
@@ -4078,7 +4234,7 @@ class Patcherly_Connector_Plugin {
     /**
      * URLs for the brand header + footer.
      *
-     * Header nav uses plugin admin pages (`overview` / `errors` / `settings`).
+     * Header nav uses plugin admin pages (`overview` / `errors` / `settings` / `demo`).
      * Footer keeps public marketing links. `register` is footer-only (Sign up CTA).
      * Header CTAs stay Help + Open Dashboard (external).
      *
@@ -4094,6 +4250,7 @@ class Patcherly_Connector_Plugin {
             'overview'  => admin_url('admin.php?page=patcherly'),
             'errors'    => admin_url('admin.php?page=patcherly-connector-errors'),
             'settings'  => admin_url('admin.php?page=patcherly-settings'),
+            'demo'      => admin_url('admin.php?page=patcherly-demo'),
             'help'      => 'https://help.patcherly.com',
             'dashboard' => 'https://app.patcherly.com',
             'login'     => 'https://app.patcherly.com',
@@ -4105,17 +4262,17 @@ class Patcherly_Connector_Plugin {
         ];
     }
 
-    /** Dark brand bar at the top of every plugin admin page (lives outside `.wrap` so it spans full width). */
+    /**
+     * App bar at the top of every plugin admin page (outside `.wrap` so it spans full width):
+     * mark, page tabs (Errors carries the pending count, Demo only while enabled), the
+     * connection state, Help and Open Dashboard.
+     */
     public function render_plugin_brand_header(): void {
-        $links     = $this->brand_links();
-        $logo_url  = plugins_url('assets/img/logo_patcherly_light.png', __FILE__);
-        $logo_path = __DIR__ . '/assets/img/logo_patcherly_light.png';
-        if (!is_readable($logo_path)) {
-            $logo_url = plugins_url('assets/img/logo_patcherly_dark.png', __FILE__);
-        }
+        $links = $this->brand_links();
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only current-screen highlight.
         $current_page = isset($_GET['page']) ? sanitize_text_field(wp_unslash((string) $_GET['page'])) : '';
-        $nav_items    = [
+        $pending = $this->get_admin_menu_pending_errors_count();
+        $nav_items = [
             [
                 'key'   => 'overview',
                 'label' => __('Overview', 'patcherly'),
@@ -4125,6 +4282,7 @@ class Patcherly_Connector_Plugin {
                 'key'   => 'errors',
                 'label' => __('Errors', 'patcherly'),
                 'pages' => ['patcherly-connector-errors'],
+                'count' => $pending,
             ],
             [
                 'key'   => 'settings',
@@ -4132,20 +4290,42 @@ class Patcherly_Connector_Plugin {
                 'pages' => ['patcherly-settings'],
             ],
         ];
+        if ((string) get_option(self::OPTION_DEMO_ENABLED, '0') === '1') {
+            $nav_items[] = [
+                'key'   => 'demo',
+                'label' => __('Demo', 'patcherly'),
+                'pages' => ['patcherly-demo'],
+            ];
+        }
+        $paired = patcherly_oauth_is_paired();
+        $refresh_failed = $paired && function_exists('patcherly_oauth_is_refresh_failed') && patcherly_oauth_is_refresh_failed();
+        $connected = $paired && !$refresh_failed;
+        $status_label = $connected
+            ? __('Connected', 'patcherly')
+            : ($refresh_failed ? __('Reconnect needed', 'patcherly') : __('Not connected', 'patcherly'));
         ?>
         <div class="patcherly-brand patcherly-brand-header" role="banner">
             <div class="patcherly-brand__inner">
                 <a class="patcherly-brand-header__wordmark" href="<?php echo esc_url($links['overview']); ?>">
-                    <img class="patcherly-brand-header__logo" src="<?php echo esc_url($logo_url); ?>" alt="Patcherly" width="148" height="27" />
-                    <span class="patcherly-brand-header__tagline"><?php esc_html_e('You build, we fix.', 'patcherly'); ?></span>
+                    <span class="patcherly-brand-header__mark" aria-hidden="true">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" focusable="false"><path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>
+                    </span>
+                    <span class="patcherly-brand-header__name">
+                        <strong>Patcherly</strong>
+                        <span class="patcherly-brand-header__tagline"><?php esc_html_e('You build, we fix.', 'patcherly'); ?></span>
+                    </span>
                 </a>
                 <nav class="patcherly-brand-header__nav" aria-label="<?php esc_attr_e('Patcherly plugin', 'patcherly'); ?>">
                     <?php foreach ($nav_items as $item) :
                         $is_current = in_array($current_page, $item['pages'], true);
                         ?>
-                    <a href="<?php echo esc_url($links[$item['key']]); ?>"<?php echo $is_current ? ' class="is-current" aria-current="page"' : ''; ?>><?php echo esc_html($item['label']); ?></a>
+                    <a href="<?php echo esc_url($links[$item['key']]); ?>"<?php echo $is_current ? ' class="is-current" aria-current="page"' : ''; ?>><?php echo esc_html($item['label']); ?><?php if (!empty($item['count'])) : ?><span class="patcherly-brand-header__count"><?php echo esc_html(number_format_i18n((int) $item['count'])); ?></span><?php endif; ?></a>
                     <?php endforeach; ?>
                 </nav>
+                <span class="patcherly-brand-header__spacer"></span>
+                <span class="patcherly-brand-header__status<?php echo $connected ? ' is-ok' : ''; ?>">
+                    <span class="patcherly-live-dot<?php echo $connected ? '' : ' is-off'; ?>" aria-hidden="true"></span><?php echo esc_html($status_label); ?>
+                </span>
                 <div class="patcherly-brand-header__cta">
                     <a class="patcherly-brand-header__btn patcherly-brand-header__btn--ghost" href="<?php echo esc_url($links['help']); ?>" target="_blank" rel="noopener noreferrer">
                         <?php esc_html_e('Help', 'patcherly'); ?>
@@ -4159,15 +4339,11 @@ class Patcherly_Connector_Plugin {
         <?php
     }
 
-    /** Dashboard-style footer at the bottom of every plugin admin page (spans full body width). */
+    /** Footer at the bottom of every plugin admin page (spans full body width). */
     public function render_plugin_brand_footer(): void {
-        $links     = $this->brand_links();
-        $logo_url  = plugins_url('assets/img/logo_patcherly_light.png', __FILE__);
-        $logo_path = __DIR__ . '/assets/img/logo_patcherly_light.png';
-        if (!is_readable($logo_path)) {
-            $logo_url = plugins_url('assets/img/logo_patcherly_dark.png', __FILE__);
-        }
-        $year      = (int) gmdate('Y');
+        $links    = $this->brand_links();
+        $logo_url = plugins_url('assets/img/logo_patcherly_dark.png', __FILE__);
+        $year     = (int) gmdate('Y');
         ?>
         <div class="patcherly-brand patcherly-brand-footer" role="contentinfo">
             <div class="patcherly-brand__inner">
@@ -4274,8 +4450,16 @@ class Patcherly_Connector_Plugin {
         unset($cache_ttl); // JS reads it via PATCHERLY_ERRORS; not needed in PHP.
         ?>
         <?php $this->render_plugin_brand_header(); ?>
-        <div class="wrap patcherly-wrap">
-            <h1><?php esc_html_e('Errors', 'patcherly'); ?></h1>
+        <div class="wrap patcherly-wrap patcherly-errors-page">
+            <div class="patcherly-page-head">
+                <div>
+                    <h1><?php esc_html_e('Errors', 'patcherly'); ?></h1>
+                    <p class="patcherly-page-head__sub"><?php esc_html_e('Every bug Patcherly caught on this site. Open a row to see what the AI found and the patch.', 'patcherly'); ?></p>
+                </div>
+                <button type="button" id="patcherly-errors-refresh" class="patcherly-btn patcherly-btn--ghost">
+                    <span class="dashicons dashicons-update" aria-hidden="true"></span><span><?php esc_html_e('Refresh', 'patcherly'); ?></span>
+                </button>
+            </div>
 
             <?php if (!$is_paired) : ?>
                 <div class="notice notice-warning patcherly-unpaired">
@@ -4316,137 +4500,7 @@ class Patcherly_Connector_Plugin {
                 <p id="patcherly-edge-rescue-notice-text"></p>
             </div>
 
-            <div class="patcherly-errors-toolbar" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0 12px 0;">
-                <label style="display:flex;align-items:center;gap:6px;"><input type="checkbox" id="patcherly-cb-all" /> <?php esc_html_e('Select all', 'patcherly'); ?></label>
-                <button id="patcherly-btn-del-selected" class="button button-danger"><?php esc_html_e('Delete selected', 'patcherly'); ?></button>
-                <span style="flex:1 1 auto"></span>
-                <div class="patcherly-toolbar-actions">
-                    <button
-                        type="button"
-                        class="button patcherly-filters-toggle"
-                        id="patcherly-filters-toggle"
-                        aria-expanded="false"
-                        aria-controls="patcherly-filters-panel"
-                    >
-                        <span class="dashicons dashicons-filter" aria-hidden="true"></span>
-                        <?php esc_html_e('Filters', 'patcherly'); ?>
-                        <span id="patcherly-filters-active-hint" class="patcherly-filters-active-hint" hidden><?php esc_html_e('(active)', 'patcherly'); ?></span>
-                    </button>
-                    <button type="button" class="button patcherly-legend-toggle" id="patcherly-legend-open">
-                        <span class="dashicons dashicons-info-outline" aria-hidden="true"></span>
-                        <?php esc_html_e('Legend', 'patcherly'); ?>
-                    </button>
-                    <?php /* Column manager (dashboard parity). State persists in localStorage so
-                             the operator's choice survives reloads; Language is hidden by default. */ ?>
-                    <div class="patcherly-columns-wrap" id="patcherly-columns-wrap">
-                        <button type="button" class="button patcherly-columns-toggle" id="patcherly-columns-toggle" aria-haspopup="menu" aria-expanded="false">
-                            <span class="dashicons dashicons-admin-generic" aria-hidden="true"></span>
-                            <?php esc_html_e('Columns', 'patcherly'); ?>
-                        </button>
-                        <div class="patcherly-columns-menu" id="patcherly-columns-menu" role="menu" hidden></div>
-                    </div>
-                </div>
-            </div>
-
-            <div
-                id="patcherly-filters-panel"
-                class="patcherly-filters-panel"
-                role="search"
-                aria-label="<?php esc_attr_e('Filters', 'patcherly'); ?>"
-                hidden
-            >
-                <label><?php esc_html_e('Status', 'patcherly'); ?>
-                    <select id="patcherly-flt-status">
-                        <option value=""><?php esc_html_e('Any', 'patcherly'); ?></option>
-                        <?php
-                        // Canonical lifecycle list mirrored from
-                        // server/app/core/state.py :: _PREFERRED_STATUS_ORDER and the
-                        // shared STATUS_LABELS map in assets/js/patcherly-format.js.
-                        $statuses = [
-                            'pending'                => __('Pending', 'patcherly'),
-                            'pending_analysis'       => __('Pending analysis', 'patcherly'),
-                            'analysis_failed'        => __('Analysis failed', 'patcherly'),
-                            'analyzed'               => __('Analyzed', 'patcherly'),
-                            'awaiting_approval'      => __('Ready to Patch', 'patcherly'),
-                            'manual_review_required' => __('Manual review', 'patcherly'),
-                            'approved'               => __('Approved', 'patcherly'),
-                            'applying'               => __('Applying', 'patcherly'),
-                            'fixed'                  => __('Patched', 'patcherly'),
-                            'failed'                 => __('Apply failed', 'patcherly'),
-                            'rolling_back'           => __('Rolling back', 'patcherly'),
-                            'rolled_back'            => __('Rolled back', 'patcherly'),
-                            'rollback_failed'        => __('Rollback failed', 'patcherly'),
-                            'ignored'                => __('Ignored', 'patcherly'),
-                            'excluded'               => __('Excluded', 'patcherly'),
-                            // Legacy dismissed/manual omitted from the filter (API still returns them).
-                        ];
-                        foreach ($statuses as $value => $label) {
-                            echo '<option value="' . esc_attr($value) . '">' . esc_html($label) . '</option>';
-                        }
-                        ?>
-                    </select>
-                </label>
-                <label><?php esc_html_e('Severity', 'patcherly'); ?>
-                    <select id="patcherly-flt-sev">
-                        <option value=""><?php esc_html_e('Any', 'patcherly'); ?></option>
-                        <option value="Critical"><?php esc_html_e('Critical', 'patcherly'); ?></option>
-                        <option value="High"><?php esc_html_e('High', 'patcherly'); ?></option>
-                        <option value="Medium"><?php esc_html_e('Medium', 'patcherly'); ?></option>
-                        <option value="Low"><?php esc_html_e('Low', 'patcherly'); ?></option>
-                    </select>
-                </label>
-                <label><?php esc_html_e('Language', 'patcherly'); ?>
-                    <input id="patcherly-flt-lang" type="text" placeholder="<?php esc_attr_e('e.g., php', 'patcherly'); ?>" style="width:120px;" />
-                </label>
-                <label class="patcherly-filters-panel__toggle">
-                    <input type="checkbox" id="patcherly-flt-show-ignored" />
-                    <?php esc_html_e('Show only ignored', 'patcherly'); ?>
-                </label>
-                <button type="button" id="patcherly-flt-clear" class="button"><?php esc_html_e('Clear', 'patcherly'); ?></button>
-                <button type="button" id="patcherly-btn-refresh" class="button"><?php esc_html_e('Refresh', 'patcherly'); ?></button>
-                <span id="patcherly-list-msg" class="patcherly-filters-panel__msg"></span>
-            </div>
-
-            <div id="patcherly-errors-list" class="patcherly-errors-list">
-                <table class="widefat patcherly-errors-table">
-                    <thead>
-                        <tr>
-                            <th class="patcherly-col-cb patcherly-errors-table__cb" scope="col"><span class="screen-reader-text"><?php esc_html_e('Select', 'patcherly'); ?></span></th>
-                            <th data-col="created"  scope="col"><?php esc_html_e('Detected', 'patcherly'); ?></th>
-                            <th data-col="severity" scope="col"><?php esc_html_e('Severity', 'patcherly'); ?></th>
-                            <th data-col="status"   scope="col"><?php esc_html_e('Status', 'patcherly'); ?></th>
-                            <th data-col="language" scope="col"><?php esc_html_e('Language', 'patcherly'); ?></th>
-                            <th data-col="message"  scope="col"><?php esc_html_e('Error', 'patcherly'); ?></th>
-                            <th data-col="actions"  scope="col" class="patcherly-errors-table__actions"><?php esc_html_e('Actions', 'patcherly'); ?></th>
-                        </tr>
-                    </thead>
-                    <tbody id="patcherly-errors-tbody">
-                        <tr><td colspan="99" style="text-align:center;color:#666"><?php esc_html_e('No data', 'patcherly'); ?></td></tr>
-                    </tbody>
-                </table>
-            </div>
-
-            <div class="tablenav bottom patcherly-errors-tablenav" id="patcherly-errors-tablenav">
-                <div class="tablenav-pages patcherly-errors-tablenav__pages">
-                    <span class="displaying-num" id="patcherly-pagination-summary"></span>
-                    <span class="pagination-links patcherly-pagination-links">
-                        <button type="button" class="button patcherly-page-first" id="patcherly-page-first" title="<?php esc_attr_e('First page', 'patcherly'); ?>" aria-label="<?php esc_attr_e('First page', 'patcherly'); ?>">«</button>
-                        <button type="button" class="button patcherly-page-prev" id="patcherly-page-prev" title="<?php esc_attr_e('Previous page', 'patcherly'); ?>" aria-label="<?php esc_attr_e('Previous page', 'patcherly'); ?>">‹</button>
-                        <span class="patcherly-page-status" id="patcherly-page-status"></span>
-                        <button type="button" class="button patcherly-page-next" id="patcherly-page-next" title="<?php esc_attr_e('Next page', 'patcherly'); ?>" aria-label="<?php esc_attr_e('Next page', 'patcherly'); ?>">›</button>
-                        <button type="button" class="button patcherly-page-last" id="patcherly-page-last" title="<?php esc_attr_e('Last page', 'patcherly'); ?>" aria-label="<?php esc_attr_e('Last page', 'patcherly'); ?>">»</button>
-                    </span>
-                </div>
-                <div class="patcherly-errors-tablenav__limit">
-                    <label for="patcherly-flt-limit"><?php esc_html_e('Rows per page', 'patcherly'); ?></label>
-                    <select id="patcherly-flt-limit" aria-label="<?php esc_attr_e('Rows per page', 'patcherly'); ?>">
-                        <option value="10">10</option>
-                        <option value="25">25</option>
-                        <option value="50">50</option>
-                        <option value="100">100</option>
-                    </select>
-                </div>
-            </div>
+            <?php self::render_errors_list_card('patcherly-errors'); ?>
 
             <!-- Errors behavior handled by assets/js/patcherly-errors.js -->
         </div>
