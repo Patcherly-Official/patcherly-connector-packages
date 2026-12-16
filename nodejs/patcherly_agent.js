@@ -127,7 +127,7 @@ function tokenizePostApplyCommand(input) {
 }
 const { AgentBackupManager } = require('./backup_manager');
 const { PatchApplicator, PatchParseError, PatchApplyError, isSourceStaleCanApplyError } = require('./patch_applicator');
-const { QueueManager } = require('./queue_manager');
+const { QueueManager, classifyIngestStatus } = require('./queue_manager');
 const { sanitizeLogLineForIngest } = require('./sanitizer');
 
 // v1.47 log-path policy (connector-side defence in depth - mirrors a strict
@@ -237,7 +237,7 @@ const { DEFAULT_API_URL, getConfiguredServerUrl, isExplicitApiBaseConfigured } =
  * update-release-latest.yml workflow so the value baked into every released tarball matches
  * the connector release version. Reported to the API on every context upload.
  */
-const PATCHERLY_CONNECTOR_VERSION = '2.14.8';
+const PATCHERLY_CONNECTOR_VERSION = '2.15.1';
 // So auth_provider User-Agent matches the agent version anchor (not only package.json).
 if (!process.env.PATCHERLY_CONNECTOR_VERSION) {
     process.env.PATCHERLY_CONNECTOR_VERSION = PATCHERLY_CONNECTOR_VERSION;
@@ -1267,7 +1267,7 @@ function extractFilePath(errorContext) {
 function startApiServer() {
     const http = require('http');
     const url = require('url');
-    const { sanitizeSensitiveData } = require('./sanitizer');
+    const { sanitizeSensitiveData, toAbsoluteRanges } = require('./sanitizer');
     
     const server = http.createServer(async (req, res) => {
         const parsedUrl = url.parse(req.url, true);
@@ -1399,7 +1399,7 @@ function startApiServer() {
                     res.end(JSON.stringify({
                         success: true,
                         content: result.sanitized_content,
-                        redacted_ranges: result.redacted_lines,
+                        redacted_ranges: toAbsoluteRanges(result.redacted_lines, startLine),
                         start_line: startLine,
                         end_line: endLine,
                         total_lines: totalLines,
@@ -2633,10 +2633,16 @@ async function processApplyLifecyclePoll() {
         const headers = await signRequest('GET', listPath + listQuery, '');
         const endpoint = buildApiEndpoint(listPath + listQuery);
         const r = await fetch(endpoint, { method: 'GET', headers });
+        if (r.status === 401 && (await r.text()).includes('site_disabled')) {
+            authProvider.holdCurrentToken();
+            console.warn('This site is disabled in Patcherly. Checking again in an hour.');
+            return;
+        }
         if (!r.ok) return;
         const parsed = await r.json().catch(() => null);
         items = Array.isArray(parsed) ? parsed : [];
     } catch (e) {
+        if (e && e.onHold) return;
         console.warn('apply lifecycle poll failed (non-fatal):', e && e.message ? e.message : e);
         return;
     }
@@ -2849,17 +2855,7 @@ async function drainQueue(){
             return 'server_error';
         }
         
-        if (r.ok) {
-            return 'success';
-        } else if (r.status === 409) {
-            return 'duplicate';
-        } else if (r.status === 429) {
-            return 'server_error'; // Rate limit: retry with backoff
-        } else if (r.status >= 500) {
-            return 'server_error';
-        } else {
-            return 'client_error';
-        }
+        return classifyIngestStatus(r.status);
     });
 }
 

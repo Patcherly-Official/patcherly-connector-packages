@@ -4,7 +4,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { sanitizeSensitiveData } = require('../sanitizer.js');
+const { sanitizeSensitiveData, toAbsoluteRanges } = require('../sanitizer.js');
 
 const DEFAULT_CONTEXT_LINES = 50;
 const MAX_CONTEXT_LINES = 500;
@@ -155,7 +155,7 @@ function readFileContextExcerpt(filePath, lineNumber = null, contextLines = DEFA
     const result = sanitizeSensitiveData(extractedContent);
     return {
         content: result.sanitized_content,
-        redacted_ranges: result.redacted_lines,
+        redacted_ranges: toAbsoluteRanges(result.redacted_lines, startLine),
         start_line: startLine,
         end_line: endLine,
         total_lines: totalLines,

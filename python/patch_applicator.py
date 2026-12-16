@@ -588,11 +588,17 @@ class PatchApplicator:
         try:
             with FileLock(file_path):
                 # Read original file
+                original_content = None
                 if file_path.exists():
-                    with open(file_path, 'r', encoding='utf-8') as f:
-                        original_lines = f.readlines()
-                else:
-                    original_lines = []
+                    with open(file_path, 'r', encoding='utf-8', newline='') as f:
+                        original_content = f.read()
+                content = original_content or ''
+                # Work on plain \n and write back the line ending the file uses.
+                eol = '\r\n' if content.count('\r\n') * 2 > content.count('\n') else '\n'
+                original_lines = content.replace('\r\n', '\n').split('\n')
+                original_lines = [line + '\n' for line in original_lines[:-1]] + [
+                    line for line in original_lines[-1:] if line
+                ]
                 
                 # Apply hunks (in reverse order to maintain line numbers)
                 modified_lines = original_lines.copy()
@@ -605,7 +611,7 @@ class PatchApplicator:
                 
                 # Write modified file
                 with open(file_path, 'w', encoding='utf-8', newline='') as f:
-                    f.writelines(modified_lines)
+                    f.write(re.sub(r'\r?\n', eol, ''.join(modified_lines)))
                 
                 # Verify syntax if requested
                 syntax_errors = None
@@ -613,8 +619,11 @@ class PatchApplicator:
                     syntax_ok, errors = self._verify_syntax(file_path)
                     if not syntax_ok:
                         # Restore original file
-                        with open(file_path, 'w', encoding='utf-8', newline='') as f:
-                            f.writelines(original_lines)
+                        if original_content is None:
+                            file_path.unlink()
+                        else:
+                            with open(file_path, 'w', encoding='utf-8', newline='') as f:
+                                f.write(original_content)
                         return False, f"Syntax validation failed", errors, None
                     syntax_errors = errors if errors else []
                 

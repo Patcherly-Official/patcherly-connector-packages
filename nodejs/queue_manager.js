@@ -7,8 +7,36 @@ const fs = require('fs').promises;
 const fsSync = require('fs');
 const path = require('path');
 
+const { acquireLock, releaseLock } = require('./lib/pidLock.js');
+
 const MAX_QUEUE_SIZE = 1000;
-const MAX_RETRIES = 5;
+/** Longest wait between two tries of the same item. */
+const MAX_RETRY_WAIT_SECONDS = 300;
+/** A report that could not be delivered for this long goes to the dead letter queue. */
+const GIVE_UP_AFTER_SECONDS = 3 * 24 * 3600;
+/** Besides every 5xx: the API asks us to come back later (or to renew the token first). */
+const RETRY_STATUSES = new Set([401, 408, 423, 425, 429]);
+
+/** Queue outcome for an ingest response status. */
+function classifyIngestStatus(status) {
+    if (status >= 200 && status < 300) return 'success';
+    if (status === 409) return 'duplicate';
+    if (status >= 500 || RETRY_STATUSES.has(status)) return 'server_error';
+    return 'client_error';
+}
+
+/** Payload for the next try, or null when it is time to give up. */
+function scheduleRetry(payload, now) {
+    const firstFailedAt = payload._first_failed_at || now;
+    if (now - firstFailedAt >= GIVE_UP_AFTER_SECONDS) return null;
+    const retries = payload._retry_count || 0;
+    return {
+        ...payload,
+        _first_failed_at: firstFailedAt,
+        _retry_count: retries + 1,
+        _next_retry_at: now + Math.min(MAX_RETRY_WAIT_SECONDS, 2 ** Math.min(retries, 20)),
+    };
+}
 
 class QueueManager {
     constructor(queuePath) {
@@ -36,29 +64,6 @@ class QueueManager {
         });
     }
 
-    async acquireLock() {
-        try {
-            // Try to create lock file exclusively
-            const fd = await fs.open(this.lockPath, 'wx');
-            await fd.writeFile(`${process.pid}\n`);
-            await fd.close();
-            return true;
-        } catch (error) {
-            if (error.code === 'EEXIST') {
-                return false; // Lock held
-            }
-            throw error;
-        }
-    }
-
-    async releaseLock() {
-        try {
-            await fs.unlink(this.lockPath);
-        } catch (error) {
-            // Ignore if lock file doesn't exist
-        }
-    }
-
     async enqueue(payload) {
         if (!payload.idempotency_key) {
             const { randomUUID } = require('crypto');
@@ -66,11 +71,11 @@ class QueueManager {
         }
         try {
             // Try to acquire lock
-            let lockAcquired = await this.acquireLock();
+            let lockAcquired = await acquireLock(this.lockPath);
             let retries = 0;
             while (!lockAcquired && retries < 10) {
                 await new Promise(resolve => setTimeout(resolve, 100));
-                lockAcquired = await this.acquireLock();
+                lockAcquired = await acquireLock(this.lockPath);
                 retries++;
             }
 
@@ -137,11 +142,11 @@ class QueueManager {
                 await fs.writeFile(this.queuePath, queueLines.join('\n') + '\n', 'utf-8');
 
             } finally {
-                await this.releaseLock();
+                await releaseLock(this.lockPath);
             }
 
         } catch (error) {
-            await this.releaseLock();
+            await releaseLock(this.lockPath);
             
             if (error.code === 'ENOSPC' || error.message.includes('disk full')) {
                 console.error('Disk full, moving to dead letter queue');
@@ -157,7 +162,7 @@ class QueueManager {
             return;
         }
 
-        const lockAcquired = await this.acquireLock();
+        const lockAcquired = await acquireLock(this.lockPath);
         if (!lockAcquired) {
             console.debug('Queue lock held, skipping drain cycle');
             return;
@@ -203,15 +208,6 @@ class QueueManager {
                 try {
                     const payload = JSON.parse(line);
                     
-                    // Extract retry count
-                    const retryCount = payload._retry_count || 0;
-                    if (retryCount >= MAX_RETRIES) {
-                        // Move to dead letter queue
-                        console.warn('Payload exceeded max retries, moving to dead letter queue');
-                        await this.moveToDLQ(line);
-                        continue;
-                    }
-
                     // Check if it's time to retry
                     const nextRetry = payload._next_retry_at || 0;
                     if (nextRetry > now) {
@@ -220,36 +216,23 @@ class QueueManager {
                         continue;
                     }
 
-                    // Process item
+                    let result;
                     try {
-                        const result = await processItem(payload);
-                        
-                        if (result === true || result === 'success') {
-                            // Success, don't re-add
-                            continue;
-                        } else if (result === 'duplicate') {
-                            // Duplicate, skip
-                            continue;
-                        } else if (result === 'server_error') {
-                            // Server error, retry with backoff
-                            payload._retry_count = retryCount + 1;
-                            payload._next_retry_at = now + Math.pow(2, retryCount); // Exponential backoff
-                            retryLater.push(JSON.stringify(payload));
-                        } else {
-                            // Client error, move to DLQ
-                            console.warn(`Client error, moving to dead letter queue`);
-                            await this.moveToDLQ(line);
-                        }
+                        result = await processItem(payload);
                     } catch (error) {
-                        // Network or other error, retry with backoff
                         console.warn(`Error draining queue item: ${error.message}, will retry`);
-                        if (retryCount < MAX_RETRIES) {
-                            payload._retry_count = retryCount + 1;
-                            payload._next_retry_at = now + Math.pow(2, retryCount);
-                            retryLater.push(JSON.stringify(payload));
-                        } else {
-                            await this.moveToDLQ(line);
-                        }
+                        result = 'server_error';
+                    }
+
+                    if (result === true || result === 'success' || result === 'duplicate') {
+                        continue;
+                    }
+                    const retry = result === 'server_error' ? scheduleRetry(payload, now) : null;
+                    if (retry) {
+                        retryLater.push(JSON.stringify(retry));
+                    } else {
+                        console.warn('Queue item cannot be delivered, moving to dead letter queue');
+                        await this.moveToDLQ(line);
                     }
 
                 } catch (error) {
@@ -275,7 +258,7 @@ class QueueManager {
             }
 
         } finally {
-            await this.releaseLock();
+            await releaseLock(this.lockPath);
         }
     }
 
@@ -288,5 +271,5 @@ class QueueManager {
     }
 }
 
-module.exports = { QueueManager };
+module.exports = { QueueManager, classifyIngestStatus };
 

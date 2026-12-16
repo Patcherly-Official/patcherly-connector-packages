@@ -1,0 +1,97 @@
+#!/usr/bin/env python3
+"""Shared connector contract (tests/fixtures/connector_contract.json), same cases as the
+Node, PHP and WordPress connectors.
+
+Run (CI):  python connectors/python/tests/connector_contract_test.py
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import os
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+_CONNECTOR_DIR = Path(__file__).resolve().parent.parent
+if str(_CONNECTOR_DIR) not in sys.path:
+    sys.path.insert(0, str(_CONNECTOR_DIR))
+
+CONTRACT = json.loads(
+    (_CONNECTOR_DIR.parents[1] / "tests" / "fixtures" / "connector_contract.json").read_text(encoding="utf-8")
+)
+TMP = Path(tempfile.mkdtemp(prefix="patcherly-contract-")).resolve()
+os.environ["PATCHERLY_TARGET_ROOTS"] = str(TMP)
+
+from lib.file_context_reader import read_file_context_excerpt  # noqa: E402
+from patch_applicator import PatchApplicator  # noqa: E402
+from queue_manager import QueueManager, classify_ingest_status  # noqa: E402
+
+
+def test_excerpts():
+    for case in CONTRACT["excerpts"]:
+        file = TMP / "excerpt.txt"
+        file.write_text("\n".join(case["lines"]), encoding="utf-8")
+        out = read_file_context_excerpt(str(file), case["line_number"], case["context_lines"])
+        for key in ("start_line", "end_line", "redacted_ranges"):
+            assert out[key] == case[key], f"{case['name']} {key}: {out[key]}"
+        for secret in case["secrets"]:
+            assert secret not in out["content"], f"{case['name']}: {secret}"
+
+
+def test_ingest_status_outcomes():
+    for status, outcome in CONTRACT["ingest_status_outcomes"].items():
+        assert classify_ingest_status(int(status)) == outcome, status
+
+
+def test_undelivered_items_are_kept_through_an_outage_then_given_up():
+    rules = CONTRACT["queue_retry"]
+    path = TMP / "queue.jsonl"
+    queue = QueueManager(path)
+    queue.enqueue({"log_line": "boom"})
+
+    def rewrite(**change):
+        path.write_text(json.dumps({**json.loads(path.read_text()), **change}))
+
+    async def offline(_payload):
+        raise ConnectionError("offline")
+
+    async def unavailable(_payload):
+        return "server_error"
+
+    for i in range(rules["failed_tries_kept"]):
+        asyncio.run(queue.drain_queue(offline if i % 2 else unavailable))
+        assert json.loads(path.read_text())["_next_retry_at"] - time.time() <= rules["max_wait_seconds"]
+        rewrite(_next_retry_at=0)
+    rewrite(_first_failed_at=time.time() - rules["give_up_after_seconds"])
+    asyncio.run(queue.drain_queue(unavailable))
+    assert not path.exists()
+    assert "boom" in (TMP / "queue.dlq.jsonl").read_text()
+
+
+def test_patches():
+    for case in CONTRACT["patches"]:
+        file = TMP / "f.txt"
+        file.write_bytes(case["original"].encode())
+        applicator = PatchApplicator()
+        ok, message, *_ = applicator.apply_patch(applicator.parse_patch(case["patch"])[0], file)
+        assert ok, f"{case['name']}: {message}"
+        assert file.read_bytes().decode() == case["expected"], case["name"]
+
+
+if __name__ == "__main__":
+    failures = 0
+    for name, fn in list(globals().items()):
+        if not name.startswith("test_") or not callable(fn):
+            continue
+        try:
+            fn()
+            print(f"OK {name}")
+        except Exception as exc:  # noqa: BLE001 - script runner
+            failures += 1
+            print(f"FAIL {name}: {type(exc).__name__}: {exc}", file=sys.stderr)
+    if failures:
+        sys.exit(1)
+    print("OK connector_contract_test.py")

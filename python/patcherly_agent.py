@@ -85,7 +85,7 @@ try:
         PatchApplyError,
         is_source_stale_can_apply_error,
     )
-    from queue_manager import QueueManager
+    from queue_manager import QueueManager, classify_ingest_status
 except ImportError:
     # Fallback if running as standalone script
     import sys
@@ -97,7 +97,7 @@ except ImportError:
         PatchApplyError,
         is_source_stale_can_apply_error,
     )
-    from queue_manager import QueueManager
+    from queue_manager import QueueManager, classify_ingest_status
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
 
@@ -106,7 +106,7 @@ DEFAULT_API_URL = "https://api.patcherly.com"
 # Bumped automatically by setup/git-hooks/bump_version_from_branch.py (pre-commit) and the
 # update-release-latest.yml workflow so the value baked into every released tarball matches
 # the connector release version. Reported to the API on every context upload.
-PATCHERLY_CONNECTOR_VERSION = "2.14.8"
+PATCHERLY_CONNECTOR_VERSION = "2.15.1"
 
 
 def _is_explicit_server_url() -> bool:
@@ -1511,6 +1511,13 @@ class PatcherlyAgent:
         if not creds or not creds.get('access_token') or not creds.get('hmac_secret'):
             return None
 
+        try:
+            from oauth_client import on_hold  # type: ignore
+        except ImportError:
+            from .oauth_client import on_hold  # type: ignore
+        if on_hold(creds.get('refresh_token')):
+            return None
+
         if self._oauth_store.is_expired(creds, skew_seconds=30):
             try:
                 try:
@@ -2028,18 +2035,8 @@ class PatcherlyAgent:
             if self._handle_protection_mode_http(r.status_code, r.text):
                 return 'server_error'
             
-            if 200 <= r.status_code < 300:
-                return 'success'
-            elif r.status_code == 409:
-                return 'duplicate'
-            elif r.status_code == 429:
-                # Rate limit: retry with backoff (same as server_error)
-                return 'server_error'
-            elif r.status_code >= 500:
-                return 'server_error'
-            else:
-                return 'client_error'
-        
+            return classify_ingest_status(r.status_code)
+
         await self.queue_manager.drain_queue(process_item)
 
     def _resolve_patch_target_path(self, file_path: str) -> str:
@@ -2658,6 +2655,14 @@ class PatcherlyAgent:
             endpoint = self._build_api_endpoint(list_path + list_query)
             headers = self._sign_request("GET", list_path + list_query, "")
             r = await self.session.get(endpoint, headers=headers)
+            if r.status_code == 401 and "site_disabled" in r.text:
+                try:
+                    from oauth_client import hold  # type: ignore
+                except ImportError:
+                    from .oauth_client import hold  # type: ignore
+                hold((self._oauth_creds or {}).get("refresh_token"))
+                logging.warning("[patcherly] This site is disabled in Patcherly. Checking again in an hour.")
+                return
             if r.status_code != 200:
                 return
             items = r.json() or []

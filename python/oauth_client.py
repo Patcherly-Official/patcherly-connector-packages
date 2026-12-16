@@ -39,6 +39,25 @@ _USER_AGENT = "patcherly-connector-python/1.46"
 LOCAL_REFRESH_RETRIES = 3
 
 
+HOLD_SECONDS = 3600
+_held: Dict[str, float] = {}
+
+
+def hold(refresh_tok: Optional[str]) -> None:
+    """Stop calling the API with this refresh token for an hour.
+
+    The API refused it (revoked, expired) or the site is disabled. Pairing again
+    writes a new token, so it ends the hold at once. In memory, per process.
+    """
+    if refresh_tok:
+        _held.clear()
+        _held[refresh_tok] = time.monotonic() + HOLD_SECONDS
+
+
+def on_hold(refresh_tok: Optional[str]) -> bool:
+    return time.monotonic() < _held.get(refresh_tok or "", 0.0)
+
+
 class RefreshError(RuntimeError):
     """Refresh failure with ``refresh_class`` of transient | auth_death."""
 
@@ -323,6 +342,7 @@ def ensure_fresh_token(api_base: str, client_id: str, store) -> Dict[str, Any]:
         except RefreshError as e:
             last_err = e
             if e.refresh_class == "auth_death":
+                hold(refresh)
                 signal_disconnect_best_effort(
                     api_base,
                     client_id,
@@ -336,6 +356,7 @@ def ensure_fresh_token(api_base: str, client_id: str, store) -> Dict[str, Any]:
         except Exception as e:
             last_err = e
             if classify_refresh_failure(exc=e) == "auth_death":
+                hold(refresh)
                 signal_disconnect_best_effort(
                     api_base,
                     client_id,

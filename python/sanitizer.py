@@ -47,21 +47,22 @@ MULTILINE_SENSITIVE_PATTERNS = [
 #     into the matched value, so the operator's secret can never leak through
 #     the placeholder.
 SENSITIVE_PATTERNS = [
+    # Key and value may be quoted and joined by ``=``, ``:`` or ``=>`` (dict, JSON, YAML, PHP array).
     # API keys and tokens
     (r'["\']([A-Za-z0-9_-]{32,})["\']', 'API_KEY_REDACTED'),  # Generic long alphanumeric strings
-    (r'api[_-]?key\s*=\s*["\']([^"\']+)["\']', 'API_KEY_REDACTED'),
-    (r'secret[_-]?key\s*=\s*["\']([^"\']+)["\']', 'SECRET_KEY_REDACTED'),
-    (r'access[_-]?token\s*=\s*["\']([^"\']+)["\']', 'ACCESS_TOKEN_REDACTED'),
-    (r'auth[_-]?token\s*=\s*["\']([^"\']+)["\']', 'AUTH_TOKEN_REDACTED'),
+    (r'api[_-]?key["\']?\s*(?:=>|[=:])\s*["\']([^"\']+)["\']', 'API_KEY_REDACTED'),
+    (r'secret[_-]?key["\']?\s*(?:=>|[=:])\s*["\']([^"\']+)["\']', 'SECRET_KEY_REDACTED'),
+    (r'access[_-]?token["\']?\s*(?:=>|[=:])\s*["\']([^"\']+)["\']', 'ACCESS_TOKEN_REDACTED'),
+    (r'auth[_-]?token["\']?\s*(?:=>|[=:])\s*["\']([^"\']+)["\']', 'AUTH_TOKEN_REDACTED'),
     (r'bearer\s+([A-Za-z0-9._-]{20,})', 'BEARER_TOKEN_REDACTED'),
 
     # HMAC / JWT / signing secrets (parity with the WordPress connector)
-    (r'(hmac[_-]?secret|signing[_-]?key|encryption[_-]?key)\s*=\s*["\']([^"\']{8,})["\']', 'HMAC_SECRET_REDACTED'),
-    (r'(jwt[_-]?secret|jwt[_-]?key|token[_-]?secret)\s*=\s*["\']([^"\']{8,})["\']', 'JWT_SECRET_REDACTED'),
+    (r'(hmac[_-]?secret|signing[_-]?key|encryption[_-]?key)["\']?\s*(?:=>|[=:])\s*["\']([^"\']{8,})["\']', 'HMAC_SECRET_REDACTED'),
+    (r'(jwt[_-]?secret|jwt[_-]?key|token[_-]?secret)["\']?\s*(?:=>|[=:])\s*["\']([^"\']{8,})["\']', 'JWT_SECRET_REDACTED'),
 
     # AWS credentials
-    (r'aws[_-]?access[_-]?key[_-]?id\s*=\s*["\']([^"\']+)["\']', 'AWS_ACCESS_KEY_REDACTED'),
-    (r'aws[_-]?secret[_-]?access[_-]?key\s*=\s*["\']([^"\']+)["\']', 'AWS_SECRET_KEY_REDACTED'),
+    (r'aws[_-]?access[_-]?key[_-]?id["\']?\s*(?:=>|[=:])\s*["\']([^"\']+)["\']', 'AWS_ACCESS_KEY_REDACTED'),
+    (r'aws[_-]?secret[_-]?access[_-]?key["\']?\s*(?:=>|[=:])\s*["\']([^"\']+)["\']', 'AWS_SECRET_KEY_REDACTED'),
     # 1.47.0 (V3): canonical AKIA*/ASIA* bare-value match so bare AWS access
     # keys in stack traces / shell history dumps get redacted even when they
     # are not wrapped in an `aws_access_key_id="..."` assignment.
@@ -83,13 +84,13 @@ SENSITIVE_PATTERNS = [
     (r'\bwhsec_[A-Za-z0-9]{20,200}\b', 'STRIPE_WEBHOOK_SECRET_REDACTED'),
 
     # Database credentials
-    (r'password\s*=\s*["\']([^"\']+)["\']', 'PASSWORD_REDACTED'),
-    (r'db[_-]?password\s*=\s*["\']([^"\']+)["\']', 'DB_PASSWORD_REDACTED'),
-    (r'mysql[_-]?password\s*=\s*["\']([^"\']+)["\']', 'MYSQL_PASSWORD_REDACTED'),
-    (r'postgres[_-]?password\s*=\s*["\']([^"\']+)["\']', 'POSTGRES_PASSWORD_REDACTED'),
+    (r'password["\']?\s*(?:=>|[=:])\s*["\']([^"\']+)["\']', 'PASSWORD_REDACTED'),
+    (r'db[_-]?password["\']?\s*(?:=>|[=:])\s*["\']([^"\']+)["\']', 'DB_PASSWORD_REDACTED'),
+    (r'mysql[_-]?password["\']?\s*(?:=>|[=:])\s*["\']([^"\']+)["\']', 'MYSQL_PASSWORD_REDACTED'),
+    (r'postgres[_-]?password["\']?\s*(?:=>|[=:])\s*["\']([^"\']+)["\']', 'POSTGRES_PASSWORD_REDACTED'),
 
     # SMTP / mail credentials (parity with the WordPress connector)
-    (r'(smtp[_-]?password|mail[_-]?password|email[_-]?password)\s*=\s*["\']([^"\']+)["\']', 'SMTP_PASSWORD_REDACTED'),
+    (r'(smtp[_-]?password|mail[_-]?password|email[_-]?password)["\']?\s*(?:=>|[=:])\s*["\']([^"\']+)["\']', 'SMTP_PASSWORD_REDACTED'),
 
     # Connection strings with credentials. 1.47.0 (V3): added `amqp(s)`,
     # `clickhouse(s)`, `mssql`, `oracle`, `jdbc:*://` shapes so RabbitMQ /
@@ -194,10 +195,6 @@ def sanitize_sensitive_data(file_content: str) -> Tuple[str, List[int], Dict[str
     # Apply all sensitive patterns
     for pattern, replacement in SENSITIVE_PATTERNS + SECRET_MANAGER_PATTERNS:
         for i, line in enumerate(lines):
-            # Skip comments (basic check)
-            if line.strip().startswith('#'):
-                continue
-            
             # Check if line matches pattern
             if re.search(pattern, line, re.IGNORECASE):
                 # Apply redaction

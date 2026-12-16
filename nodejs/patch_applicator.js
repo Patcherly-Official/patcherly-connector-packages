@@ -6,6 +6,7 @@
 const fs = require('fs').promises;
 const fssync = require('fs');
 const path = require('path');
+const { acquireLock, releaseLock } = require('./lib/pidLock.js');
 const { execFileSync } = require('child_process');
 
 class PatchParseError extends Error {
@@ -39,33 +40,17 @@ class FileLock {
     constructor(filePath) {
         this.filePath = filePath;
         this.lockFile = `${filePath}.lock`;
-        this.lockFd = null;
     }
 
     async acquire() {
-        try {
-            // Try to create lock file exclusively
-            this.lockFd = await fs.open(this.lockFile, 'wx');
-            await this.lockFd.writeFile(`${process.pid}\n`);
-            return this;
-        } catch (error) {
-            if (error.code === 'EEXIST') {
-                throw new PatchApplyError(`File is locked: ${this.filePath}`);
-            }
-            throw error;
+        if (!(await acquireLock(this.lockFile))) {
+            throw new PatchApplyError(`File is locked: ${this.filePath}`);
         }
+        return this;
     }
 
     async release() {
-        if (this.lockFd) {
-            await this.lockFd.close();
-            this.lockFd = null;
-        }
-        try {
-            await fs.unlink(this.lockFile);
-        } catch (error) {
-            // Ignore if lock file doesn't exist
-        }
+        await releaseLock(this.lockFile);
     }
 }
 
@@ -492,6 +477,16 @@ class FilePatch {
     }
 }
 
+/** Lines with a plain `\n` each, plus the line ending the file uses (written back on save). */
+function splitKeepingEol(content) {
+    const crlf = (content.match(/\r\n/g) || []).length;
+    const all = (content.match(/\n/g) || []).length;
+    return {
+        lines: content.replace(/\r\n/g, '\n').match(/[^\n]*\n|[^\n]+/g) || [],
+        eol: crlf > all / 2 ? '\r\n' : '\n',
+    };
+}
+
 class PatchApplicator {
     /**
      * Parses and applies unified diff patches.
@@ -713,22 +708,16 @@ class PatchApplicator {
             await lock.acquire();
 
             // Read original file
-            let originalLines = [];
+            let originalContent = null;
             try {
-                const content = await fs.readFile(filePath, 'utf-8');
-                originalLines = content.split(/\r?\n/).map((line, idx, arr) => {
-                    // Add newline to all lines except last (or if file ends with newline)
-                    if (idx < arr.length - 1 || content.endsWith('\n')) {
-                        return line + '\n';
-                    }
-                    return line;
-                });
+                originalContent = await fs.readFile(filePath, 'utf-8');
             } catch (error) {
                 if (error.code !== 'ENOENT') {
                     throw error;
                 }
                 // File doesn't exist - will be created
             }
+            const { lines: originalLines, eol } = splitKeepingEol(originalContent || '');
 
             // Apply hunks (in reverse order to maintain line numbers)
             let modifiedLines = [...originalLines];
@@ -741,7 +730,7 @@ class PatchApplicator {
             }
 
             // Write modified file
-            const content = modifiedLines.join('');
+            const content = modifiedLines.join('').replace(/\r?\n/g, eol);
             await fs.writeFile(filePath, content, 'utf-8');
 
             // Verify syntax if requested
@@ -750,7 +739,11 @@ class PatchApplicator {
                 const syntaxOk = await this.verifySyntax(filePath);
                 if (!syntaxOk.valid) {
                     // Restore original file
-                    await fs.writeFile(filePath, originalLines.join(''), 'utf-8');
+                    if (originalContent === null) {
+                        await fs.unlink(filePath);
+                    } else {
+                        await fs.writeFile(filePath, originalContent, 'utf-8');
+                    }
                     return {
                         success: false,
                         message: 'Syntax validation failed',
@@ -760,15 +753,12 @@ class PatchApplicator {
                 syntaxErrors = syntaxOk.errors || [];
             }
 
-            await lock.release();
-
             return {
                 success: true,
                 message: `Patch applied successfully to ${filePath}`,
                 syntaxErrors
             };
         } catch (error) {
-            await lock.release();
             if (error instanceof PatchApplyError) {
                 return {
                     success: false,
@@ -782,6 +772,8 @@ class PatchApplicator {
                 message: `Error applying patch: ${error.message}`,
                 syntaxErrors: null
             };
+        } finally {
+            await lock.release();
         }
     }
 

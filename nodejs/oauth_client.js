@@ -88,6 +88,22 @@ function _addExpiresAt(bundle) {
   return bundle;
 }
 
+const HOLD_MS = 3600 * 1000;
+let _held = { token: null, until: 0 };
+
+/**
+ * Stop calling the API with this refresh token for an hour: the API refused it
+ * (revoked, expired) or the site is disabled. Pairing again writes a new token,
+ * so it ends the hold at once. In memory, per process.
+ */
+function hold(token) {
+  _held = { token, until: Date.now() + HOLD_MS };
+}
+
+function onHold(token) {
+  return Boolean(token) && token === _held.token && Date.now() < _held.until;
+}
+
 /**
  * Classify refresh / token-endpoint failure.
  * @returns {'transient'|'auth_death'}
@@ -329,6 +345,9 @@ async function ensureFreshToken({ apiBase, clientId, store }) {
       'No credentials. Run `patcherly login` to authorize this connector.',
     );
   }
+  if (onHold(creds.refresh_token)) {
+    throw Object.assign(new Error('Patcherly calls are on hold'), { onHold: true });
+  }
   if (!store.isExpired(creds)) return creds;
   if (!creds.refresh_token) {
     await signalDisconnectBestEffort({
@@ -355,6 +374,7 @@ async function ensureFreshToken({ apiBase, clientId, store }) {
       lastErr = e;
       const klass = e.refreshClass || classifyRefreshFailure(e);
       if (klass === 'auth_death') {
+        hold(creds.refresh_token);
         await signalDisconnectBestEffort({
           apiBase,
           clientId,
@@ -382,6 +402,7 @@ async function ensureFreshToken({ apiBase, clientId, store }) {
 
 module.exports = {
   LOCAL_REFRESH_RETRIES,
+  hold,
   classifyRefreshFailure,
   requestDeviceCode,
   pollForToken,

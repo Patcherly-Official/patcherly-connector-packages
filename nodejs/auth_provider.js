@@ -95,9 +95,11 @@ async function getAuthHeaders(method, urlPath, body, extra = {}) {
             store: ctx.store,
         });
     } catch (e) {
-        process.stderr.write(
-            `[patcherly] OAuth credentials invalid (${e.message}). Run \`patcherly login\` to re-authenticate.\n`,
-        );
+        if (!e.onHold) {
+            process.stderr.write(
+                `[patcherly] OAuth credentials invalid (${e.message}). Run \`patcherly login\` to re-authenticate.\n`,
+            );
+        }
         throw e;
     }
     const ts = nextHmacTimestamp();
@@ -127,6 +129,12 @@ async function getAuthHeaders(method, urlPath, body, extra = {}) {
     return headers;
 }
 
+/** The API said this site is disabled: stop calling it for an hour. */
+function holdCurrentToken() {
+    const creds = _initOnce().store.load();
+    if (creds) oauthClient.hold(creds.refresh_token);
+}
+
 /** Force re-read of the credential file on the next request (used by tests). */
 function _resetCacheForTests() {
     _cached = null;
@@ -135,6 +143,7 @@ function _resetCacheForTests() {
 
 module.exports = {
     getAuthHeaders,
+    holdCurrentToken,
     nextHmacTimestamp,
     _resetCacheForTests,
 };

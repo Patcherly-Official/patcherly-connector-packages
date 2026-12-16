@@ -9,10 +9,40 @@ import time
 import fcntl
 import os
 from pathlib import Path
-from typing import Callable
+from typing import Callable, Optional
 
 MAX_QUEUE_SIZE = 1000
-MAX_RETRIES = 5
+# Longest wait between two tries of the same item.
+MAX_RETRY_WAIT_SECONDS = 300
+# A report that could not be delivered for this long goes to the dead letter queue.
+GIVE_UP_AFTER_SECONDS = 3 * 24 * 3600
+# Besides every 5xx: the API asks us to come back later (or to renew the token first).
+RETRY_STATUSES = frozenset({401, 408, 423, 425, 429})
+
+
+def classify_ingest_status(status: int) -> str:
+    """Queue outcome for an ingest response status."""
+    if 200 <= status < 300:
+        return 'success'
+    if status == 409:
+        return 'duplicate'
+    if status >= 500 or status in RETRY_STATUSES:
+        return 'server_error'
+    return 'client_error'
+
+
+def schedule_retry(payload: dict, now: float) -> Optional[dict]:
+    """Payload for the next try, or ``None`` when it is time to give up."""
+    first_failed_at = payload.get('_first_failed_at') or now
+    if now - first_failed_at >= GIVE_UP_AFTER_SECONDS:
+        return None
+    retries = payload.get('_retry_count', 0)
+    return {
+        **payload,
+        '_first_failed_at': first_failed_at,
+        '_retry_count': retries + 1,
+        '_next_retry_at': now + min(MAX_RETRY_WAIT_SECONDS, 2 ** min(retries, 20)),
+    }
 
 
 class QueueManager:
@@ -287,14 +317,6 @@ class QueueManager:
                 try:
                     payload = json.loads(line)
                     
-                    # Extract retry count from payload if present
-                    retry_count = payload.get('_retry_count', 0)
-                    if retry_count >= MAX_RETRIES:
-                        # Move to dead letter queue
-                        logging.warning(f"Payload exceeded max retries, moving to dead letter queue")
-                        self._move_to_dlq(line)
-                        continue
-                    
                     # Check if it's time to retry (exponential backoff)
                     next_retry = payload.get('_next_retry_at', 0)
                     if next_retry > now:
@@ -302,36 +324,21 @@ class QueueManager:
                         remaining.append(line)
                         continue
                     
-                    # Process item
                     try:
                         result = await process_item(payload)
-                        
-                        if result is True or result == 'success':
-                            # Success, don't re-add to queue
-                            continue
-                        elif result == 'duplicate':
-                            # Duplicate, skip
-                            continue
-                        elif result == 'server_error':
-                            # Server error, retry with backoff
-                            payload['_retry_count'] = retry_count + 1
-                            payload['_next_retry_at'] = now + (2 ** retry_count)  # Exponential backoff
-                            retry_later.append(json.dumps(payload))
-                        else:
-                            # Client error, move to DLQ
-                            logging.warning(f"Client error, moving to dead letter queue")
-                            self._move_to_dlq(line)
-                            
                     except Exception as e:
-                        # Network or other error, retry with backoff
                         logging.warning(f"Error draining queue item: {e}, will retry")
-                        if retry_count < MAX_RETRIES:
-                            payload['_retry_count'] = retry_count + 1
-                            payload['_next_retry_at'] = now + (2 ** retry_count)
-                            retry_later.append(json.dumps(payload))
-                        else:
-                            self._move_to_dlq(line)
-                    
+                        result = 'server_error'
+
+                    if result is True or result in ('success', 'duplicate'):
+                        continue
+                    retry = schedule_retry(payload, now) if result == 'server_error' else None
+                    if retry:
+                        retry_later.append(json.dumps(retry))
+                    else:
+                        logging.warning("Queue item cannot be delivered, moving to dead letter queue")
+                        self._move_to_dlq(line)
+
                 except json.JSONDecodeError:
                     # Corrupted line, skip
                     logging.warning("Skipping corrupted queue line")

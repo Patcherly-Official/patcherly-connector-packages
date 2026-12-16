@@ -39,21 +39,22 @@ const MULTILINE_SENSITIVE_PATTERNS = [
 //     the matched value, so the operator's secret cannot leak through the
 //     placeholder.
 const SENSITIVE_PATTERNS = [
+    // Key and value may be quoted and joined by `=`, `:` or `=>` (object, JSON, YAML, PHP array).
     // API keys and tokens
     { pattern: /['"]([A-Za-z0-9_-]{32,})['"]/, replacement: 'CREDENTIAL_REDACTED' },
-    { pattern: /api[_-]?key\s*[=:]\s*['"]([^'"]+)['"]/i, replacement: 'CREDENTIAL_REDACTED' },
-    { pattern: /secret[_-]?key\s*[=:]\s*['"]([^'"]+)['"]/i, replacement: 'SECRET_KEY_REDACTED' },
-    { pattern: /access[_-]?token\s*[=:]\s*['"]([^'"]+)['"]/i, replacement: 'ACCESS_TOKEN_REDACTED' },
-    { pattern: /auth[_-]?token\s*[=:]\s*['"]([^'"]+)['"]/i, replacement: 'AUTH_TOKEN_REDACTED' },
+    { pattern: /api[_-]?key['"]?\s*(?:=>|[=:])\s*['"]([^'"]+)['"]/i, replacement: 'CREDENTIAL_REDACTED' },
+    { pattern: /secret[_-]?key['"]?\s*(?:=>|[=:])\s*['"]([^'"]+)['"]/i, replacement: 'SECRET_KEY_REDACTED' },
+    { pattern: /access[_-]?token['"]?\s*(?:=>|[=:])\s*['"]([^'"]+)['"]/i, replacement: 'ACCESS_TOKEN_REDACTED' },
+    { pattern: /auth[_-]?token['"]?\s*(?:=>|[=:])\s*['"]([^'"]+)['"]/i, replacement: 'AUTH_TOKEN_REDACTED' },
     { pattern: /bearer\s+([A-Za-z0-9._-]{20,})/i, replacement: 'BEARER_TOKEN_REDACTED' },
 
     // HMAC / JWT / signing secrets (parity with the WordPress + Python connectors)
-    { pattern: /(hmac[_-]?secret|signing[_-]?key|encryption[_-]?key)\s*[=:]\s*['"]([^'"]{8,})['"]/i, replacement: 'HMAC_SECRET_REDACTED' },
-    { pattern: /(jwt[_-]?secret|jwt[_-]?key|token[_-]?secret)\s*[=:]\s*['"]([^'"]{8,})['"]/i, replacement: 'JWT_SECRET_REDACTED' },
+    { pattern: /(hmac[_-]?secret|signing[_-]?key|encryption[_-]?key)['"]?\s*(?:=>|[=:])\s*['"]([^'"]{8,})['"]/i, replacement: 'HMAC_SECRET_REDACTED' },
+    { pattern: /(jwt[_-]?secret|jwt[_-]?key|token[_-]?secret)['"]?\s*(?:=>|[=:])\s*['"]([^'"]{8,})['"]/i, replacement: 'JWT_SECRET_REDACTED' },
 
     // AWS credentials
-    { pattern: /aws[_-]?access[_-]?key[_-]?id\s*[=:]\s*['"]([^'"]+)['"]/i, replacement: 'AWS_ACCESS_KEY_REDACTED' },
-    { pattern: /aws[_-]?secret[_-]?access[_-]?key\s*[=:]\s*['"]([^'"]+)['"]/i, replacement: 'AWS_SECRET_KEY_REDACTED' },
+    { pattern: /aws[_-]?access[_-]?key[_-]?id['"]?\s*(?:=>|[=:])\s*['"]([^'"]+)['"]/i, replacement: 'AWS_ACCESS_KEY_REDACTED' },
+    { pattern: /aws[_-]?secret[_-]?access[_-]?key['"]?\s*(?:=>|[=:])\s*['"]([^'"]+)['"]/i, replacement: 'AWS_SECRET_KEY_REDACTED' },
     // 1.47.0 (V3): canonical AKIA*/ASIA* bare-value match so bare AWS access
     // keys in stack traces / shell history dumps get redacted even when they
     // are not wrapped in an `aws_access_key_id="..."` assignment.
@@ -73,12 +74,12 @@ const SENSITIVE_PATTERNS = [
     { pattern: /\bwhsec_[A-Za-z0-9]{20,200}\b/g, replacement: 'STRIPE_WEBHOOK_SECRET_REDACTED' },
 
     // Database credentials
-    { pattern: /password\s*[=:]\s*['"]([^'"]+)['"]/i, replacement: 'PASSWORD_REDACTED' },
-    { pattern: /db[_-]?password\s*[=:]\s*['"]([^'"]+)['"]/i, replacement: 'DB_PASSWORD_REDACTED' },
-    { pattern: /mongo[_-]?password\s*[=:]\s*['"]([^'"]+)['"]/i, replacement: 'MONGO_PASSWORD_REDACTED' },
+    { pattern: /password['"]?\s*(?:=>|[=:])\s*['"]([^'"]+)['"]/i, replacement: 'PASSWORD_REDACTED' },
+    { pattern: /db[_-]?password['"]?\s*(?:=>|[=:])\s*['"]([^'"]+)['"]/i, replacement: 'DB_PASSWORD_REDACTED' },
+    { pattern: /mongo[_-]?password['"]?\s*(?:=>|[=:])\s*['"]([^'"]+)['"]/i, replacement: 'MONGO_PASSWORD_REDACTED' },
 
     // SMTP / mail credentials (parity with the WordPress + Python connectors)
-    { pattern: /(smtp[_-]?password|mail[_-]?password|email[_-]?password)\s*[=:]\s*['"]([^'"]+)['"]/i, replacement: 'SMTP_PASSWORD_REDACTED' },
+    { pattern: /(smtp[_-]?password|mail[_-]?password|email[_-]?password)['"]?\s*(?:=>|[=:])\s*['"]([^'"]+)['"]/i, replacement: 'SMTP_PASSWORD_REDACTED' },
 
     // Connection strings with credentials. 1.47.0 (V3): added `amqp(s)`,
     // `clickhouse(s)`, `mssql`, `oracle`, `jdbc:*://` shapes.
@@ -139,12 +140,6 @@ function sanitizeSensitiveData(fileContent) {
         for (let i = 0; i < lines.length; i++) {
             const line = lines[i];
             
-            // Skip comments (basic check)
-            const trimmed = line.trim();
-            if (trimmed.startsWith('//') || trimmed.startsWith('/*') || trimmed.startsWith('*')) {
-                continue;
-            }
-            
             // Reset lastIndex first: several of the 1.47.0 V3 vendor-token
             // patterns are flagged `/g` so `String.replace` redacts EVERY
             // occurrence on a line. But `RegExp.prototype.test()` advances
@@ -187,6 +182,27 @@ function sanitizeSensitiveData(fileContent) {
         redacted_lines: redactedLinesArray,
         metadata: metadata
     };
+}
+
+/**
+ * Redacted excerpt lines as absolute file ranges, the format the API expects.
+ *
+ * @param {Array<number>} redactedLines - Sorted line numbers counted from the excerpt start
+ * @param {number} startLine - File line the excerpt starts at
+ * @returns {Array<Array<number>>} [[first, last], ...]
+ */
+function toAbsoluteRanges(redactedLines, startLine) {
+    const ranges = [];
+    for (const relative of redactedLines || []) {
+        const line = relative + startLine - 1;
+        const last = ranges[ranges.length - 1];
+        if (last && line === last[1] + 1) {
+            last[1] = line;
+        } else {
+            ranges.push([line, line]);
+        }
+    }
+    return ranges;
 }
 
 /**
@@ -295,6 +311,7 @@ function sanitizeLogLineForIngest(text) {
 
 module.exports = {
     sanitizeSensitiveData,
+    toAbsoluteRanges,
     isPatchSafeToApply,
     getRedactionSummary,
     maskSensitiveValue,

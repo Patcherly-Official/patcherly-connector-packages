@@ -1,0 +1,98 @@
+/**
+ * Shared connector contract (tests/fixtures/connector_contract.json), same cases as the
+ * PHP, WordPress and Python connectors.
+ */
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+
+const contract = require('../../../tests/fixtures/connector_contract.json');
+
+const TMP = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'patcherly-contract-')));
+process.env.PATCHERLY_TARGET_ROOTS = TMP;
+test.after(() => fs.rmSync(TMP, { recursive: true, force: true }));
+
+const { readFileContextExcerpt } = require('../lib/fileContextReader.js');
+const { PatchApplicator } = require('../patch_applicator.js');
+const { QueueManager, classifyIngestStatus } = require('../queue_manager.js');
+
+for (const c of contract.excerpts) {
+    test(`excerpt: ${c.name}`, () => {
+        const file = path.join(TMP, 'excerpt.txt');
+        fs.writeFileSync(file, c.lines.join('\n'));
+        const out = readFileContextExcerpt(file, c.line_number, c.context_lines);
+        assert.equal(out.start_line, c.start_line);
+        assert.equal(out.end_line, c.end_line);
+        assert.deepEqual(out.redacted_ranges, c.redacted_ranges);
+        for (const secret of c.secrets) assert.ok(!out.content.includes(secret), secret);
+    });
+}
+
+test('ingest status outcomes', () => {
+    for (const [status, outcome] of Object.entries(contract.ingest_status_outcomes)) {
+        assert.equal(classifyIngestStatus(Number(status)), outcome, status);
+    }
+});
+
+test('undelivered items are kept through an outage, then given up', async () => {
+    const { failed_tries_kept, max_wait_seconds, give_up_after_seconds } = contract.queue_retry;
+    const queuePath = path.join(TMP, 'queue.jsonl');
+    const queue = new QueueManager(queuePath);
+    await queue.enqueue({ log_line: 'boom' });
+    const rewrite = (change) => {
+        const item = { ...JSON.parse(fs.readFileSync(queuePath, 'utf8')), ...change };
+        fs.writeFileSync(queuePath, JSON.stringify(item) + '\n');
+    };
+    for (let i = 0; i < failed_tries_kept; i++) {
+        const result = i % 2 ? async () => 'server_error' : async () => { throw new Error('offline'); };
+        await queue.drainQueue(result);
+        const item = JSON.parse(fs.readFileSync(queuePath, 'utf8'));
+        assert.ok(item._next_retry_at - Date.now() / 1000 <= max_wait_seconds);
+        rewrite({ _next_retry_at: 0 });
+    }
+    rewrite({ _first_failed_at: Date.now() / 1000 - give_up_after_seconds });
+    await queue.drainQueue(async () => 'server_error');
+    assert.ok(!fs.existsSync(queuePath));
+    assert.ok(fs.readFileSync(path.join(TMP, 'queue.dlq.jsonl'), 'utf8').includes('boom'));
+});
+
+for (const c of contract.patches) {
+    test(`patch: ${c.name}`, async () => {
+        const file = path.join(TMP, 'f.txt');
+        fs.writeFileSync(file, c.original);
+        const applicator = new PatchApplicator();
+        const result = await applicator.applyPatch(applicator.parsePatch(c.patch)[0], file);
+        assert.equal(result.success, true, result.message);
+        assert.equal(fs.readFileSync(file, 'utf8'), c.expected);
+    });
+}
+
+test('a rejected patch restores the file and frees its lock', async () => {
+    const file = path.join(TMP, 'app.js');
+    const original = 'const a = 1;\r\nconst b = 2;\r\n';
+    fs.writeFileSync(file, original);
+    const applicator = new PatchApplicator();
+    const broken = '--- a/app.js\n+++ b/app.js\n@@ -1,2 +1,2 @@\n const a = 1;\n-const b = 2;\n+const b = ;\n';
+    assert.equal((await applicator.applyPatch(applicator.parsePatch(broken)[0], file)).success, false);
+    assert.equal(fs.readFileSync(file, 'utf8'), original);
+    const good = broken.replace('b = ;', 'b = 3;');
+    const result = await applicator.applyPatch(applicator.parsePatch(good)[0], file);
+    assert.equal(result.success, true, result.message);
+});
+
+test('a lock left by a dead process is taken over, a live one is respected', async () => {
+    const { acquireLock, releaseLock } = require('../lib/pidLock.js');
+    const lock = path.join(TMP, 'x.lock');
+    const gone = require('child_process').spawnSync(process.execPath, ['-e', '0']).pid;
+    fs.writeFileSync(lock, `${gone}\n`);
+    assert.equal(await acquireLock(lock), true);
+    assert.equal(await acquireLock(lock), false);
+    await releaseLock(lock);
+    fs.writeFileSync(lock, `${process.ppid}\n`);
+    assert.equal(await acquireLock(lock), false);
+    await releaseLock(lock);
+    assert.ok(fs.existsSync(lock), 'a lock we do not own stays');
+});
