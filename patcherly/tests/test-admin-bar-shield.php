@@ -22,10 +22,8 @@ if ($source === false) {
 if (strpos($source, 'OPTION_ADMIN_BAR_SHIELD') === false) {
     admin_bar_shield_fail('OPTION_ADMIN_BAR_SHIELD constant missing.');
 }
-if (strpos($source, "'default' => '1'") === false || strpos($source, 'OPTION_ADMIN_BAR_SHIELD') === false) {
-    // default on is registered near OPTION_ADMIN_BAR_SHIELD
-}
-if (!preg_match("/register_setting\\([\\s\\S]*OPTION_ADMIN_BAR_SHIELD[\\s\\S]*'default'\\s*=>\\s*'1'/", $source)) {
+// [^;] keeps the match inside one register_setting() call; [\s\S]* over the whole file exhausts PCRE.
+if (!preg_match("/register_setting\([^;]*OPTION_ADMIN_BAR_SHIELD[^;]*'default'\s*=>\s*'1'/", $source)) {
     admin_bar_shield_fail('OPTION_ADMIN_BAR_SHIELD must default to on (1).');
 }
 

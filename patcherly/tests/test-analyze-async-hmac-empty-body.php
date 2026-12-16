@@ -58,7 +58,7 @@ $manualIdx = strpos($src, 'function ajax_error_apply_fix');
 if ($manualIdx === false) {
     fail('ajax_error_apply_fix missing');
 }
-$manualSlice = substr($src, $manualIdx, 1200);
+$manualSlice = substr($src, $manualIdx, 1600);
 if (strpos($manualSlice, '/approve?approve_intent=manual') === false) {
     fail('manual UI approve must use approve_intent=manual in signing path');
 }

@@ -800,19 +800,11 @@ class Patcherly_PatchApplicator {
         try {
             $lock->acquire();
 
-            $originalLines = [];
-            if (file_exists($filePath)) {
-                $content = file_get_contents($filePath);
-                if ($content !== false) {
-                    $originalLines = explode("\n", $content);
-                    $originalLines = array_map(function($line, $idx, $arr) use ($content) {
-                        if ($idx < count($arr) - 1 || substr($content, -1) === "\n") {
-                            return $line . "\n";
-                        }
-                        return $line;
-                    }, $originalLines, array_keys($originalLines), array_fill(0, count($originalLines), $originalLines));
-                }
+            $originalContent = file_exists($filePath) ? file_get_contents($filePath) : null;
+            if ($originalContent === false) {
+                throw new Exception('Cannot read file');
             }
+            [$originalLines, $eol] = $this->splitKeepingEol((string) $originalContent);
 
             // Apply hunks in reverse order so line numbers remain valid as we mutate.
             $modifiedLines = $originalLines;
@@ -824,14 +816,18 @@ class Patcherly_PatchApplicator {
                 $modifiedLines = $this->applyHunk($hunk, $modifiedLines);
             }
 
-            $content = implode('', $modifiedLines);
+            $content = preg_replace('/\r?\n/', $eol, implode('', $modifiedLines));
             file_put_contents($filePath, $content);
 
             $syntaxErrors = null;
             if ($verifySyntax) {
                 $syntaxOk = $this->verifySyntax($filePath);
                 if (!$syntaxOk['valid']) {
-                    file_put_contents($filePath, implode('', $originalLines));
+                    if ($originalContent === null) {
+                        wp_delete_file($filePath);
+                    } else {
+                        file_put_contents($filePath, $originalContent);
+                    }
                     $lock->release();
                     return [
                         'success' => false,
@@ -871,6 +867,17 @@ class Patcherly_PatchApplicator {
     
     private function line_with_newline($line) {
         return (substr($line, -1) === "\n") ? $line : ($line . "\n");
+    }
+
+    /**
+     * Lines with a plain "\n" each, plus the line ending the file uses (written back on save).
+     *
+     * @return array{0: string[], 1: string}
+     */
+    private function splitKeepingEol(string $content): array {
+        $eol = substr_count($content, "\r\n") * 2 > substr_count($content, "\n") ? "\r\n" : "\n";
+        $lines = preg_split('/(?<=\n)/', str_replace("\r\n", "\n", $content), -1, PREG_SPLIT_NO_EMPTY);
+        return [$lines ?: [], $eol];
     }
 
     private function applyHunk($hunk, $fileLines) {

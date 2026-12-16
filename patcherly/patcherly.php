@@ -4,7 +4,7 @@
  * Description: The WordPress connector for <a href="https://patcherly.com" target="_blank">Patcherly</a>: monitor your site for errors and fix them automatically in seconds, safely and without downtime.
  * Text Domain: patcherly
  * Domain Path: /languages
- * Version: 2.14.10
+ * Version: 2.14.11
  * Requires at least: 5.3
  * Tested up to: 7.1
  * Requires PHP: 7.4
@@ -5148,16 +5148,7 @@ class Patcherly_Connector_Plugin {
                     && patcherly_protection_mode_handle_http($code, $body_str)) {
                     return 'server_error';
                 }
-                if ($code >= 200 && $code < 300 && $code !== 429) {
-                    return 'success';
-                }
-                if ($code === 429 || $code >= 500) {
-                    return 'server_error';
-                }
-                if ($code === 409) {
-                    return 'duplicate';
-                }
-                return 'client_error';
+                return Patcherly_QueueManager::classifyIngestStatus($code);
             });
             $this->invalidate_menu_badge_count_cache();
         }
@@ -8837,6 +8828,10 @@ class Patcherly_Connector_Plugin {
             wp_send_json_error(['error' => __('Missing Patcherly Server URL', 'patcherly')], 400);
         }
         $path = '/errors/' . rawurlencode($error_id) . '/approve?approve_intent=manual';
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing
+        if (!empty($_POST['acknowledge_safety_warning'])) {
+            $path .= '&acknowledge_safety_warning=true';
+        }
         $endpoint = $this->build_api_endpoint($server_url, $path);
         $signing  = $this->get_server_path($server_url, $path);
         $headers  = $this->sign_request('POST', $signing, '{}', ['Content-Type' => 'application/json']);
@@ -9211,14 +9206,8 @@ class Patcherly_Connector_Plugin {
                         $this->run_full_pipeline_for_error($decoded['id'], $auto_apply);
                     }
                 }
-                return 'success';
-            } elseif ($code === 409) {
-                return 'duplicate';
-            } elseif ($code >= 500) {
-                return 'server_error';
-            } else {
-                return 'client_error';
             }
+            return Patcherly_QueueManager::classifyIngestStatus($code);
         });
         
         wp_send_json_success([

@@ -67,15 +67,15 @@ function patcherly_sanitize_sensitive_data($content) {
     // Per-line `key = "value"` patterns. Connection strings stay in the whole-content pre-pass
     // because their 3-group regex doesn't fit the `$1$2$3[REDACTED]$5` template used here.
     $patterns = [
-        '/(["\']?)(api[_-]?key|apikey|api[_-]?secret|access[_-]?key|secret[_-]?key|auth[_-]?token|bearer[_-]?token)(["\']?\s*[:=]\s*["\']?)([a-zA-Z0-9_\-]{20,})(["\']?)/i',
-        '/(["\']?)(password|passwd|pwd|pass)(["\']?\s*[:=]\s*["\']?)([^"\'\s]{6,})(["\']?)/i',
-        '/(["\']?)(db[_-]?password|db[_-]?pass|database[_-]?password|mysql[_-]?password)(["\']?\s*[:=]\s*["\']?)([^"\'\s]+)(["\']?)/i',
+        '/(["\']?)(api[_-]?key|apikey|api[_-]?secret|access[_-]?key|secret[_-]?key|auth[_-]?token|bearer[_-]?token)(["\']?\s*(?:=>|[:=])\s*["\']?)([a-zA-Z0-9_\-]{20,})(["\']?)/i',
+        '/(["\']?)(password|passwd|pwd|pass)(["\']?\s*(?:=>|[:=])\s*["\']?)([^"\'\s]{6,})(["\']?)/i',
+        '/(["\']?)(db[_-]?password|db[_-]?pass|database[_-]?password|mysql[_-]?password)(["\']?\s*(?:=>|[:=])\s*["\']?)([^"\'\s]+)(["\']?)/i',
         '/(define\s*\(\s*["\'])(DB_PASSWORD|AUTH_KEY|SECURE_AUTH_KEY|LOGGED_IN_KEY|NONCE_KEY|AUTH_SALT|SECURE_AUTH_SALT|LOGGED_IN_SALT|NONCE_SALT)(["\'],\s*["\'])([^"\']+)(["\'])/i',
-        '/(["\']?)(hmac[_-]?secret|signing[_-]?key|encryption[_-]?key)(["\']?\s*[:=]\s*["\']?)([a-zA-Z0-9_\-+\/=]{16,})(["\']?)/i',
-        '/(["\']?)(jwt[_-]?secret|jwt[_-]?key|token[_-]?secret)(["\']?\s*[:=]\s*["\']?)([a-zA-Z0-9_\-+\/=]{16,})(["\']?)/i',
-        '/(["\']?)(aws[_-]?access[_-]?key[_-]?id|aws[_-]?secret[_-]?access[_-]?key)(["\']?\s*[:=]\s*["\']?)([A-Z0-9]{16,})(["\']?)/i',
-        '/(["\']?)(smtp[_-]?password|mail[_-]?password|email[_-]?password)(["\']?\s*[:=]\s*["\']?)([^"\'\s]+)(["\']?)/i',
-        '/(["\']?)(secret|private[_-]?key|client[_-]?secret)(["\']?\s*[:=]\s*["\']?)([a-zA-Z0-9_\-+\/=]{16,})(["\']?)/i'
+        '/(["\']?)(hmac[_-]?secret|signing[_-]?key|encryption[_-]?key)(["\']?\s*(?:=>|[:=])\s*["\']?)([a-zA-Z0-9_\-+\/=]{16,})(["\']?)/i',
+        '/(["\']?)(jwt[_-]?secret|jwt[_-]?key|token[_-]?secret)(["\']?\s*(?:=>|[:=])\s*["\']?)([a-zA-Z0-9_\-+\/=]{16,})(["\']?)/i',
+        '/(["\']?)(aws[_-]?access[_-]?key[_-]?id|aws[_-]?secret[_-]?access[_-]?key)(["\']?\s*(?:=>|[:=])\s*["\']?)([A-Z0-9]{16,})(["\']?)/i',
+        '/(["\']?)(smtp[_-]?password|mail[_-]?password|email[_-]?password)(["\']?\s*(?:=>|[:=])\s*["\']?)([^"\'\s]+)(["\']?)/i',
+        '/(["\']?)(secret|private[_-]?key|client[_-]?secret)(["\']?\s*(?:=>|[:=])\s*["\']?)([a-zA-Z0-9_\-+\/=]{16,})(["\']?)/i'
     ];
 
     // Lines containing any of these markers were already redacted by the whole-content sweeps.

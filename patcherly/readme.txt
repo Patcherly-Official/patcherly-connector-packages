@@ -4,7 +4,7 @@ Tags: bug-fixing, error-monitoring, patch-management, ai, debug
 Requires at least: 5.3
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 2.14.10
+Stable tag: 2.14.11
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 Donate Link: https://github.com/sponsors/Patcherly-Official
@@ -116,6 +116,12 @@ Only if your website is not already configured to log errors and only with your 
 
 
 == Changelog ==
+
+= 2.14.11 =
+* Error reports that cannot be delivered are kept for three days instead of five tries.
+* Patches keep the line endings of your files and no longer add an empty line at the end.
+* Passwords and keys inside comments, arrays and JSON are hidden before code is sent for analysis.
+* When a fix touches a hidden password or key, Approve now says it was not applied yet and lets you confirm with a second click.
 
 = 2.14.6 =
 * Usage on Home only shows a reset date when your plan has one (Personal complimentary fix has no monthly reset).

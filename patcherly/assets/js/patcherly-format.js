@@ -45,7 +45,7 @@
   // One-sentence tooltip per status - rendered via the badge `title` attribute.
   var STATUS_TOOLTIPS = {
     pending:                 'Detected by Patcherly - waiting to be analysed by the AI.',
-    pending_analysis:        'Queued for AI analysis: Patcherly will analyse this shortly. If analysis is busy, automatic retries run in the background.',
+    pending_analysis:        'Queued for AI analysis: Patcherly will analyse this shortly.',
     analysis_failed:         "The AI couldn't analyse this one after automatic retries - click Retry analysis to try again.",
     analyzed:                'Analysis finished. Check disposition badges for Insufficient context, Not patchable, Bad patch, or Source changed.',
     awaiting_approval:       'A draft patch is ready - review it, then click Approve patch in the row actions to apply.',
@@ -1555,6 +1555,13 @@
   }
   function formatApproveDispatchFeedback(error) {
     error = error || {};
+    if (error.status === 'manual_review_required') {
+      return {
+        level: 'warning',
+        message: 'Not applied yet. ' + (error.safety_warning || 'This fix needs a closer look')
+          + '. Check the change, then approve it again to apply it.'
+      };
+    }
     if (error.apply_dispatch_ok === false) {
       if (String(error.apply_dispatch_channel || '').trim() === 'github_pr') {
         var prErr = String(error.apply_dispatch_error || '').trim();

@@ -14,7 +14,12 @@ class Patcherly_QueueManager {
     private $dlqPath;
     private $allowedRoots = [];
     private const MAX_QUEUE_SIZE = 1000;
-    private const MAX_RETRIES = 5;
+    /** Longest wait between two tries of the same item. */
+    private const MAX_RETRY_WAIT_SECONDS = 300;
+    /** A report that could not be delivered for this long goes to the dead letter queue. */
+    private const GIVE_UP_AFTER_SECONDS = 3 * 24 * 3600;
+    /** Besides every 5xx: the API asks us to come back later (or to renew the token first). */
+    private const RETRY_STATUSES = [401, 408, 423, 425, 429];
 
     /**
      * @param string|null $queuePath Falls back to PATCHERLY_QUEUE_PATH env, then uploads/patcherly/queue.jsonl.
@@ -174,6 +179,33 @@ class Patcherly_QueueManager {
         }
     }
 
+    /** Queue outcome for an ingest response status. */
+    public static function classifyIngestStatus(int $status): string {
+        if ($status >= 200 && $status < 300) {
+            return 'success';
+        }
+        if ($status === 409) {
+            return 'duplicate';
+        }
+        if ($status >= 500 || in_array($status, self::RETRY_STATUSES, true)) {
+            return 'server_error';
+        }
+        return 'client_error';
+    }
+
+    /** Payload for the next try, or null when it is time to give up. */
+    private static function scheduleRetry(array $payload, int $now): ?array {
+        $firstFailedAt = (int) ($payload['_first_failed_at'] ?? $now);
+        if ($now - $firstFailedAt >= self::GIVE_UP_AFTER_SECONDS) {
+            return null;
+        }
+        $retries = (int) ($payload['_retry_count'] ?? 0);
+        $payload['_first_failed_at'] = $firstFailedAt;
+        $payload['_retry_count'] = $retries + 1;
+        $payload['_next_retry_at'] = $now + min(self::MAX_RETRY_WAIT_SECONDS, 2 ** min($retries, 20));
+        return $payload;
+    }
+
     /**
      * Drain queue processing all pending items.
      * 
@@ -248,34 +280,28 @@ class Patcherly_QueueManager {
                     $payload = json_decode($line, true);
                     if (!is_array($payload)) continue;
 
-                    $retryCount = $payload['_retry_count'] ?? 0;
-                    if ($retryCount >= self::MAX_RETRIES) {
-                        patcherly_debug_log('Patcherly QueueManager: Payload exceeded max retries, moving to dead letter queue');
-                        $this->moveToDLQ($line);
-                        continue;
-                    }
-
                     $nextRetry = $payload['_next_retry_at'] ?? 0;
                     if ($nextRetry > $now) {
                         $remaining[] = $line;
                         continue;
                     }
 
-                    $result = $processItem ? $processItem($payload) : $this->defaultProcessItem($payload);
+                    try {
+                        $result = $processItem ? $processItem($payload) : $this->defaultProcessItem($payload);
+                    } catch (\Throwable $e) {
+                        patcherly_debug_log("Patcherly QueueManager: Error draining queue item: {$e->getMessage()}, will retry");
+                        $result = 'server_error';
+                    }
 
-                    if ($result === true || $result === 'success') {
+                    if ($result === true || $result === 'success' || $result === 'duplicate') {
                         $processed++;
                         continue;
-                    } elseif ($result === 'duplicate') {
-                        $processed++;
-                        continue;
-                    } elseif ($result === 'server_error') {
-                        // Retry with exponential backoff
-                        $payload['_retry_count'] = $retryCount + 1;
-                        $payload['_next_retry_at'] = $now + (2 ** $retryCount);
-                        $retryLater[] = wp_json_encode($payload);
+                    }
+                    $retry = $result === 'server_error' ? self::scheduleRetry($payload, $now) : null;
+                    if ($retry !== null) {
+                        $retryLater[] = wp_json_encode($retry);
                     } else {
-                        patcherly_debug_log('Patcherly QueueManager: Client error, moving to dead letter queue');
+                        patcherly_debug_log('Patcherly QueueManager: Queue item cannot be delivered, moving to dead letter queue');
                         $this->moveToDLQ($line);
                     }
                 } catch (\Throwable $e) {
@@ -386,19 +412,7 @@ class Patcherly_QueueManager {
             return 'server_error';
         }
         
-        $code = wp_remote_retrieve_response_code($resp);
-        
-        if ($code >= 200 && $code < 300 && $code !== 429) {
-            return 'success';
-        } elseif ($code === 429) {
-            return 'server_error'; // Rate limit: retry with backoff
-        } elseif ($code === 409) {
-            return 'duplicate';
-        } elseif ($code >= 500) {
-            return 'server_error';
-        } else {
-            return 'client_error';
-        }
+        return self::classifyIngestStatus((int) wp_remote_retrieve_response_code($resp));
     }
     
     /**

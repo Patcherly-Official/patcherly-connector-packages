@@ -1979,7 +1979,10 @@
       actionInFlight = true;
       managePolling(Object.keys(errorsById).map(function (k) { return errorsById[k]; }));
       try {
-        var jX = await doErrorAction(handler, id);
+        // The row already shows its safety warning, so this click is the confirmation.
+        var row = errorsById[id] || {};
+        var confirmsWarning = act === 'approve_fix' && row.status === 'manual_review_required' && row.safety_warning;
+        var jX = await doErrorAction(handler, id, confirmsWarning ? { acknowledge_safety_warning: '1' } : null);
         if (jX && jX.success !== false) {
           if (act === 'analyze' || act === 'retry_analysis') {
             var analyzeData = (jX && jX.data) || {};

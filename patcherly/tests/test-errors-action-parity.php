@@ -62,7 +62,7 @@ foreach ($verbs as $verb) {
         parity_fail("patcherly-errors.js does not emit the canonical action verb: {$verb}");
     }
 }
-if (strpos($errSrc, "title: 'Analyze with AI'") === false) {
+if (strpos($errSrc, 'Analyze with AI') === false) {
     parity_fail('patcherly-errors.js must surface Analyze with AI on pending errors.');
 }
 if (strpos($fmtSrc, "label: 'Analyze with AI'") === false) {

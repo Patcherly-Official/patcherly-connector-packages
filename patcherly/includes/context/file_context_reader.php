@@ -244,9 +244,13 @@ if (!function_exists('patcherly_read_file_context_excerpt')) {
             return null;
         }
         $result = patcherly_sanitize_sensitive_data($content);
+        // The sanitizer counts from the excerpt start; the API expects file lines.
+        $redacted_ranges = array_map(function ($range) use ($start_line) {
+            return [$range[0] + $start_line - 1, $range[1] + $start_line - 1];
+        }, $result['redacted_ranges']);
         return [
             'content' => $result['content'],
-            'redacted_ranges' => $result['redacted_ranges'],
+            'redacted_ranges' => $redacted_ranges,
             'start_line' => $start_line,
             'end_line' => $end_line,
             'total_lines' => $total_lines,
