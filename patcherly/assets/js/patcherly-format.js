@@ -1216,7 +1216,8 @@
     insufficient_context: 'Analysis finished but could not gather enough source context to propose a patch. When Patcherly lists the needed files, use Provide materials to paste them and continue.',
     ai_declined: 'Analysis finished without a safe patch proposal. You can mark the error fixed or delete it.',
     empty_fix: 'Analysis finished without a draft patch. You can mark the error fixed or delete it.',
-    file_context_unavailable: 'Could not read the error file on the site. Confirm it exists under the app root the connector can access and is readable.'
+    file_context_unavailable: 'Could not read the error file on the site. Confirm it exists under the app root the connector can access and is readable.',
+    missing_stack: 'AI analysis was skipped: the log has no stacktrace and the failing line throws this error on purpose, so the cause is not visible. If it happens again with a stacktrace, it returns to Pending.'
   };
   function tenantSafeNoPatchCopy(code) {
     var key = String(code || '').trim();
