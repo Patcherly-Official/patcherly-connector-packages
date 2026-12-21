@@ -1,7 +1,21 @@
 {
   "name": "@patcherly/nodejs-connector",
-  "version": "2.15.1",
-  "description": "Patcherly detects bugs in real time in your app.  It creates a customized AI patch, and once you approve it, backs up your code, fixes it & tests the patch for you. If anything is off, it rolls back the changes automatically, or you can always roll it back in a click. Website: https://patcherly.com · Docs: https://help.patcherly.com/connectors/nodejs/",
+  "version": "2.15.4",
+  "description": "Error monitoring and AI bug fixing for Node.js apps (Express, Next.js, NestJS). Patcherly catches errors and uncaught exceptions in production, proposes a fix for your code, and once you approve it, backs up your files, applies the patch and rolls back if a check fails. Docs: https://help.patcherly.com/connectors/nodejs/",
+  "keywords": [
+    "error-monitoring",
+    "error-tracking",
+    "bug-fixing",
+    "debugging",
+    "error-log",
+    "exception-handling",
+    "ai",
+    "rollback",
+    "express",
+    "nextjs",
+    "nestjs",
+    "patcherly"
+  ],
   "license": "SEE LICENSE IN LICENSE",
   "homepage": "https://patcherly.com",
   "bugs": {

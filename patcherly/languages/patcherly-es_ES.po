@@ -1,0 +1,2658 @@
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Patcherly\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/patcherly\n"
+"POT-Creation-Date: 2026-12-21T23:37:41+00:00\n"
+"PO-Revision-Date: 2026-12-21 12:00+0000\n"
+"Last-Translator: Patcherly\n"
+"Language-Team: Patcherly\n"
+"Language: es_ES\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"X-Domain: patcherly\n"
+"X-Generator: WP-CLI 3.0.1\n"
+
+#. Plugin Name of the plugin
+#: patcherly.php:5
+msgid "Patcherly – Error Monitoring & Bug Fixing"
+msgstr "Patcherly – Monitorización de errores y corrección de bugs"
+
+#. Description of the plugin
+#: patcherly.php:7
+msgid "The WordPress connector for <a href=\"https://patcherly.com\" target=\"_blank\">Patcherly</a>: catch PHP and WooCommerce errors on your site and fix them in seconds, with your approval, a backup and one-click rollback."
+msgstr "El conector de WordPress para <a href=\"https://patcherly.com\" target=\"_blank\">Patcherly</a>: detecta los errores de PHP y WooCommerce de tu sitio y corrígelos en segundos, con tu aprobación, una copia de seguridad y reversión en un clic."
+
+#. Author of the plugin
+#: patcherly.php:23
+msgid "Patcherly, Shambix"
+msgstr "Patcherly, Shambix"
+
+#. Author URI of the plugin
+#: patcherly.php:25
+msgid "https://patcherly.com"
+msgstr "https://patcherly.com"
+
+#: demo/demo.php:88 patcherly.php:1648
+msgid "Demo (explore)"
+msgstr "Demo (explorar)"
+
+#: demo/demo.php:89
+msgid "The Errors page with sample data. Click a row, try the buttons, follow the tour."
+msgstr "La página Errores con datos de ejemplo. Haz clic en una fila, prueba los botones o sigue la visita guiada."
+
+#: demo/demo.php:92
+msgid "Restart tour"
+msgstr "Reiniciar la visita"
+
+#: demo/demo.php:94
+msgid "Reset demo"
+msgstr "Restablecer la demo"
+
+#: demo/demo.php:100
+msgid "Demo mode."
+msgstr "Modo demo."
+
+#: demo/demo.php:101
+msgid "Everything here is sample data that stays in this browser tab: nothing is sent to Patcherly and no file changes. Try the buttons, then connect your site from Overview."
+msgstr "Todo lo que ves aquí son datos de ejemplo que se quedan en esta pestaña del navegador: no se envía nada a Patcherly ni cambia ningún archivo. Prueba los botones y después conecta tu sitio desde el Resumen."
+
+#: demo/demo.php:115
+msgid "Skip tour"
+msgstr "Saltar la visita"
+
+#: demo/demo.php:117 patcherly.php:1346
+msgid "Back"
+msgstr "Atrás"
+
+#: demo/demo.php:118
+msgid "Next"
+msgstr "Siguiente"
+
+#: demo/demo.php:184
+msgid "No errors match these filters."
+msgstr "Ningún error coincide con estos filtros."
+
+#: demo/demo.php:185
+msgid "Demo state reset."
+msgstr "Demo restablecida."
+
+#: demo/demo.php:186
+msgid "Tour finished - explore as you like."
+msgstr "Visita terminada - explora a tu gusto."
+
+#. translators: 1: current step number, 2: number of steps
+#: demo/demo.php:188
+#, php-format
+msgid "Step %1$s of %2$s"
+msgstr "Paso %1$s de %2$s"
+
+#: demo/demo.php:190
+msgid "AI analysis started (mock)."
+msgstr "Análisis con IA iniciado (simulado)."
+
+#: demo/demo.php:191
+msgid "Analysis finished (mock)."
+msgstr "Análisis terminado (simulado)."
+
+#: demo/demo.php:192
+msgid "Applying the AI-drafted fix (mock)."
+msgstr "Aplicando la corrección redactada por la IA (simulado)."
+
+#: demo/demo.php:193
+msgid "AI-drafted fix applied (mock)."
+msgstr "Corrección redactada por la IA aplicada (simulado)."
+
+#: demo/demo.php:194
+msgid "Patch rejected (mock)."
+msgstr "Parche rechazado (simulado)."
+
+#: demo/demo.php:195
+msgid "Marked as bad patch (mock)."
+msgstr "Marcado como parche incorrecto (simulado)."
+
+#: demo/demo.php:196
+msgid "Marked as manually patched (mock)."
+msgstr "Marcado como corregido manualmente (simulado)."
+
+#: demo/demo.php:197
+msgid "Restoring the backup (mock)."
+msgstr "Restaurando la copia de seguridad (simulado)."
+
+#: demo/demo.php:198
+msgid "Restored from backup (mock)."
+msgstr "Restaurado desde la copia de seguridad (simulado)."
+
+#: demo/demo.php:199
+msgid "Error restored to pending (mock)."
+msgstr "Error devuelto a pendiente (simulado)."
+
+#: demo/demo.php:200
+msgid "Hidden from the main list (mock)."
+msgstr "Oculto de la lista principal (simulado)."
+
+#: demo/demo.php:201
+msgid "Deleted (mock)."
+msgstr "Eliminado (simulado)."
+
+#: demo/demo.php:202
+msgid "In the real product, the AI explains the root cause and how the patch resolves it here."
+msgstr "En el producto real, la IA explica aquí la causa y cómo la resuelve el parche."
+
+#: demo/demo.php:203
+msgid "Go to dashboard"
+msgstr "Ir al panel"
+
+#. translators: 1: link to Home for pairing, 2: link to the Errors page, 4: link to Settings to hide the Demo submenu
+#: demo/demo.php:205
+#, php-format
+msgid "Mock data only. After you connect from %1$s, live errors appear in %2$s. Hide Demo from %4$s when finished."
+msgstr "Solo datos de ejemplo. Cuando te conectes desde %1$s, los errores reales aparecerán en %2$s. Oculta la demo desde %4$s cuando termines."
+
+#: demo/demo.php:206
+msgid "Patcherly → Errors"
+msgstr "Patcherly → Errores"
+
+#: demo/demo.php:207
+msgid "dashboard"
+msgstr "panel"
+
+#: demo/demo.php:208
+msgid "Home"
+msgstr "Inicio"
+
+#: demo/demo.php:209 patcherly.php:1636 patcherly.php:1737 patcherly.php:3639 patcherly.php:3882 patcherly.php:4307
+msgid "Settings"
+msgstr "Ajustes"
+
+#: includes/admin/debug.php:121 patcherly.php:1664 patcherly.php:4436 patcherly.php:4448
+msgid "Debug"
+msgstr "Depuración"
+
+#: includes/admin/debug.php:124
+msgid "Captured debug entries have been cleared."
+msgstr "Se han borrado las entradas de depuración registradas."
+
+#: includes/admin/debug.php:129
+msgid "Debug Mode is ON."
+msgstr "El modo de depuración está ACTIVADO."
+
+#: includes/admin/debug.php:130
+msgid "Sanitized API call log (no tokens or bodies). Turning Debug off deletes all entries."
+msgstr "Registro depurado de llamadas a la API (sin tokens ni contenidos). Al desactivar la depuración se eliminan todas las entradas."
+
+#: includes/admin/debug.php:135
+msgid "Clear all captured debug entries? This cannot be undone."
+msgstr "¿Borrar todas las entradas de depuración registradas? Esta acción no se puede deshacer."
+
+#: includes/admin/debug.php:138
+msgid "Clear log"
+msgstr "Vaciar el registro"
+
+#: includes/admin/debug.php:140
+msgid "Copy as JSON"
+msgstr "Copiar como JSON"
+
+#: includes/admin/debug.php:141
+msgid "Export to CSV"
+msgstr "Exportar a CSV"
+
+#: includes/admin/debug.php:142
+msgid "Back to Settings"
+msgstr "Volver a Ajustes"
+
+#. translators: 1: number of entries, 2: max entries
+#: includes/admin/debug.php:150
+#, php-format
+msgid "Showing %1$d of up to %2$d most-recent entries (ring buffer)."
+msgstr "Mostrando %1$d de un máximo de %2$d entradas más recientes (búfer circular)."
+
+#: includes/admin/debug.php:160 patcherly.php:1163
+msgid "When"
+msgstr "Cuándo"
+
+#: includes/admin/debug.php:161
+msgid "Purpose"
+msgstr "Finalidad"
+
+#: includes/admin/debug.php:162
+msgid "Method"
+msgstr "Método"
+
+#: includes/admin/debug.php:163
+msgid "URL"
+msgstr "URL"
+
+#: includes/admin/debug.php:164
+msgid "HTTP"
+msgstr "HTTP"
+
+#: includes/admin/debug.php:165
+msgid "Duration"
+msgstr "Duración"
+
+#: includes/admin/debug.php:166
+msgid "Response"
+msgstr "Respuesta"
+
+#: includes/admin/debug.php:171
+msgid "No requests captured yet. Trigger an action (e.g. open the Errors page) to populate the log."
+msgstr "Aún no hay peticiones registradas. Realiza una acción (por ejemplo, abre la página Errores) para llenar el registro."
+
+#: includes/oauth/oauth_client.php:221
+msgid "Device authorization timed out"
+msgstr "La autorización del dispositivo ha caducado"
+
+#: patcherly.php:653
+msgid "You do not have permission to clear the Patcherly debug log."
+msgstr "No tienes permiso para borrar el registro de depuración de Patcherly."
+
+#: patcherly.php:686
+msgid "Debug log flushed."
+msgstr "Registro de depuración vaciado."
+
+#: patcherly.php:689
+msgid "wp-config.php updated with the Patcherly debug-log snippet (or logging was already enabled)."
+msgstr "wp-config.php se ha actualizado con el fragmento de registro de Patcherly (o el registro ya estaba activado)."
+
+#: patcherly.php:692
+msgid "Could not write the wp-config.php snippet. Check file permissions, DISALLOW_FILE_MODS, or add the snippet manually."
+msgstr "No se ha podido escribir el fragmento en wp-config.php. Comprueba los permisos de archivos y DISALLOW_FILE_MODS, o añade el fragmento manualmente."
+
+#: patcherly.php:695
+msgid "Autowrite is off. Tick “Allow Patcherly to write the snippet…”, then click Apply snippet now again."
+msgstr "La escritura automática está desactivada. Marca «Permitir que Patcherly escriba el fragmento…» y vuelve a hacer clic en Aplicar fragmento ahora."
+
+#: patcherly.php:698
+msgid "Site root .htaccess updated to block direct HTTP access to uploads/patcherly/."
+msgstr "El .htaccess raíz del sitio se ha actualizado para bloquear el acceso HTTP directo a uploads/patcherly/."
+
+#: patcherly.php:701
+msgid "Could not update site root .htaccess. Check permissions or add the snippet manually."
+msgstr "No se ha podido actualizar el .htaccess raíz del sitio. Comprueba los permisos o añade el fragmento manualmente."
+
+#: patcherly.php:704
+msgid "Root .htaccess autowrite is off. Enable it, then click Apply hardening snippet again."
+msgstr "La escritura automática del .htaccess raíz está desactivada. Actívala y vuelve a hacer clic en Aplicar fragmento de protección."
+
+#: patcherly.php:707
+msgid "All pre-apply file backups were deleted from this site."
+msgstr "Se han eliminado de este sitio todas las copias de seguridad de archivos previas a la aplicación."
+
+#: patcherly.php:710
+msgid "Could not delete all backup files. Check permissions on wp-content/uploads/patcherly/backups/."
+msgstr "No se han podido eliminar todos los archivos de copia de seguridad. Comprueba los permisos de wp-content/uploads/patcherly/backups/."
+
+#: patcherly.php:713
+msgid "Rescue must-use plugin installed."
+msgstr "Plugin imprescindible Rescue instalado."
+
+#: patcherly.php:716
+msgid "Emergency Rescue install failed. Check file permissions or enable autowrite in Settings."
+msgstr "No se ha podido instalar Emergency Rescue. Comprueba los permisos de archivos o activa la escritura automática en Ajustes."
+
+#: patcherly.php:807 patcherly.php:4748 patcherly.php:5570
+msgid "Not connected. Use Connect with Patcherly on Home."
+msgstr "No conectado. Usa Conectar con Patcherly en Inicio."
+
+#: patcherly.php:815 patcherly.php:3613 patcherly.php:5573
+msgid "Connection lost - reconnect required"
+msgstr "Conexión perdida - es necesario volver a conectar"
+
+#. translators: %d: HTTP status code returned by the server
+#: patcherly.php:829
+#, php-format
+msgid "Server returned HTTP %d"
+msgstr "El servidor ha devuelto HTTP %d"
+
+#: patcherly.php:840
+msgid "Connection unverified - status payload incomplete. Refresh status on Home."
+msgstr "Conexión sin verificar - datos de estado incompletos. Actualiza el estado en Inicio."
+
+#: patcherly.php:977
+msgid "Contacting the Patcherly API"
+msgstr "Contactando con la API de Patcherly"
+
+#: patcherly.php:978
+msgid "Requesting your connection code"
+msgstr "Solicitando tu código de conexión"
+
+#: patcherly.php:979
+msgid "Waiting for you to approve this site at the Patcherly dashboard"
+msgstr "Esperando a que apruebes este sitio en el panel de Patcherly"
+
+#: patcherly.php:980
+msgid "Saving your secure connection"
+msgstr "Guardando tu conexión segura"
+
+#: patcherly.php:981
+msgid "Connection complete"
+msgstr "Conexión completada"
+
+#: patcherly.php:984
+msgid "Connected to"
+msgstr "Conectado a"
+
+#: patcherly.php:985
+msgid "Code"
+msgstr "Código"
+
+#: patcherly.php:986
+msgid "Copy code"
+msgstr "Copiar código"
+
+#: patcherly.php:987
+msgid "Copied"
+msgstr "Copiado"
+
+#: patcherly.php:988
+msgid "Confirm your code"
+msgstr "Confirma tu código"
+
+#: patcherly.php:989
+msgid "Open the Patcherly dashboard to approve this site."
+msgstr "Abre el panel de Patcherly para aprobar este sitio."
+
+#: patcherly.php:990
+msgid "All set - reloading the page."
+msgstr "Todo listo - recargando la página."
+
+#: patcherly.php:991
+msgid "Connection failed"
+msgstr "Error de conexión"
+
+#: patcherly.php:992
+msgid "Your own site briefly couldn't talk to Patcherly. Reload and try again."
+msgstr "Tu sitio no ha podido comunicarse con Patcherly por un momento. Recarga la página e inténtalo de nuevo."
+
+#: patcherly.php:993
+msgid "Patcherly API is having trouble - try again in a minute."
+msgstr "La API de Patcherly tiene problemas - inténtalo de nuevo en un minuto."
+
+#. translators: %s: localised "Patcherly Support" link text, rendered as a mailto: anchor
+#: patcherly.php:995
+#, php-format
+msgid "Couldn't reach Patcherly. Check your internet connection and try again in a few minutes. If the issue persists contact %s."
+msgstr "No se ha podido contactar con Patcherly. Comprueba tu conexión a internet e inténtalo de nuevo en unos minutos. Si el problema continúa, contacta con %s."
+
+#: patcherly.php:996 patcherly.php:1490
+msgid "Patcherly Support"
+msgstr "el soporte de Patcherly"
+
+#: patcherly.php:998
+msgid "We couldn't reach the Patcherly API. The service may be temporarily down - please try again in a few minutes."
+msgstr "No hemos podido contactar con la API de Patcherly. Puede que el servicio no esté disponible temporalmente - inténtalo de nuevo en unos minutos."
+
+#: patcherly.php:999
+msgid "Contact Patcherly if the problem persists →"
+msgstr "Contacta con Patcherly si el problema continúa →"
+
+#: patcherly.php:1000
+msgid "API is reachable. Connect from Home before testing the signed connection."
+msgstr "La API responde. Conéctate desde Inicio antes de probar la conexión firmada."
+
+#: patcherly.php:1001
+msgid "This site isn't on Patcherly yet."
+msgstr "Este sitio todavía no está en Patcherly."
+
+#: patcherly.php:1002
+msgid "Sign up (or sign in), add this website as a Site, then click Connect with Patcherly again."
+msgstr "Regístrate (o accede), añade esta web como Sitio y vuelve a hacer clic en Conectar con Patcherly."
+
+#: patcherly.php:1003
+msgid "Sign up to Patcherly"
+msgstr "Registrarse en Patcherly"
+
+#: patcherly.php:1004
+msgid "Add a Site"
+msgstr "Añadir un sitio"
+
+#: patcherly.php:1005
+msgid "Open Patcherly Sites →"
+msgstr "Abrir los Sitios de Patcherly →"
+
+#: patcherly.php:1025
+msgid "Delete ALL pre-apply file backups on this site? You will not be able to roll back applied fixes from the Patcherly dashboard after this."
+msgstr "¿Eliminar TODAS las copias de seguridad de archivos previas a la aplicación en este sitio? Después no podrás revertir desde el panel de Patcherly las correcciones aplicadas."
+
+#: patcherly.php:1041 patcherly.php:1102
+msgid "Analyze with AI"
+msgstr "Analizar con IA"
+
+#: patcherly.php:1041
+msgid "Ask the AI to find the cause and write a patch."
+msgstr "Pide a la IA que encuentre la causa y escriba un parche."
+
+#: patcherly.php:1042 patcherly.php:1103
+msgid "Retry analysis"
+msgstr "Reintentar el análisis"
+
+#: patcherly.php:1042
+msgid "Run the analysis again after it failed."
+msgstr "Vuelve a ejecutar el análisis después de un fallo."
+
+#: patcherly.php:1043
+msgid "Re-analyze"
+msgstr "Volver a analizar"
+
+#: patcherly.php:1043
+msgid "Ask for a better patch when the last one was wrong."
+msgstr "Pide un parche mejor cuando el último era incorrecto."
+
+#: patcherly.php:1044 patcherly.php:1104
+msgid "Preview patch"
+msgstr "Ver el parche"
+
+#: patcherly.php:1044
+msgid "See the exact code change, then apply it from the error panel."
+msgstr "Consulta el cambio exacto en el código y aplícalo desde el panel del error."
+
+#: patcherly.php:1045 patcherly.php:1107
+msgid "Retry Patch"
+msgstr "Reintentar parche"
+
+#: patcherly.php:1045
+msgid "Try applying again when it did not finish."
+msgstr "Vuelve a intentar la aplicación cuando no terminó."
+
+#: patcherly.php:1046 patcherly.php:1108
+msgid "Rollback patch"
+msgstr "Revertir parche"
+
+#: patcherly.php:1046
+msgid "Undo the patch by restoring the backup taken before it."
+msgstr "Deshaz el parche restaurando la copia de seguridad hecha antes."
+
+#: patcherly.php:1047 patcherly.php:1110
+msgid "Unignore"
+msgstr "Dejar de ignorar"
+
+#: patcherly.php:1047
+msgid "Bring an ignored error back to the main list."
+msgstr "Devuelve un error ignorado a la lista principal."
+
+#: patcherly.php:1048
+msgid "Click the row"
+msgstr "Haz clic en la fila"
+
+#: patcherly.php:1048
+msgid "Open the error panel: overview, analysis and patch."
+msgstr "Abre el panel del error: resumen, análisis y parche."
+
+#: patcherly.php:1049 patcherly.php:1111
+msgid "Hide Error & Ignore"
+msgstr "Ocultar error e ignorar"
+
+#: patcherly.php:1049
+msgid "Hide it from the main list. Shown when you point at the row."
+msgstr "Ocúltalo de la lista principal. Se muestra al pasar el cursor por la fila."
+
+#: patcherly.php:1050 patcherly.php:1113
+msgid "Delete"
+msgstr "Eliminar"
+
+#: patcherly.php:1050
+msgid "Remove an error that was never patched. Shown when you point at the row."
+msgstr "Elimina un error que nunca se ha parcheado. Se muestra al pasar el cursor por la fila."
+
+#: patcherly.php:1051
+msgid "Working"
+msgstr "En curso"
+
+#: patcherly.php:1051
+msgid "Analysis, apply or rollback is running."
+msgstr "Hay un análisis, una aplicación o una reversión en marcha."
+
+#: patcherly.php:1052 patcherly.php:1120
+msgid "Waiting"
+msgstr "En espera"
+
+#: patcherly.php:1052
+msgid "Approved: waiting for your site’s connector to pick it up."
+msgstr "Aprobado: a la espera de que lo recoja el conector de tu sitio."
+
+#: patcherly.php:1053 patcherly.php:1105
+msgid "Apply patch"
+msgstr "Aplicar parche"
+
+#: patcherly.php:1053
+msgid "Apply the patch on your site, or open a GitHub pull request when Repo PRs are on."
+msgstr "Aplica el parche en tu sitio o abre una pull request de GitHub si Repo PRs está activado."
+
+#: patcherly.php:1054 patcherly.php:1106 patcherly.php:1329
+msgid "Reject patch"
+msgstr "Rechazar parche"
+
+#: patcherly.php:1054
+msgid "Turn the patch down."
+msgstr "Descarta el parche."
+
+#: patcherly.php:1055 patcherly.php:1109 patcherly.php:1347
+msgid "Mark as manually patched"
+msgstr "Marcar como corregido manualmente"
+
+#: patcherly.php:1055
+msgid "Close it because you fixed it yourself."
+msgstr "Ciérralo porque lo has corregido tú."
+
+#: patcherly.php:1056 patcherly.php:1112
+msgid "Ignore error"
+msgstr "Ignorar error"
+
+#: patcherly.php:1056
+msgid "Hide a pending error from the main list."
+msgstr "Oculta de la lista principal un error pendiente."
+
+#: patcherly.php:1057 patcherly.php:1114
+msgid "Delete error"
+msgstr "Eliminar error"
+
+#: patcherly.php:1057
+msgid "Remove an error that was never patched."
+msgstr "Elimina un error que nunca se ha parcheado."
+
+#: patcherly.php:1088
+msgid "Needs action"
+msgstr "Requiere acción"
+
+#: patcherly.php:1089
+msgid "Resolved"
+msgstr "Resueltos"
+
+#: patcherly.php:1090
+msgid "Ignored & excluded"
+msgstr "Ignorados y excluidos"
+
+#: patcherly.php:1091
+msgid "All"
+msgstr "Todos"
+
+#: patcherly.php:1092 patcherly.php:1122 patcherly.php:1249
+msgid "Error"
+msgstr "Error"
+
+#: patcherly.php:1093
+msgid "Fatal error"
+msgstr "Error fatal"
+
+#: patcherly.php:1094
+msgid "Unknown"
+msgstr "Desconocido"
+
+#: patcherly.php:1095
+msgid "severity"
+msgstr "gravedad"
+
+#: patcherly.php:1096
+msgid "event"
+msgstr "evento"
+
+#: patcherly.php:1097
+msgid "events"
+msgstr "eventos"
+
+#: patcherly.php:1098
+msgid "Suspicious"
+msgstr "Sospechoso"
+
+#: patcherly.php:1099
+msgid "Quarantined - prompt-injection markers detected; patch must not be applied"
+msgstr "En cuarentena - se han detectado indicios de inyección de prompts; el parche no debe aplicarse"
+
+#: patcherly.php:1100
+msgid "Complimentary AI fix used - upgrade on the Patcherly dashboard"
+msgstr "Corrección con IA gratuita ya usada - mejora tu plan en el panel de Patcherly"
+
+#: patcherly.php:1101
+msgid "Analysis quota reached"
+msgstr "Cuota de análisis alcanzada"
+
+#: patcherly.php:1115
+msgid "Analyzing"
+msgstr "Analizando"
+
+#: patcherly.php:1116
+msgid "Retrying"
+msgstr "Reintentando"
+
+#: patcherly.php:1117 patcherly.php:1184
+msgid "Applying"
+msgstr "Aplicando"
+
+#: patcherly.php:1118
+msgid "Awaiting PR merge"
+msgstr "Esperando la fusión de la PR"
+
+#: patcherly.php:1119 patcherly.php:1187
+msgid "Rolling back"
+msgstr "Revirtiendo"
+
+#: patcherly.php:1121
+msgid "Waiting for the connector to fetch and apply the fix"
+msgstr "Esperando a que el conector recoja y aplique la corrección"
+
+#: patcherly.php:1123 patcherly.php:1148 patcherly.php:1228 patcherly.php:1250
+msgid "Language"
+msgstr "Lenguaje"
+
+#: patcherly.php:1124 patcherly.php:1144 patcherly.php:1251
+msgid "Last seen"
+msgstr "Visto por última vez"
+
+#: patcherly.php:1125 patcherly.php:1252
+msgid "Detected"
+msgstr "Detectado"
+
+#: patcherly.php:1126 patcherly.php:1209 patcherly.php:1253
+msgid "Status"
+msgstr "Estado"
+
+#: patcherly.php:1127 patcherly.php:1254
+msgid "Action"
+msgstr "Acción"
+
+#: patcherly.php:1128
+msgid "Show all"
+msgstr "Mostrar todo"
+
+#: patcherly.php:1129
+msgid "Reset"
+msgstr "Restablecer"
+
+#: patcherly.php:1130
+msgid "Select error"
+msgstr "Seleccionar error"
+
+#: patcherly.php:1131
+msgid "Open details"
+msgstr "Abrir detalles"
+
+#: patcherly.php:1132 patcherly.php:1235
+msgid "Delete selected"
+msgstr "Eliminar seleccionados"
+
+#: patcherly.php:1133
+msgid "Showing"
+msgstr "Mostrando"
+
+#: patcherly.php:1134
+msgid "of"
+msgstr "de"
+
+#: patcherly.php:1135
+msgid "0 items"
+msgstr "0 elementos"
+
+#: patcherly.php:1136 patcherly.php:1258
+msgid "Loading…"
+msgstr "Cargando…"
+
+#: patcherly.php:1137
+msgid "Error detail sections"
+msgstr "Secciones del detalle del error"
+
+#: patcherly.php:1138 patcherly.php:1617 patcherly.php:1720 patcherly.php:4296
+msgid "Overview"
+msgstr "Resumen"
+
+#: patcherly.php:1139
+msgid "Analysis & Patch"
+msgstr "Análisis y parche"
+
+#: patcherly.php:1140
+msgid "Detail & history on the dashboard"
+msgstr "Detalle e historial en el panel"
+
+#: patcherly.php:1141
+msgid "Error log"
+msgstr "Registro de errores"
+
+#: patcherly.php:1142
+msgid "Details"
+msgstr "Detalles"
+
+#: patcherly.php:1143
+msgid "First seen"
+msgstr "Visto por primera vez"
+
+#: patcherly.php:1145
+msgid "Events"
+msgstr "Eventos"
+
+#: patcherly.php:1146
+msgid "Error type"
+msgstr "Tipo de error"
+
+#: patcherly.php:1147 patcherly.php:1218
+msgid "Severity"
+msgstr "Gravedad"
+
+#: patcherly.php:1149
+msgid "Detected in"
+msgstr "Detectado en"
+
+#: patcherly.php:1150
+msgid "What the AI found"
+msgstr "Lo que ha encontrado la IA"
+
+#: patcherly.php:1151
+msgid "AI confidence"
+msgstr "Confianza de la IA"
+
+#: patcherly.php:1152
+msgid "Proposed patch"
+msgstr "Parche propuesto"
+
+#: patcherly.php:1153
+msgid "file"
+msgstr "archivo"
+
+#: patcherly.php:1154
+msgid "files"
+msgstr "archivos"
+
+#: patcherly.php:1155
+msgid "line changed"
+msgstr "línea modificada"
+
+#: patcherly.php:1156
+msgid "lines changed"
+msgstr "líneas modificadas"
+
+#: patcherly.php:1157
+msgid "A backup of the file is saved on this server before the patch is applied. You can roll it back at any time."
+msgstr "Antes de aplicar el parche se guarda una copia de seguridad del archivo en este servidor. Puedes revertirlo en cualquier momento."
+
+#: patcherly.php:1158
+msgid "Patch memory used"
+msgstr "Memoria de parches utilizada"
+
+#: patcherly.php:1159
+msgid "A similar prior patch on your site failed, so the AI was asked to avoid repeating it."
+msgstr "Un parche similar ya falló en tu sitio, así que se ha pedido a la IA que no lo repita."
+
+#: patcherly.php:1160
+msgid "Prior error"
+msgstr "Error anterior"
+
+#: patcherly.php:1161
+msgid "File"
+msgstr "Archivo"
+
+#: patcherly.php:1162
+msgid "Why it failed"
+msgstr "Por qué falló"
+
+#: patcherly.php:1164
+msgid "Could not load the analysis:"
+msgstr "No se ha podido cargar el análisis:"
+
+#: patcherly.php:1177
+msgid "Pending"
+msgstr "Pendiente"
+
+#: patcherly.php:1178
+msgid "Pending analysis"
+msgstr "Análisis pendiente"
+
+#: patcherly.php:1179
+msgid "Analysis failed"
+msgstr "Análisis fallido"
+
+#: patcherly.php:1180
+msgid "Analyzed"
+msgstr "Analizado"
+
+#: patcherly.php:1181
+msgid "Ready to Patch"
+msgstr "Listo para aplicar"
+
+#: patcherly.php:1182
+msgid "Manual review"
+msgstr "Revisión manual"
+
+#: patcherly.php:1183
+msgid "Approved"
+msgstr "Aprobado"
+
+#: patcherly.php:1185
+msgid "Patched"
+msgstr "Corregido"
+
+#: patcherly.php:1186
+msgid "Apply failed"
+msgstr "Error al aplicar"
+
+#: patcherly.php:1188
+msgid "Rolled back"
+msgstr "Revertido"
+
+#: patcherly.php:1189
+msgid "Rollback failed"
+msgstr "Error al revertir"
+
+#: patcherly.php:1190
+msgid "Ignored"
+msgstr "Ignorado"
+
+#: patcherly.php:1191
+msgid "Excluded"
+msgstr "Excluido"
+
+#: patcherly.php:1205 patcherly.php:1600 patcherly.php:1711 patcherly.php:4301 patcherly.php:4474
+msgid "Errors"
+msgstr "Errores"
+
+#: patcherly.php:1206
+msgid "Error status"
+msgstr "Estado del error"
+
+#: patcherly.php:1207
+msgid "Filters"
+msgstr "Filtros"
+
+#: patcherly.php:1211 patcherly.php:1220
+msgid "Any"
+msgstr "Cualquiera"
+
+#: patcherly.php:1221
+msgid "Critical"
+msgstr "Crítica"
+
+#: patcherly.php:1222
+msgid "High"
+msgstr "Alta"
+
+#: patcherly.php:1223
+msgid "Medium"
+msgstr "Media"
+
+#: patcherly.php:1224
+msgid "Low"
+msgstr "Baja"
+
+#: patcherly.php:1229
+msgid "e.g. php"
+msgstr "p. ej., php"
+
+#: patcherly.php:1231
+msgid "Clear filters"
+msgstr "Borrar filtros"
+
+#: patcherly.php:1239
+msgid "Columns"
+msgstr "Columnas"
+
+#: patcherly.php:1248
+msgid "Select all errors on this page"
+msgstr "Seleccionar todos los errores de esta página"
+
+#: patcherly.php:1264 patcherly.php:1296
+msgid "Legend"
+msgstr "Leyenda"
+
+#: patcherly.php:1268
+msgid "Rows per page"
+msgstr "Filas por página"
+
+#: patcherly.php:1276
+msgid "First page"
+msgstr "Primera página"
+
+#: patcherly.php:1277
+msgid "Previous page"
+msgstr "Página anterior"
+
+#: patcherly.php:1279
+msgid "Next page"
+msgstr "Página siguiente"
+
+#: patcherly.php:1280
+msgid "Last page"
+msgstr "Última página"
+
+#: patcherly.php:1294
+msgid "Actions"
+msgstr "Acciones"
+
+#: patcherly.php:1295
+msgid "Status badges"
+msgstr "Etiquetas de estado"
+
+#: patcherly.php:1297
+msgid "What the badges and buttons mean"
+msgstr "Qué significan las etiquetas y los botones"
+
+#: patcherly.php:1298
+msgid "Status badges show where each error is. Actions are the buttons in each row and in the error panel."
+msgstr "Las etiquetas de estado muestran en qué punto está cada error. Las acciones son los botones de cada fila y del panel del error."
+
+#: patcherly.php:1299 patcherly.php:1352
+msgid "Close"
+msgstr "Cerrar"
+
+#: patcherly.php:1310
+msgid "Bad patch"
+msgstr "Parche incorrecto"
+
+#: patcherly.php:1311
+msgid "AI patch rejected as wrong - re-analyze for a better patch"
+msgstr "Parche de la IA rechazado por incorrecto - vuelve a analizar para obtener uno mejor"
+
+#: patcherly.php:1312
+msgid "The patch was rejected as wrong. Re-analyze for a better one."
+msgstr "El parche se rechazó por incorrecto. Vuelve a analizar para obtener uno mejor."
+
+#: patcherly.php:1313
+msgid "Source changed"
+msgstr "Código modificado"
+
+#: patcherly.php:1314
+msgid "Logged code no longer matches the file - Mark fixed or Delete"
+msgstr "El código registrado ya no coincide con el archivo - márcalo como corregido o elimínalo"
+
+#: patcherly.php:1315
+msgid "The code changed since the error was logged. Mark fixed if that solved it, or Delete."
+msgstr "El código ha cambiado desde que se registró el error. Márcalo como corregido si eso lo resolvió, o elimínalo."
+
+#: patcherly.php:1316
+msgid "Stale patch"
+msgstr "Parche obsoleto"
+
+#: patcherly.php:1317
+msgid "Live file no longer matches the patch pre-image - Mark fixed or Delete"
+msgstr "El archivo publicado ya no coincide con la versión original del parche - márcalo como corregido o elimínalo"
+
+#: patcherly.php:1318
+msgid "The file changed after the patch was written, so it can’t be applied. Mark fixed or Delete."
+msgstr "El archivo ha cambiado después de escribir el parche, así que no se puede aplicar. Marca el error como corregido o elimínalo."
+
+#: patcherly.php:1319
+msgid "Patch not needed"
+msgstr "Parche innecesario"
+
+#: patcherly.php:1320
+msgid "AI patch rejected as not needed - kept in the ignored list"
+msgstr "Parche de la IA rechazado por innecesario - se conserva en la lista de ignorados"
+
+#: patcherly.php:1321
+msgid "Manually fixed"
+msgstr "Corregido manualmente"
+
+#: patcherly.php:1322
+msgid "Resolved without applying the AI patch through Patcherly"
+msgstr "Resuelto sin aplicar el parche de la IA desde Patcherly"
+
+#: patcherly.php:1323
+msgid "Not patchable"
+msgstr "No se puede parchear"
+
+#: patcherly.php:1324
+msgid "Analysis finished without a draft patch."
+msgstr "El análisis ha terminado sin un borrador de parche."
+
+#: patcherly.php:1325
+msgid "The AI could not write a safe patch. Fix it yourself, then Mark fixed or Delete."
+msgstr "La IA no ha podido escribir un parche seguro. Corrige el error tú y después márcalo como corregido o elimínalo."
+
+#: patcherly.php:1326
+msgid "Insufficient context"
+msgstr "Contexto insuficiente"
+
+#: patcherly.php:1327
+msgid "Analysis finished but could not gather enough source context to propose a patch. When Patcherly lists the needed files, use Provide materials to paste them and continue."
+msgstr "El análisis ha terminado, pero no ha podido reunir suficiente código fuente para proponer un parche. Cuando Patcherly indique los archivos necesarios, usa Provide materials para pegarlos y continuar."
+
+#: patcherly.php:1328
+msgid "The AI needs more source code. Use Provide materials on your dashboard to paste the files it asked for."
+msgstr "La IA necesita más código fuente. Usa Provide materials en tu panel para pegar los archivos que ha pedido."
+
+#: patcherly.php:1330
+msgid "How did you want to close this error? Your choice is recorded for metrics."
+msgstr "¿Cómo quieres cerrar este error? Tu elección se guarda para las métricas."
+
+#: patcherly.php:1331
+msgid "I fixed it myself"
+msgstr "Lo he corregido yo"
+
+#: patcherly.php:1332
+msgid "You resolved this without applying the AI patch through Patcherly."
+msgstr "Has resuelto el error sin aplicar el parche de la IA desde Patcherly."
+
+#: patcherly.php:1333
+msgid "The patch is wrong"
+msgstr "El parche es incorrecto"
+
+#: patcherly.php:1334
+msgid "Keep on the Errors list as Analyzed with a Bad patch badge. Approve stays hidden until you Re-analyze."
+msgstr "Se mantiene en la lista de errores como Analizado con la etiqueta Parche incorrecto. La aprobación queda oculta hasta que vuelvas a analizar."
+
+#: patcherly.php:1335
+msgid "The analysis is wrong"
+msgstr "El análisis es incorrecto"
+
+#: patcherly.php:1336
+msgid "Root cause looks wrong. Keep as Analyzed with Bad patch; Re-analyze when ready."
+msgstr "La causa parece equivocada. Se mantiene como Analizado con Parche incorrecto; vuelve a analizar cuando quieras."
+
+#: patcherly.php:1337
+msgid "Both are wrong"
+msgstr "Ambos son incorrectos"
+
+#: patcherly.php:1338
+msgid "Both the diagnosis and the patch are wrong. Keep as Analyzed with Bad patch; Re-analyze when ready."
+msgstr "El diagnóstico y el parche son incorrectos. Se mantiene como Analizado con Parche incorrecto; vuelve a analizar cuando quieras."
+
+#: patcherly.php:1339
+msgid "I don’t want or need to fix this"
+msgstr "No quiero o no necesito corregir esto"
+
+#: patcherly.php:1340
+msgid "Close without fixing - moved to the ignored list with a Patch not needed badge."
+msgstr "Cerrar sin corregir - pasa a la lista de ignorados con la etiqueta Parche innecesario."
+
+#: patcherly.php:1341
+msgid "How did you fix it?"
+msgstr "¿Cómo lo has corregido?"
+
+#: patcherly.php:1342
+msgid "Used Patcherly fix suggestion"
+msgstr "Con la sugerencia de Patcherly"
+
+#: patcherly.php:1343
+msgid "You applied or recreated the suggested fix yourself."
+msgstr "Has aplicado o recreado tú la corrección sugerida."
+
+#: patcherly.php:1344
+msgid "My own code"
+msgstr "Con mi propio código"
+
+#: patcherly.php:1345
+msgid "You patched it with your own approach, not the AI suggestion."
+msgstr "Lo has corregido a tu manera, no con la sugerencia de la IA."
+
+#: patcherly.php:1348
+msgid "Confirm this error is resolved without another apply attempt."
+msgstr "Confirma que este error está resuelto sin otro intento de aplicación."
+
+#: patcherly.php:1349
+msgid "Bad patch - kept as analyzed. Re-analyze when ready."
+msgstr "Parche incorrecto - se mantiene como analizado. Vuelve a analizar cuando quieras."
+
+#: patcherly.php:1350
+msgid "Patch not needed - moved to ignored."
+msgstr "Parche innecesario - movido a ignorados."
+
+#: patcherly.php:1351
+msgid "Marked as manually fixed."
+msgstr "Marcado como corregido manualmente."
+
+#: patcherly.php:1458
+msgid "Last 30 days (demo)"
+msgstr "Últimos 30 días (demo)"
+
+#: patcherly.php:1461
+msgid "Connect to see metrics"
+msgstr "Conéctate para ver las métricas"
+
+#: patcherly.php:1462
+msgid "Connect to see audit events"
+msgstr "Conéctate para ver los eventos de auditoría"
+
+#: patcherly.php:1463
+msgid "No audit events yet for this site"
+msgstr "Aún no hay eventos de auditoría en este sitio"
+
+#: patcherly.php:1464
+msgid "Connect to see recent errors"
+msgstr "Conéctate para ver los errores recientes"
+
+#: patcherly.php:1465
+msgid "No recent errors for this site"
+msgstr "No hay errores recientes en este sitio"
+
+#. translators: %d: number of days of logs scanned when the site was connected
+#: patcherly.php:1467
+#, php-format
+msgid "From the last %d days of your logs, read once when you connected. These old errors are not in your error list; if one happens again, Patcherly catches it."
+msgstr "De los últimos %d días de tus registros, leídos una sola vez al conectar. Estos errores antiguos no están en tu lista; si alguno se repite, Patcherly lo detecta."
+
+#: patcherly.php:1468
+msgid "Issues"
+msgstr "Problemas"
+
+#: patcherly.php:1469
+msgid "Fatal errors"
+msgstr "Errores fatales"
+
+#: patcherly.php:1470
+msgid "Last 7 days"
+msgstr "Últimos 7 días"
+
+#: patcherly.php:1471
+msgid "1 deprecation warning that will break on a newer PHP version."
+msgstr "1 aviso de función obsoleta que fallará en una versión más reciente de PHP."
+
+#. translators: %d: number of deprecation warnings found in the logs
+#: patcherly.php:1473
+#, php-format
+msgid "%d deprecation warnings that will break on a newer PHP version."
+msgstr "%d avisos de funciones obsoletas que fallarán en una versión más reciente de PHP."
+
+#: patcherly.php:1474
+msgid "By hand"
+msgstr "A mano"
+
+#: patcherly.php:1475
+msgid "With Patcherly"
+msgstr "Con Patcherly"
+
+#: patcherly.php:1476
+msgid "Fixing the fatal errors"
+msgstr "Corregir los errores fatales"
+
+#: patcherly.php:1477
+msgid "review"
+msgstr "revisión"
+
+#: patcherly.php:1478
+msgid "Lost sales while the store was down"
+msgstr "Ventas perdidas mientras la tienda no funcionaba"
+
+#. translators: %s: money lost per hour while the store is down
+#: patcherly.php:1480
+#, php-format
+msgid "%s lost per hour down"
+msgstr "%s perdidos por hora de caída"
+
+#: patcherly.php:1481
+msgid "No fatal errors in your logs: the store line shows one typical fatal error."
+msgstr "No hay errores fatales en tus registros: la línea de la tienda muestra un error fatal típico."
+
+#: patcherly.php:1482
+msgid "Unavailable"
+msgstr "No disponible"
+
+#: patcherly.php:1483 patcherly.php:2922
+msgid "Plan"
+msgstr "Plan"
+
+#: patcherly.php:1484 patcherly.php:3625
+msgid "Loading Workspace info"
+msgstr "Cargando la información del espacio de trabajo"
+
+#: patcherly.php:1485 patcherly.php:3763
+msgid "Last 30 days"
+msgstr "Últimos 30 días"
+
+#: patcherly.php:1486
+msgid "Usage resets on"
+msgstr "El uso se reinicia el"
+
+#: patcherly.php:1487
+msgid "Fixes used: unlimited on your plan"
+msgstr "Correcciones usadas: ilimitadas en tu plan"
+
+#: patcherly.php:1488
+msgid "System"
+msgstr "Sistema"
+
+#: patcherly.php:1489 patcherly.php:3631
+msgid "Connector"
+msgstr "Conector"
+
+#: patcherly.php:1491
+msgid "Superadmin"
+msgstr "Superadmin"
+
+#: patcherly.php:1492
+msgid "Workspace admin"
+msgstr "Administrador del espacio de trabajo"
+
+#: patcherly.php:1493
+msgid "View in dashboard"
+msgstr "Ver en el panel"
+
+#: patcherly.php:1494 patcherly.php:3692
+msgid "Monitoring live for bugs"
+msgstr "Monitorización de bugs en directo"
+
+#: patcherly.php:1495 patcherly.php:3693
+msgid "Monitoring paused"
+msgstr "Monitorización en pausa"
+
+#: patcherly.php:1496
+msgid "All systems OK"
+msgstr "Todos los sistemas funcionan"
+
+#: patcherly.php:1497
+msgid "Patcherly is monitoring this site"
+msgstr "Patcherly está monitorizando este sitio"
+
+#: patcherly.php:1498
+msgid "Finish setup to stay protected"
+msgstr "Termina la configuración para seguir protegido"
+
+#: patcherly.php:1499 patcherly.php:3687
+msgid "Not monitoring yet"
+msgstr "Todavía sin monitorizar"
+
+#: patcherly.php:1500
+msgid "Connection unverified"
+msgstr "Conexión sin verificar"
+
+#: patcherly.php:1501
+msgid "Cannot reach Patcherly"
+msgstr "No se puede contactar con Patcherly"
+
+#: patcherly.php:1502
+msgid "Log monitoring needs attention"
+msgstr "La monitorización de registros requiere atención"
+
+#: patcherly.php:1503
+msgid "No errors detected yet. Quiet is normal. <strong>Keep this plugin active</strong> so Patcherly can catch the next bug."
+msgstr "Aún no se han detectado errores. La calma es normal. <strong>Mantén este plugin activo</strong> para que Patcherly detecte el próximo bug."
+
+#: patcherly.php:1504
+msgid "Open bugs are waiting for review. Patcherly is still watching this site for new issues."
+msgstr "Hay bugs abiertos pendientes de revisión. Patcherly sigue vigilando este sitio."
+
+#: patcherly.php:1505 patcherly.php:3690
+msgid "Use Connect above so Patcherly can watch for bugs around the clock. Keep the plugin active even when you see no errors - quiet means it is working."
+msgstr "Usa Conectar, más arriba, para que Patcherly vigile los bugs a todas horas. Mantén el plugin activo aunque no veas errores - la calma significa que funciona."
+
+#: patcherly.php:1506
+msgid "Use Re-Connect Account above so monitoring can continue."
+msgstr "Usa Reconectar cuenta, más arriba, para que la monitorización pueda continuar."
+
+#: patcherly.php:1507
+msgid "Connected and watching logs. Enable Emergency Rescue in Settings so Patcherly can still help after a white screen."
+msgstr "Conectado y vigilando los registros. Activa Emergency Rescue en Ajustes para que Patcherly pueda ayudarte incluso tras una pantalla blanca."
+
+#: patcherly.php:1508
+msgid "The Patcherly API is unreachable right now. Check the server URL in Settings, or wait while the plugin keeps trying."
+msgstr "Ahora mismo no se puede contactar con la API de Patcherly. Comprueba la URL del servidor en Ajustes o espera mientras el plugin lo sigue intentando."
+
+#: patcherly.php:1509
+msgid "No log paths are active for this site. Review log monitoring paths in Settings."
+msgstr "No hay rutas de registro activas en este sitio. Revisa las rutas monitorizadas en Ajustes."
+
+#: patcherly.php:1510
+msgid "Open Settings →"
+msgstr "Abrir Ajustes →"
+
+#: patcherly.php:1511 patcherly.php:4322
+msgid "Connected"
+msgstr "Conectado"
+
+#: patcherly.php:1512
+msgid "Logs watched"
+msgstr "Registros vigilados"
+
+#: patcherly.php:1513
+msgid "Emergency Rescue"
+msgstr "Emergency Rescue"
+
+#: patcherly.php:1514
+msgid "No open bugs"
+msgstr "Sin bugs abiertos"
+
+#: patcherly.php:1515
+msgid "Open bugs"
+msgstr "Bugs abiertos"
+
+#: patcherly.php:1516
+msgid "Connect required"
+msgstr "Conexión necesaria"
+
+#: patcherly.php:1517
+msgid "Rescue off"
+msgstr "Rescue desactivado"
+
+#: patcherly.php:1518
+msgid "Rescue pending"
+msgstr "Rescue pendiente"
+
+#: patcherly.php:1549
+msgid "API is down: Retry in a few minutes."
+msgstr "La API no funciona: inténtalo de nuevo en unos minutos."
+
+#: patcherly.php:1551
+msgid "AI fixes can be wrong. Applying this patch is your decision, so review it first."
+msgstr "Las correcciones de la IA pueden ser erróneas. Aplicar este parche es decisión tuya, así que revísalo antes."
+
+#: patcherly.php:1552 patcherly.php:4379
+msgid "Terms"
+msgstr "Términos"
+
+#: patcherly.php:1594 patcherly.php:1701 patcherly.php:1706
+msgid "Patcherly"
+msgstr "Patcherly"
+
+#: patcherly.php:1604 patcherly.php:1616
+msgid "Patcherly - Home"
+msgstr "Patcherly - Inicio"
+
+#: patcherly.php:1626
+msgid "Patcherly - Errors"
+msgstr "Patcherly - Errores"
+
+#: patcherly.php:1635
+msgid "Patcherly - Settings"
+msgstr "Patcherly - Ajustes"
+
+#: patcherly.php:1647
+msgid "Patcherly - Demo"
+msgstr "Patcherly - Demo"
+
+#: patcherly.php:1663
+msgid "Patcherly - Debug"
+msgstr "Patcherly - Depuración"
+
+#: patcherly.php:1757 patcherly.php:4378
+msgid "Dashboard"
+msgstr "Panel"
+
+#: patcherly.php:1764 patcherly.php:4349 patcherly.php:4376
+msgid "Help"
+msgstr "Ayuda"
+
+#: patcherly.php:1772
+msgid "Support"
+msgstr "Soporte"
+
+#. translators: 1: HTTP status code, 2: API error detail
+#: patcherly.php:1900
+#, php-format
+msgid "Upstream HTTP %1$d: %2$s"
+msgstr "HTTP de origen %1$d: %2$s"
+
+#. translators: %d: HTTP status code returned by the server
+#: patcherly.php:1906
+#, php-format
+msgid "Upstream HTTP %d"
+msgstr "HTTP de origen %d"
+
+#: patcherly.php:2097
+msgid "Patcherly storage web exposure"
+msgstr "Exposición web del almacenamiento de Patcherly"
+
+#: patcherly.php:2105
+msgid "Patcherly storage is not publicly downloadable"
+msgstr "El almacenamiento de Patcherly no se puede descargar públicamente"
+
+#: patcherly.php:2108
+msgid "Security"
+msgstr "Seguridad"
+
+#: patcherly.php:2111
+msgid "Backup and cache files under uploads/patcherly are blocked from direct HTTP access."
+msgstr "Los archivos de copia de seguridad y caché en uploads/patcherly están bloqueados para el acceso HTTP directo."
+
+#: patcherly.php:2122
+msgid "Optional vhost hardening recommended"
+msgstr "Protección opcional del vhost recomendada"
+
+#: patcherly.php:2124
+msgid "Patcherly has already secured storage folders with .htaccess and web.config, but a canary file under uploads/patcherly returned HTTP 200 - common on Nginx or Apache with AllowOverride None. For defense in depth (recommended for any plugin that stores backups), add a vhost deny for uploads/patcherly. PATCHERLY_BACKUP_ROOT only moves backups; queue, fix-cache, locks, and emergency.log stay under uploads."
+msgstr "Patcherly ya ha protegido las carpetas de almacenamiento con .htaccess y web.config, pero un archivo de prueba en uploads/patcherly ha devuelto HTTP 200 - habitual en Nginx o en Apache con AllowOverride None. Como defensa en profundidad (recomendada para cualquier plugin que guarde copias de seguridad), bloquea uploads/patcherly en el vhost. PATCHERLY_BACKUP_ROOT solo mueve las copias de seguridad; la cola, la caché de correcciones, los bloqueos y emergency.log siguen en uploads."
+
+#: patcherly.php:2126 patcherly.php:3946
+msgid "Hardening guide"
+msgstr "Guía de protección"
+
+#: patcherly.php:2159
+msgid "Patcherly API endpoint"
+msgstr "Dirección de la API de Patcherly"
+
+#: patcherly.php:2160
+msgid "Errors cache TTL (seconds)"
+msgstr "Duración de la caché de errores (segundos)"
+
+#: patcherly.php:2161
+msgid "Cleanup on uninstall"
+msgstr "Limpieza al desinstalar"
+
+#: patcherly.php:2162
+msgid "Demo submenu"
+msgstr "Submenú Demo"
+
+#: patcherly.php:2163
+msgid "Admin top bar shield"
+msgstr "Escudo en la barra de administración"
+
+#: patcherly.php:2164
+msgid "Debug mode (local diagnostics)"
+msgstr "Modo de depuración (diagnóstico local)"
+
+#: patcherly.php:2166
+msgid "Emergency debug log (wp-config)"
+msgstr "Registro de depuración de emergencia (wp-config)"
+
+#: patcherly.php:2169
+msgid "Rescue must-use plugin"
+msgstr "Plugin imprescindible Rescue"
+
+#: patcherly.php:2172
+msgid "Block public access to storage"
+msgstr "Bloquear el acceso público al almacenamiento"
+
+#: patcherly.php:2174
+msgid "Pre-apply file backups"
+msgstr "Copias de seguridad de archivos previas a la aplicación"
+
+#: patcherly.php:2175
+msgid "Site context for the AI"
+msgstr "Contexto del sitio para la IA"
+
+#: patcherly.php:2179
+msgid "Power-user options. The defaults work for nearly every site - only change these when support asks you to or you are diagnosing a connectivity issue."
+msgstr "Opciones para usuarios avanzados. Los valores predeterminados sirven para casi todos los sitios - cámbialos solo si el soporte te lo pide o si estás diagnosticando un problema de conexión."
+
+#. translators: %s: default production API host
+#: patcherly.php:2231
+#, php-format
+msgid "Used for every outbound Patcherly call (errors, detection, OAuth token refresh). Defaults to %s when empty. Don't change unless instructed by Patcherly Support."
+msgstr "Se usa en todas las llamadas salientes a Patcherly (errores, detección, renovación del token OAuth). Valor predeterminado si está vacío: %s. No la cambies salvo que te lo indique el soporte de Patcherly."
+
+#: patcherly.php:2240
+msgid "Show the Demo submenu in the Patcherly admin menu"
+msgstr "Mostrar el submenú Demo en el menú de administración de Patcherly"
+
+#: patcherly.php:2241
+msgid "Shows a local Demo Errors page (no API, AI, or database writes). Turn off when you no longer need it."
+msgstr "Muestra una página de errores de demostración local (sin API, IA ni escrituras en la base de datos). Desactívala cuando ya no la necesites."
+
+#: patcherly.php:2250
+msgid "Show the Patcherly shield in the WordPress admin top bar"
+msgstr "Mostrar el escudo de Patcherly en la barra de administración de WordPress"
+
+#: patcherly.php:2251
+msgid "Quick access to Patcherly Home, Errors, Settings, and dashboard links from any wp-admin screen. The badge shows pending errors awaiting action."
+msgstr "Acceso rápido a Inicio, Errores, Ajustes y a los enlaces del panel de Patcherly desde cualquier pantalla de wp-admin. El indicador muestra los errores pendientes de acción."
+
+#: patcherly.php:2263
+msgid "Enable local debug log of Patcherly API calls"
+msgstr "Activar el registro de depuración local de las llamadas a la API de Patcherly"
+
+#. translators: %d is the maximum number of debug entries kept locally
+#: patcherly.php:2266
+#, php-format
+msgid "Logs call metadata only (no tokens or bodies), up to %d entries, stored locally and deleted when you turn this off."
+msgstr "Registra solo los metadatos de las llamadas (sin tokens ni contenidos), hasta %d entradas, guardadas localmente y eliminadas al desactivarlo."
+
+#: patcherly.php:2270
+msgid "Open the Debug page →"
+msgstr "Abrir la página Depuración →"
+
+#: patcherly.php:2276
+msgid "Delete all locally captured Patcherly debug log entries?"
+msgstr "¿Eliminar todas las entradas del registro de depuración de Patcherly guardadas localmente?"
+
+#: patcherly.php:2276
+msgid "Flush all debug logs"
+msgstr "Vaciar todos los registros de depuración"
+
+#: patcherly.php:2288
+msgid "We only collect technical site info (versions, and optionally plugin and theme names). No database content or user data is sent."
+msgstr "Solo recopilamos información técnica del sitio (versiones y, opcionalmente, nombres de plugins y del tema). No se envía contenido de la base de datos ni datos de usuarios."
+
+#: patcherly.php:2294
+msgid "Full - share your active plugins, theme, custom post types, WooCommerce status, and server / database info. Recommended for the best AI suggestions."
+msgstr "Completo - comparte tus plugins activos, tema, tipos de contenido personalizados, estado de WooCommerce e información del servidor y la base de datos. Recomendado para obtener las mejores sugerencias de la IA."
+
+#: patcherly.php:2297
+msgid "Minimal - share only the WordPress version, PHP version, and database version."
+msgstr "Mínimo - comparte solo las versiones de WordPress, PHP y la base de datos."
+
+#: patcherly.php:2300
+msgid "Off (default) - share nothing. The AI sees only the error message itself."
+msgstr "Desactivado (predeterminado) - no comparte nada. La IA solo ve el mensaje de error."
+
+#. translators: %s: anchor link to the help page section on context collection
+#: patcherly.php:2305
+#, php-format
+msgid "You can change this at any time. %s"
+msgstr "Puedes cambiarlo en cualquier momento. %s"
+
+#: patcherly.php:2306
+msgid "Read what each tier sends →"
+msgstr "Consulta qué envía cada nivel →"
+
+#: patcherly.php:2325
+msgid "View collected context →"
+msgstr "Ver el contexto recopilado →"
+
+#: patcherly.php:2328 patcherly.php:2495
+msgid "Refresh site context"
+msgstr "Actualizar el contexto del sitio"
+
+#: patcherly.php:2347
+msgid "Never"
+msgstr "Nunca"
+
+#: patcherly.php:2350
+msgid "Collected site context"
+msgstr "Contexto del sitio recopilado"
+
+#: patcherly.php:2352
+msgid "What this site shares now (based on your consent tier) and the last copy stored on Patcherly after an upload."
+msgstr "Lo que este sitio comparte ahora (según tu nivel de consentimiento) y la última copia guardada en Patcherly tras un envío."
+
+#: patcherly.php:2355
+msgid "Last collected:"
+msgstr "Última recopilación:"
+
+#: patcherly.php:2381
+msgid "Current Plan:"
+msgstr "Plan actual:"
+
+#: patcherly.php:2391 patcherly.php:2399
+msgid "Billing"
+msgstr "Facturación"
+
+#: patcherly.php:2400
+msgid "upgrade for more limits & features"
+msgstr "mejora tu plan para tener más límites y funciones"
+
+#: patcherly.php:2482
+msgid "Site connected to Patcherly"
+msgstr "Sitio conectado a Patcherly"
+
+#: patcherly.php:2494 patcherly.php:3641
+msgid "Disconnect"
+msgstr "Desconectar"
+
+#: patcherly.php:2498
+msgid "Sends an optional plugin/theme/environment snapshot to improve AI fixes. Nothing uploads automatically."
+msgstr "Envía una instantánea opcional de plugins, tema y entorno para mejorar las correcciones de la IA. No se envía nada automáticamente."
+
+#: patcherly.php:2507
+msgid "Sign-in expired. Click <strong>Re-Connect Account</strong> to clear the old connection and pair this site again."
+msgstr "La sesión ha caducado. Haz clic en <strong>Reconectar cuenta</strong> para borrar la conexión anterior y volver a vincular este sitio."
+
+#: patcherly.php:2511
+msgid "Re-Connect Account"
+msgstr "Reconectar cuenta"
+
+#: patcherly.php:2521
+msgid "Not connected. Click <strong>Connect with Patcherly</strong> to link this site."
+msgstr "No conectado. Haz clic en <strong>Conectar con Patcherly</strong> para vincular este sitio."
+
+#: patcherly.php:2524 patcherly.php:8492
+msgid "Connect with Patcherly"
+msgstr "Conectar con Patcherly"
+
+#: patcherly.php:2540
+msgid "0 disables caching"
+msgstr "0 desactiva la caché"
+
+#: patcherly.php:2549
+msgid "Remove all Patcherly data on uninstall"
+msgstr "Eliminar todos los datos de Patcherly al desinstalar"
+
+#: patcherly.php:2550
+msgid "Deletes saved settings and the wp-content/uploads/patcherly/ folder (including pre-apply backups). The Rescue must-use file is always removed on uninstall; deactivating only removes Rescue while keeping your settings and backups."
+msgstr "Elimina los ajustes guardados y la carpeta wp-content/uploads/patcherly/ (incluidas las copias de seguridad previas a la aplicación). El archivo imprescindible de Rescue siempre se elimina al desinstalar; al desactivar solo se elimina Rescue y se conservan tus ajustes y copias de seguridad."
+
+#: patcherly.php:2562
+msgid "Patcherly snippet present"
+msgstr "Fragmento de Patcherly presente"
+
+#: patcherly.php:2563
+msgid "Logging already configured (manual)"
+msgstr "Registro ya configurado (manualmente)"
+
+#: patcherly.php:2564
+msgid "Snippet not present"
+msgstr "Fragmento no presente"
+
+#: patcherly.php:2565
+msgid "wp-config.php not readable"
+msgstr "No se puede leer wp-config.php"
+
+#: patcherly.php:2570
+msgid "Enables WordPress debug logging at wp-content/debug.log so PHP fatal errors are recorded even when your theme cannot load. Deprecations and notices are not shown on screen (wp-admin or visitors) and are not written to the log. Apply snippet now removes conflicting WP_DEBUG and ini_set logging/display lines, then inserts the Patcherly block. Re-apply after updating the plugin if an older snippet is still in wp-config.php."
+msgstr "Activa el registro de depuración de WordPress en wp-content/debug.log para guardar los errores fatales de PHP aunque tu tema no cargue. Los avisos de funciones obsoletas y las notificaciones no se muestran en pantalla (wp-admin o visitantes) ni se escriben en el registro. Aplicar fragmento ahora quita las líneas de WP_DEBUG e ini_set que entran en conflicto e inserta el bloque de Patcherly. Vuelve a aplicarlo después de actualizar el plugin si aún queda un fragmento antiguo en wp-config.php."
+
+#: patcherly.php:2574 patcherly.php:2609
+msgid "Status:"
+msgstr "Estado:"
+
+#: patcherly.php:2576
+msgid "Your wp-config.php already enables PHP error logging (for example via ini_set or WP_DEBUG_LOG). Patcherly will use your existing log - no snippet is required."
+msgstr "Tu wp-config.php ya activa el registro de errores de PHP (por ejemplo, con ini_set o WP_DEBUG_LOG). Patcherly usará tu registro actual - no hace falta ningún fragmento."
+
+#: patcherly.php:2580
+msgid "Your wp-config.php already enables PHP error logging at wp-content/debug.log. Patcherly will use that log - no snippet is required unless you want the Patcherly-managed block."
+msgstr "Tu wp-config.php ya activa el registro de errores de PHP en wp-content/debug.log. Patcherly usará ese registro - no hace falta ningún fragmento, salvo que quieras el bloque gestionado por Patcherly."
+
+#: patcherly.php:2584
+msgid "Allow Patcherly to write the snippet to wp-config.php when I click Apply snippet now"
+msgstr "Permitir que Patcherly escriba el fragmento en wp-config.php cuando haga clic en Aplicar fragmento ahora"
+
+#: patcherly.php:2585
+msgid "Tick autowrite, then click Apply snippet now - your choice is saved automatically when you apply (no separate Save Settings step)."
+msgstr "Marca la escritura automática y haz clic en Aplicar fragmento ahora - tu elección se guarda automáticamente al aplicar (sin pasar por Guardar ajustes)."
+
+#: patcherly.php:2587
+msgid "Apply snippet now"
+msgstr "Aplicar fragmento ahora"
+
+#: patcherly.php:2597
+msgid "Root .htaccess hardening present"
+msgstr "Protección presente en el .htaccess raíz"
+
+#: patcherly.php:2598
+msgid "Not hardened in root .htaccess (storage may be web-readable)"
+msgstr "Sin protección en el .htaccess raíz (el almacenamiento puede ser legible desde la web)"
+
+#: patcherly.php:2599
+msgid "Site root .htaccess not readable"
+msgstr "No se puede leer el .htaccess raíz del sitio"
+
+#: patcherly.php:2600
+msgid "Storage canary is not HTTP 200 - likely blocked by server or vhost"
+msgstr "El archivo de prueba del almacenamiento no devuelve HTTP 200 - probablemente bloqueado por el servidor o el vhost"
+
+#: patcherly.php:2605
+msgid "Patcherly writes deny rules inside uploads/patcherly/, but many hosts (Nginx, Apache without AllowOverride) still serve those files. This adds a RewriteRule block to your site root .htaccess - the same opt-in pattern as the wp-config debug snippet."
+msgstr "Patcherly escribe reglas de bloqueo en uploads/patcherly/, pero muchos alojamientos (Nginx, Apache sin AllowOverride) siguen sirviendo esos archivos. Esta opción añade un bloque RewriteRule al .htaccess raíz de tu sitio - solo con tu consentimiento, igual que el fragmento de depuración de wp-config."
+
+#. translators: %d: HTTP status code from the storage canary probe
+#: patcherly.php:2613
+#, php-format
+msgid "Storage canary probe returned HTTP %d."
+msgstr "La prueba del almacenamiento ha devuelto HTTP %d."
+
+#: patcherly.php:2618
+msgid "Allow Patcherly to write the hardening snippet to site root .htaccess when I click Apply hardening snippet"
+msgstr "Permitir que Patcherly escriba el fragmento de protección en el .htaccess raíz del sitio cuando haga clic en Aplicar fragmento de protección"
+
+#: patcherly.php:2620
+msgid "Apply hardening snippet"
+msgstr "Aplicar fragmento de protección"
+
+#: patcherly.php:2629
+msgid "Before each applied fix, Patcherly stores a copy of affected files here so you can roll back from the dashboard. Retention is indefinite until you delete them."
+msgstr "Antes de aplicar cada corrección, Patcherly guarda aquí una copia de los archivos afectados para que puedas revertirla desde el panel. Se conservan hasta que las elimines."
+
+#: patcherly.php:2633
+msgid "Disk used:"
+msgstr "Espacio en disco usado:"
+
+#: patcherly.php:2634
+msgid "Backup sets:"
+msgstr "Conjuntos de copias:"
+
+#: patcherly.php:2635
+msgid "Delete all file backups"
+msgstr "Eliminar todas las copias de seguridad de archivos"
+
+#: patcherly.php:2636
+msgid "Permanently removes pre-apply snapshots under wp-content/uploads/patcherly/backups/. Rollback from the Patcherly Errors page will no longer be possible for fixes that relied on those files."
+msgstr "Elimina de forma permanente las copias previas a la aplicación en wp-content/uploads/patcherly/backups/. Ya no será posible revertir desde la página Errores de Patcherly las correcciones que dependían de esos archivos."
+
+#: patcherly.php:2650
+msgid "Installs a small must-use helper so Patcherly can still roll back if the main plugin cannot load."
+msgstr "Instala un pequeño plugin imprescindible para que Patcherly pueda revertir cambios aunque el plugin principal no cargue."
+
+#: patcherly.php:2656
+msgid "Keep Emergency Rescue enabled (must-use plugin)"
+msgstr "Mantener Emergency Rescue activado (plugin imprescindible)"
+
+#: patcherly.php:2659
+msgid "Rescue MU-plugin is installed."
+msgstr "El plugin imprescindible Rescue está instalado."
+
+#: patcherly.php:2664
+msgid "Reinstall Rescue MU-plugin"
+msgstr "Reinstalar el plugin imprescindible Rescue"
+
+#: patcherly.php:2667
+msgid "Emergency Rescue could not install. Check file permissions, then retry from Settings."
+msgstr "No se ha podido instalar Emergency Rescue. Comprueba los permisos de archivos y vuelve a intentarlo desde Ajustes."
+
+#: patcherly.php:2673
+msgid "Install Rescue MU-plugin now"
+msgstr "Instalar ahora el plugin imprescindible Rescue"
+
+#: patcherly.php:2871 patcherly.php:2997
+msgid "Not connected yet. Connect on Home to load status."
+msgstr "Todavía no conectado. Conéctate en Inicio para cargar el estado."
+
+#: patcherly.php:2875 patcherly.php:3613 patcherly.php:4323
+msgid "Not connected"
+msgstr "No conectado"
+
+#: patcherly.php:2909
+msgid "Plugin version"
+msgstr "Versión del plugin"
+
+#: patcherly.php:2910
+msgid "API"
+msgstr "API"
+
+#: patcherly.php:2911
+msgid "OAuth"
+msgstr "OAuth"
+
+#: patcherly.php:2914
+msgid "Scopes"
+msgstr "Ámbitos"
+
+#: patcherly.php:2915
+msgid "Permissions from when you connected. They stay until you disconnect."
+msgstr "Permisos concedidos al conectar. Se mantienen hasta que te desconectes."
+
+#: patcherly.php:2920
+msgid "Request signing"
+msgstr "Firma de peticiones"
+
+#: patcherly.php:2921 patcherly.php:3623
+msgid "Workspace"
+msgstr "Espacio de trabajo"
+
+#: patcherly.php:2923 patcherly.php:3629
+msgid "Site"
+msgstr "Sitio"
+
+#: patcherly.php:2924
+msgid "Last connected"
+msgstr "Última conexión"
+
+#: patcherly.php:2925
+msgid "Rescue mode"
+msgstr "Modo Rescue"
+
+#: patcherly.php:2929 patcherly.php:2968
+msgid "Change in Settings →"
+msgstr "Cambiar en Ajustes →"
+
+#: patcherly.php:2936
+msgid "Test Mode"
+msgstr "Test Mode"
+
+#. translators: %s: anchor link to /targets on the Patcherly dashboard
+#: patcherly.php:2944
+#, php-format
+msgid "Off - open from %s to send a sample event."
+msgstr "Desactivado - ábrelo desde %s para enviar un evento de ejemplo."
+
+#: patcherly.php:2945
+msgid "Patcherly dashboard"
+msgstr "el panel de Patcherly"
+
+#: patcherly.php:2956
+msgid "Dry-run"
+msgstr "Dry-run"
+
+#: patcherly.php:2960
+msgid "Context sharing"
+msgstr "Contexto compartido"
+
+#: patcherly.php:2979 patcherly.php:3025
+msgid "Not checked yet."
+msgstr "Todavía sin comprobar."
+
+#: patcherly.php:2981
+msgid "Not connected. Use Connect with Patcherly above, or click Refresh to check API reachability without connecting."
+msgstr "No conectado. Usa Conectar con Patcherly, más arriba, o haz clic en Actualizar para comprobar si la API responde sin conectarte."
+
+#: patcherly.php:2984 patcherly.php:3030 patcherly.php:4478
+msgid "Refresh"
+msgstr "Actualizar"
+
+#: patcherly.php:3001
+msgid "Path Management"
+msgstr "Gestión de rutas"
+
+#: patcherly.php:3003
+msgid "Which log files Patcherly watches, which paths are ignored for detection, and which paths are excluded from automated patches. Use Customize to change these in your Patcherly dashboard."
+msgstr "Qué archivos de registro vigila Patcherly, qué rutas se ignoran en la detección y cuáles se excluyen de los parches automáticos. Usa Customize para cambiarlas en tu panel de Patcherly."
+
+#: patcherly.php:3010
+msgid "Monitored paths"
+msgstr "Rutas monitorizadas"
+
+#: patcherly.php:3014
+msgid "Excluded paths"
+msgstr "Rutas excluidas"
+
+#: patcherly.php:3018
+msgid "Patch exclusion paths"
+msgstr "Rutas excluidas de los parches"
+
+#: patcherly.php:3027
+msgid "Not connected. Pair on Home, or click Refresh to check API reachability without connecting."
+msgstr "No conectado. Vincula el sitio en Inicio o haz clic en Actualizar para comprobar si la API responde sin conectarte."
+
+#: patcherly.php:3159
+msgid "WordPress error logging is not set up yet. Apply the Patcherly wp-config debug snippet (Settings → Advanced) so fatals land in a monitored log."
+msgstr "El registro de errores de WordPress aún no está configurado. Aplica el fragmento de depuración de Patcherly para wp-config (Ajustes → Avanzado) para que los errores fatales lleguen a un registro monitorizado."
+
+#: patcherly.php:3164
+msgid "wp-config logging help"
+msgstr "Ayuda sobre el registro con wp-config"
+
+#: patcherly.php:3238
+msgid "Custom error log found"
+msgstr "Se ha encontrado un registro de errores personalizado"
+
+#. translators: %s: relative log file path(s)
+#: patcherly.php:3243
+#, php-format
+msgid "A custom error log was found (%s) but you need to upgrade your plan to monitor custom logs."
+msgstr "Se ha encontrado un registro de errores personalizado (%s), pero necesitas mejorar tu plan para monitorizar registros personalizados."
+
+#: patcherly.php:3247
+msgid "View billing & upgrade"
+msgstr "Ver facturación y planes"
+
+#. translators: %s: relative log file path(s)
+#: patcherly.php:3252
+#, php-format
+msgid "A custom error log was found and added to the monitored logs list (%s)."
+msgstr "Se ha encontrado un registro de errores personalizado y se ha añadido a la lista de registros monitorizados (%s)."
+
+#: patcherly.php:3257 patcherly.php:8493
+msgid "Dismiss"
+msgstr "Descartar"
+
+#: patcherly.php:3277 patcherly.php:4136 patcherly.php:4532 patcherly.php:4662 patcherly.php:4684 patcherly.php:4699 patcherly.php:4716 patcherly.php:5532 patcherly.php:5634 patcherly.php:5693 patcherly.php:5726 patcherly.php:5873 patcherly.php:5911 patcherly.php:6394 patcherly.php:8162 patcherly.php:8188 patcherly.php:8250 patcherly.php:8318 patcherly.php:8502 patcherly.php:8525 patcherly.php:8651 patcherly.php:8678 patcherly.php:8792 patcherly.php:8806 patcherly.php:8820 patcherly.php:8866 patcherly.php:8924 patcherly.php:9008 patcherly.php:9031 patcherly.php:9127 patcherly.php:9140 patcherly.php:9153 patcherly.php:9180 patcherly.php:9192 patcherly.php:9270
+msgid "Unauthorized"
+msgstr "No autorizado"
+
+#: patcherly.php:3280 patcherly.php:4139 patcherly.php:4535 patcherly.php:4665 patcherly.php:4687 patcherly.php:4702 patcherly.php:4719 patcherly.php:5535 patcherly.php:5637 patcherly.php:5696 patcherly.php:5729 patcherly.php:5876 patcherly.php:5914 patcherly.php:8165 patcherly.php:8505 patcherly.php:8528 patcherly.php:8654 patcherly.php:8681 patcherly.php:8795 patcherly.php:8809 patcherly.php:8823 patcherly.php:8869 patcherly.php:8927 patcherly.php:9011 patcherly.php:9034 patcherly.php:9130 patcherly.php:9143 patcherly.php:9156 patcherly.php:9183 patcherly.php:9195 patcherly.php:9273
+msgid "Invalid nonce"
+msgstr "Nonce no válido"
+
+#: patcherly.php:3536 patcherly.php:4078
+msgid "Full"
+msgstr "Completo"
+
+#: patcherly.php:3537
+msgid "Active plugins, theme, WooCommerce status, custom post types, and server / database info are shared with Patcherly."
+msgstr "Los plugins activos, el tema, el estado de WooCommerce, los tipos de contenido personalizados y la información del servidor y la base de datos se comparten con Patcherly."
+
+#: patcherly.php:3542 patcherly.php:4079
+msgid "Minimal"
+msgstr "Mínimo"
+
+#: patcherly.php:3543
+msgid "Only WordPress, PHP and database versions are shared with Patcherly."
+msgstr "Solo se comparten con Patcherly las versiones de WordPress, PHP y la base de datos."
+
+#: patcherly.php:3548 patcherly.php:4080
+msgid "Off"
+msgstr "Desactivado"
+
+#: patcherly.php:3549
+msgid "Nothing is shared. Patcherly sees only the error message itself."
+msgstr "No se comparte nada. Patcherly solo ve el mensaje de error."
+
+#: patcherly.php:3554
+msgid "Not set"
+msgstr "Sin definir"
+
+#: patcherly.php:3555
+msgid "Choose a tier here or finish setup on Home."
+msgstr "Elige un nivel aquí o termina la configuración en Inicio."
+
+#: patcherly.php:3574 patcherly.php:4510
+msgid "This site is in Dry-run mode. Approved fixes are previewed only and not applied until you turn Dry-run off."
+msgstr "Este sitio está en modo Dry-run. Las correcciones aprobadas solo se previsualizan y no se aplican hasta que desactives Dry-run."
+
+#: patcherly.php:3576
+msgid "Open Sites"
+msgstr "Abrir Sitios"
+
+#: patcherly.php:3597
+msgid "Connector Status"
+msgstr "Estado del conector"
+
+#: patcherly.php:3612 patcherly.php:5629
+msgid "Connected to Patcherly"
+msgstr "Conectado a Patcherly"
+
+#: patcherly.php:3618
+msgid "Connection"
+msgstr "Conexión"
+
+#: patcherly.php:3636
+msgid "Turn Dry-run off"
+msgstr "Desactivar Dry-run"
+
+#: patcherly.php:3637
+msgid "Turn Test Mode off"
+msgstr "Desactivar Test Mode"
+
+#: patcherly.php:3643
+msgid "Connect"
+msgstr "Conectar"
+
+#: patcherly.php:3654
+msgid "Fixes"
+msgstr "Correcciones"
+
+#: patcherly.php:3654
+msgid "AI analyses that counted toward your plan this billing period (whole workspace)."
+msgstr "Análisis con IA que han contado en tu plan en este periodo de facturación (todo el espacio de trabajo)."
+
+#: patcherly.php:3655
+msgid "Sites"
+msgstr "Sitios"
+
+#: patcherly.php:3655
+msgid "Sites connected to your workspace."
+msgstr "Sitios conectados a tu espacio de trabajo."
+
+#: patcherly.php:3656
+msgid "Users"
+msgstr "Usuarios"
+
+#: patcherly.php:3656
+msgid "Active members in your workspace."
+msgstr "Miembros activos de tu espacio de trabajo."
+
+#: patcherly.php:3661
+msgid "Plan usage"
+msgstr "Uso del plan"
+
+#: patcherly.php:3670
+msgid "Opens Profile → Billing in the dashboard (workspace owner)"
+msgstr "Abre Profile → Billing en el panel (propietario del espacio de trabajo)"
+
+#: patcherly.php:3671
+msgid "Plan & upgrades"
+msgstr "Plan y mejoras"
+
+#: patcherly.php:3686
+msgid "Checking monitoring…"
+msgstr "Comprobando la monitorización…"
+
+#: patcherly.php:3689
+msgid "Confirming connection, log watchers, and Rescue…"
+msgstr "Comprobando la conexión, la vigilancia de registros y Rescue…"
+
+#: patcherly.php:3733
+msgid "What already happened on this site"
+msgstr "Lo que ya ha pasado en este sitio"
+
+#: patcherly.php:3739
+msgid "See the full breakdown on your dashboard →"
+msgstr "Ver el desglose completo en tu panel →"
+
+#: patcherly.php:3752
+msgid "Bugs Pending"
+msgstr "Bugs pendientes"
+
+#: patcherly.php:3752
+msgid "Live open bugs on this site waiting for analysis or a fix (not limited to the 30-day Overview window)."
+msgstr "Bugs abiertos ahora en este sitio, a la espera de análisis o corrección (sin limitarse a los 30 días del Resumen)."
+
+#: patcherly.php:3753
+msgid "Errors fixed"
+msgstr "Errores corregidos"
+
+#: patcherly.php:3753
+msgid "Errors successfully fixed by AI on this site."
+msgstr "Errores corregidos con éxito por la IA en este sitio."
+
+#: patcherly.php:3754
+msgid "Time saved"
+msgstr "Tiempo ahorrado"
+
+#: patcherly.php:3754
+msgid "Estimated hours saved by AI fixes vs manual work."
+msgstr "Horas estimadas que ahorran las correcciones de la IA frente al trabajo manual."
+
+#: patcherly.php:3755
+msgid "Money saved"
+msgstr "Dinero ahorrado"
+
+#: patcherly.php:3755
+msgid "Time saved converted to money using your dashboard hourly rate."
+msgstr "Tiempo ahorrado convertido en dinero con la tarifa por hora de tu panel."
+
+#: patcherly.php:3756
+msgid "Bugs caught"
+msgstr "Bugs detectados"
+
+#: patcherly.php:3756
+msgid "Unique errors detected on this site in the Overview window."
+msgstr "Errores únicos detectados en este sitio en el periodo del Resumen."
+
+#: patcherly.php:3757
+msgid "Errors analyzed"
+msgstr "Errores analizados"
+
+#: patcherly.php:3757
+msgid "Errors where AI analysis completed on this site. Excludes still-pending errors and analysis that could not finish for technical reasons."
+msgstr "Errores con el análisis de la IA terminado en este sitio. No incluye los errores aún pendientes ni los análisis que no pudieron acabar por motivos técnicos."
+
+#: patcherly.php:3762
+msgid "This site"
+msgstr "Este sitio"
+
+#: patcherly.php:3766
+msgid "Full metrics on the dashboard"
+msgstr "Todas las métricas en el panel"
+
+#: patcherly.php:3770
+msgid "Demo metrics - upgrade your plan to see real numbers for this site."
+msgstr "Métricas de demostración - mejora tu plan para ver los datos reales de este sitio."
+
+#: patcherly.php:3771
+msgid "Opens Profile → Billing (workspace owner)"
+msgstr "Abre Profile → Billing (propietario del espacio de trabajo)"
+
+#: patcherly.php:3772
+msgid "Upgrade plan"
+msgstr "Mejorar plan"
+
+#: patcherly.php:3781
+msgid "View errors →"
+msgstr "Ver errores →"
+
+#. translators: 1: card label, 2: explanation
+#: patcherly.php:3801
+#, php-format
+msgid "%1$s - %2$s"
+msgstr "%1$s - %2$s"
+
+#: patcherly.php:3822
+msgid "Connect this site to Patcherly"
+msgstr "Conecta este sitio a Patcherly"
+
+#: patcherly.php:3823
+msgid "Connect this WordPress site to monitor errors and apply AI-generated fixes - safely, with one-click rollback."
+msgstr "Conecta este sitio WordPress para monitorizar errores y aplicar correcciones generadas por la IA - de forma segura y con reversión en un clic."
+
+#: patcherly.php:3838
+msgid "Recent errors"
+msgstr "Errores recientes"
+
+#: patcherly.php:3841
+msgid "All errors"
+msgstr "Todos los errores"
+
+#: patcherly.php:3858
+msgid "Recent activity"
+msgstr "Actividad reciente"
+
+#: patcherly.php:3861
+msgid "Audit log"
+msgstr "Registro de auditoría"
+
+#: patcherly.php:3885
+msgid "All saved configuration has been reset. Enter new values and save."
+msgstr "Se ha restablecido toda la configuración guardada. Introduce los nuevos valores y guarda."
+
+#: patcherly.php:3888
+msgid "Settings saved."
+msgstr "Ajustes guardados."
+
+#: patcherly.php:3893
+msgid "Pause site"
+msgstr "Pausar sitio"
+
+#: patcherly.php:3895
+msgid "Temporarily stop error detection and fix polling for 4 hours while you deploy or maintain this site. Same as Pause site on the dashboard Sites page. Does not turn on Dry-run or Test Mode."
+msgstr "Detiene durante 4 horas la detección de errores y la recogida de correcciones mientras despliegas cambios o haces mantenimiento en este sitio. Equivale a Pause site en la página Sites del panel. No activa Dry-run ni Test Mode."
+
+#: patcherly.php:3900
+msgid "Pause site for 4 hours"
+msgstr "Pausar sitio durante 4 horas"
+
+#: patcherly.php:3904
+msgid "Checking connection…"
+msgstr "Comprobando la conexión…"
+
+#: patcherly.php:3913
+msgid "Save Settings"
+msgstr "Guardar ajustes"
+
+#: patcherly.php:3915
+msgid "Reset all Patcherly settings? You will need to connect again."
+msgstr "¿Restablecer todos los ajustes de Patcherly? Tendrás que volver a conectarte."
+
+#: patcherly.php:3918
+msgid "Reset all configuration"
+msgstr "Restablecer toda la configuración"
+
+#: patcherly.php:3936
+msgid "Diagnostics"
+msgstr "Diagnóstico"
+
+#: patcherly.php:3939
+msgid "Troubleshooting tools for support. Each result appears below the button you pressed."
+msgstr "Herramientas de diagnóstico para el soporte. Cada resultado aparece debajo del botón pulsado."
+
+#: patcherly.php:3942
+msgid "Storage folders are protected."
+msgstr "Las carpetas de almacenamiento están protegidas."
+
+#: patcherly.php:3943
+msgid "Patcherly automatically writes .htaccess, web.config, and silent index.php files in every folder under uploads/patcherly (backups, locks, queue, cache) - the same pattern used by other backup plugins on Apache and IIS."
+msgstr "Patcherly escribe automáticamente archivos .htaccess, web.config e index.php vacíos en cada carpeta de uploads/patcherly (copias de seguridad, bloqueos, cola, caché) - igual que otros plugins de copias de seguridad en Apache e IIS."
+
+#: patcherly.php:3945
+msgid "Site Health found those files may still be reachable over HTTP on your server (common on Nginx or Apache with AllowOverride None). Patcherly has secured the folders; for defense in depth we recommend also blocking uploads/patcherly in your web server vhost - the same extra step you would take for any plugin that stores backups on the site. PATCHERLY_BACKUP_ROOT moves backups only; queue, fix-cache, locks, and emergency.log stay under uploads."
+msgstr "Salud del sitio ha detectado que esos archivos quizá sigan siendo accesibles por HTTP en tu servidor (habitual en Nginx o en Apache con AllowOverride None). Patcherly ha protegido las carpetas; como defensa en profundidad, recomendamos bloquear también uploads/patcherly en el vhost de tu servidor web - el mismo paso extra que darías con cualquier plugin que guarde copias de seguridad en el sitio. PATCHERLY_BACKUP_ROOT solo mueve las copias de seguridad; la cola, la caché de correcciones, los bloqueos y emergency.log siguen en uploads."
+
+#: patcherly.php:3947
+msgid "Site Health"
+msgstr "Salud del sitio"
+
+#. translators: %s: link to Site Health
+#: patcherly.php:3953
+#, php-format
+msgid "Use %s to confirm files are not publicly downloadable (especially on Nginx)."
+msgstr "Usa %s para confirmar que los archivos no se pueden descargar públicamente (sobre todo en Nginx)."
+
+#: patcherly.php:3954
+msgid "Tools → Site Health"
+msgstr "Herramientas → Salud del sitio"
+
+#: patcherly.php:3968
+msgid "Checks the API responds and your connection is valid."
+msgstr "Comprueba que la API responde y que tu conexión es válida."
+
+#: patcherly.php:3973
+msgid "Test Connection"
+msgstr "Probar conexión"
+
+#: patcherly.php:3980
+msgid "Re-uploads site context (if shared) and clears the local errors cache."
+msgstr "Vuelve a enviar el contexto del sitio (si se comparte) y vacía la caché local de errores."
+
+#: patcherly.php:3983
+msgid "Force Resync"
+msgstr "Forzar resincronización"
+
+#: patcherly.php:3990
+msgid "Dumps the resolved API routes + host metadata. Useful for support."
+msgstr "Muestra las rutas de la API resueltas y los metadatos del servidor. Útil para el soporte."
+
+#: patcherly.php:3993
+msgid "Debug Endpoints"
+msgstr "Puntos de acceso de depuración"
+
+#: patcherly.php:4023
+msgid "Patcherly plugin update available"
+msgstr "Actualización del plugin Patcherly disponible"
+
+#. translators: 1: current plugin version, 2: latest WordPress.org version
+#: patcherly.php:4028
+#, php-format
+msgid "You have version %1$s. WordPress reports %2$s is available."
+msgstr "Tienes la versión %1$s. WordPress indica que %2$s está disponible."
+
+#. translators: %s: latest WordPress.org version
+#: patcherly.php:4037
+#, php-format
+msgid "WordPress reports version %s is available."
+msgstr "WordPress indica que la versión %s está disponible."
+
+#: patcherly.php:4043
+msgid "View plugin updates"
+msgstr "Ver actualizaciones de plugins"
+
+#: patcherly.php:4072
+msgid "Connected - a few quick choices"
+msgstr "Conectado - unas decisiones rápidas"
+
+#: patcherly.php:4073
+msgid "These help Patcherly protect and fix your site. You can change them later on the Home page or in Settings."
+msgstr "Ayudan a Patcherly a proteger y corregir tu sitio. Puedes cambiarlas más tarde en Inicio o en Ajustes."
+
+#: patcherly.php:4075
+msgid "1. Site context for the AI (recommended: Full)"
+msgstr "1. Contexto del sitio para la IA (recomendado: Completo)"
+
+#: patcherly.php:4076
+msgid "Sharing a little about your plugins, theme, and environment helps Patcherly suggest safer, smarter fixes."
+msgstr "Compartir algo de información sobre tus plugins, tema y entorno ayuda a Patcherly a sugerir correcciones más seguras y acertadas."
+
+#: patcherly.php:4078
+msgid "active plugins, theme, WooCommerce status, custom post types, and server / database info. Best AI suggestions."
+msgstr "plugins activos, tema, estado de WooCommerce, tipos de contenido personalizados e información del servidor y la base de datos. Las mejores sugerencias de la IA."
+
+#: patcherly.php:4079
+msgid "only WordPress, PHP, and database versions."
+msgstr "solo las versiones de WordPress, PHP y la base de datos."
+
+#: patcherly.php:4080
+msgid "nothing is shared. The AI sees only the error message itself."
+msgstr "no se comparte nada. La IA solo ve el mensaje de error."
+
+#: patcherly.php:4083
+msgid "Use Full context"
+msgstr "Usar contexto completo"
+
+#: patcherly.php:4084
+msgid "Use Minimal context"
+msgstr "Usar contexto mínimo"
+
+#: patcherly.php:4085
+msgid "Off - don't share"
+msgstr "Desactivado - no compartir"
+
+#: patcherly.php:4086
+msgid "What does each tier send? →"
+msgstr "¿Qué envía cada nivel? →"
+
+#: patcherly.php:4089
+msgid "2. Emergency Rescue (recommended - on by default)"
+msgstr "2. Emergency Rescue (recomendado - activado de forma predeterminada)"
+
+#: patcherly.php:4090
+msgid "If a bad update leaves a white screen, this must-use helper lets Patcherly still roll back."
+msgstr "Si una mala actualización deja una pantalla blanca, este plugin imprescindible permite que Patcherly revierta los cambios."
+
+#: patcherly.php:4093
+msgid "Enable Emergency Rescue"
+msgstr "Activar Emergency Rescue"
+
+#: patcherly.php:4098
+msgid "3. wp-config snippet (recommended - on by default)"
+msgstr "3. Fragmento de wp-config (recomendado - activado de forma predeterminada)"
+
+#: patcherly.php:4099
+msgid "3. wp-config snippet"
+msgstr "3. Fragmento de wp-config"
+
+#: patcherly.php:4103
+msgid "The Patcherly debug snippet is already in wp-config.php. Emergency Rescue is a must-use file; this snippet is separate."
+msgstr "El fragmento de depuración de Patcherly ya está en wp-config.php. Emergency Rescue es un archivo imprescindible; este fragmento es independiente."
+
+#: patcherly.php:4105
+msgid "This site already has PHP error logging configured. Patcherly will use that log (and register a custom path when your plan allows). You can still apply the Patcherly snippet later in Settings → Advanced if you want."
+msgstr "Este sitio ya tiene configurado el registro de errores de PHP. Patcherly usará ese registro (y registrará una ruta personalizada si tu plan lo permite). Si quieres, puedes aplicar el fragmento de Patcherly más tarde en Ajustes → Avanzado."
+
+#: patcherly.php:4107
+msgid "Without debug logging, many PHP errors never reach a file Patcherly can watch. This enables wp-content/debug.log and turns off on-screen PHP errors. Pairing never writes wp-config - only Get started (or Settings) with your consent."
+msgstr "Sin el registro de depuración, muchos errores de PHP nunca llegan a un archivo que Patcherly pueda vigilar. Esta opción activa wp-content/debug.log y desactiva los errores de PHP en pantalla. La vinculación nunca escribe en wp-config - solo lo hacen Empezar (o Ajustes) con tu consentimiento."
+
+#: patcherly.php:4114
+msgid "wp-config snippet already applied"
+msgstr "Fragmento de wp-config ya aplicado"
+
+#: patcherly.php:4116
+msgid "Logging already configured - skip snippet"
+msgstr "Registro ya configurado - omitir el fragmento"
+
+#: patcherly.php:4118
+msgid "Allow Patcherly to activate the wp-config snippet"
+msgstr "Permitir que Patcherly active el fragmento de wp-config"
+
+#: patcherly.php:4124
+msgid "Get started"
+msgstr "Empezar"
+
+#: patcherly.php:4142
+msgid "Site not connected yet."
+msgstr "Sitio aún no conectado."
+
+#: patcherly.php:4149
+msgid "Choose Full, Minimal, or Off for site context."
+msgstr "Elige Completo, Mínimo o Desactivado para el contexto del sitio."
+
+#: patcherly.php:4181
+msgid "Emergency Rescue install failed - check file permissions."
+msgstr "No se ha podido instalar Emergency Rescue - comprueba los permisos de archivos."
+
+#: patcherly.php:4207
+msgid "Could not write the wp-config snippet. Apply it later in Settings → Advanced."
+msgstr "No se ha podido escribir el fragmento de wp-config. Aplícalo más tarde en Ajustes → Avanzado."
+
+#: patcherly.php:4314 patcherly.php:4410 patcherly.php:4418
+msgid "Demo"
+msgstr "Demo"
+
+#: patcherly.php:4323
+msgid "Reconnect needed"
+msgstr "Hay que volver a conectar"
+
+#: patcherly.php:4333
+msgid "You build, we fix."
+msgstr "Tú creas, nosotros corregimos."
+
+#: patcherly.php:4336
+msgid "Patcherly plugin"
+msgstr "Plugin Patcherly"
+
+#: patcherly.php:4352
+msgid "Open Dashboard"
+msgstr "Abrir el panel"
+
+#: patcherly.php:4373
+msgid "Pricing"
+msgstr "Precios"
+
+#: patcherly.php:4374
+msgid "About"
+msgstr "Acerca de"
+
+#: patcherly.php:4375
+msgid "Contact"
+msgstr "Contacto"
+
+#: patcherly.php:4380
+msgid "Privacy"
+msgstr "Privacidad"
+
+#: patcherly.php:4383
+msgid "Sign up"
+msgstr "Registrarse"
+
+#: patcherly.php:4386
+msgid "Login"
+msgstr "Acceder"
+
+#. translators: 1: starting year, 2: current year, 3: Shambix link tag, 4: closing anchor
+#: patcherly.php:4392
+#, php-format
+msgid "© %1$s - %2$s Patcherly, by %3$sShambix%4$s. All rights reserved."
+msgstr "© %1$s - %2$s Patcherly, por %3$sShambix%4$s. Todos los derechos reservados."
+
+#: patcherly.php:4411
+msgid "The Demo submenu is currently hidden. Turn \"Show the Demo submenu\" back on in Settings → Advanced settings to re-enable it."
+msgstr "El submenú Demo está oculto. Vuelve a activar «Mostrar el submenú Demo» en Ajustes → Ajustes avanzados para recuperarlo."
+
+#: patcherly.php:4411 patcherly.php:4441
+msgid "Open Settings"
+msgstr "Abrir Ajustes"
+
+#: patcherly.php:4419
+msgid "The demo files are not bundled with this build."
+msgstr "Los archivos de la demo no están incluidos en esta versión."
+
+#. translators: %s: link label
+#: patcherly.php:4439
+#, php-format
+msgid "Debug Mode is currently OFF. Turn it on in Settings → Advanced settings to view captured API calls (%s)."
+msgstr "El modo de depuración está DESACTIVADO. Actívalo en Ajustes → Ajustes avanzados para ver las llamadas a la API registradas (%s)."
+
+#: patcherly.php:4440
+msgid "opens the Settings page"
+msgstr "abre la página Ajustes"
+
+#: patcherly.php:4449
+msgid "The debug helper file is missing."
+msgstr "Falta el archivo auxiliar de depuración."
+
+#: patcherly.php:4475
+msgid "Every bug Patcherly caught on this site. Open a row to see what the AI found and the patch."
+msgstr "Todos los bugs que Patcherly ha detectado en este sitio. Abre una fila para ver lo que ha encontrado la IA y el parche."
+
+#: patcherly.php:4485
+msgid "This site isn't connected to Patcherly yet, so there are no errors to show."
+msgstr "Este sitio aún no está conectado a Patcherly, así que no hay errores que mostrar."
+
+#: patcherly.php:4487
+msgid "Open Home to connect"
+msgstr "Abrir Inicio para conectar"
+
+#: patcherly.php:4501
+msgid "Patcherly rejected this connection. The site may have been removed from your dashboard."
+msgstr "Patcherly ha rechazado esta conexión. Puede que el sitio se haya eliminado de tu panel."
+
+#: patcherly.php:4503
+msgid "Open Home to reconnect"
+msgstr "Abrir Inicio para volver a conectar"
+
+#: patcherly.php:4512
+msgid "Manage Site"
+msgstr "Gestionar sitio"
+
+#. translators: %s: transport error message from wp_remote_
+#: patcherly.php:4577
+#, php-format
+msgid "API server unavailable: %s"
+msgstr "Servidor de la API no disponible: %s"
+
+#. translators: %s: transport error message from wp_remote_
+#: patcherly.php:4581
+#, php-format
+msgid "API server timeout: %s"
+msgstr "Tiempo de espera agotado en el servidor de la API: %s"
+
+#. translators: %s: transport error message from wp_remote_
+#: patcherly.php:4587
+#, php-format
+msgid "API server connection failed: %s"
+msgstr "Error de conexión con el servidor de la API: %s"
+
+#: patcherly.php:4734
+msgid "Cached"
+msgstr "En caché"
+
+#: patcherly.php:4739 patcherly.php:5539 patcherly.php:5641 patcherly.php:5700 patcherly.php:5733 patcherly.php:6397 patcherly.php:8754 patcherly.php:8830 patcherly.php:8876 patcherly.php:8934 patcherly.php:9048
+msgid "Missing Patcherly Server URL"
+msgstr "Falta la URL del servidor de Patcherly"
+
+#: patcherly.php:5576
+msgid "Reconnecting… temporary network issue. Patcherly will retry automatically."
+msgstr "Reconectando… problema de red temporal. Patcherly lo reintentará automáticamente."
+
+#. translators: %s: HTTP error message from the server
+#: patcherly.php:5623
+#, php-format
+msgid "Cannot reach Patcherly server: %s"
+msgstr "No se puede contactar con el servidor de Patcherly: %s"
+
+#: patcherly.php:5648
+msgid "Cache cleared. Refresh status to reconnect."
+msgstr "Caché vaciada. Actualiza el estado para volver a conectar."
+
+#: patcherly.php:5654
+msgid "Site context re-uploaded and local errors cache cleared."
+msgstr "Contexto del sitio enviado de nuevo y caché local de errores vaciada."
+
+#: patcherly.php:5657
+msgid "Cache cleared. Context re-upload failed - check Settings → Diagnostics."
+msgstr "Caché vaciada. No se ha podido volver a enviar el contexto - consulta Ajustes → Diagnóstico."
+
+#. translators: %s: HTTP error message from the server
+#: patcherly.php:5753
+#, php-format
+msgid "Connection failed: %s"
+msgstr "Error de conexión: %s"
+
+#: patcherly.php:5853
+msgid "Server rejected the connection request."
+msgstr "El servidor ha rechazado la solicitud de conexión."
+
+#. translators: shown when both api.patcherly.com and the dev fallback are unreachable during OAuth pairing
+#: patcherly.php:5865
+msgid "Patcherly API is currently unreachable. Please retry in a few minutes."
+msgstr "Ahora mismo no se puede contactar con la API de Patcherly. Inténtalo de nuevo en unos minutos."
+
+#: patcherly.php:5879
+msgid "Connect this site to Patcherly first."
+msgstr "Conecta primero este sitio a Patcherly."
+
+#: patcherly.php:5887
+msgid "Site context collection is turned off. Enable it under Patcherly → Advanced settings."
+msgstr "La recopilación del contexto del sitio está desactivada. Actívala en Patcherly → Ajustes avanzados."
+
+#: patcherly.php:5893
+msgid "Choose a context-collection tier (Full, Minimal, or Off) before refreshing."
+msgstr "Elige un nivel de recopilación del contexto (Completo, Mínimo o Desactivado) antes de actualizar."
+
+#: patcherly.php:5945
+msgid "Live preview on this site (Minimal tier)"
+msgstr "Vista previa en directo en este sitio (nivel Mínimo)"
+
+#: patcherly.php:5953
+msgid "Local cache on this site (Full tier)"
+msgstr "Caché local en este sitio (nivel Completo)"
+
+#: patcherly.php:5959
+msgid "Live preview on this site (Full tier)"
+msgstr "Vista previa en directo en este sitio (nivel Completo)"
+
+#: patcherly.php:5986 patcherly.php:9440
+msgid "Patcherly Server URL is not configured."
+msgstr "La URL del servidor de Patcherly no está configurada."
+
+#: patcherly.php:5990 patcherly.php:9444
+msgid "OAuth token is missing or expired; please reconnect."
+msgstr "Falta el token OAuth o ha caducado; vuelve a conectarte."
+
+#. translators: %d: HTTP status code
+#: patcherly.php:6009
+#, php-format
+msgid "Server returned HTTP %d while reading stored context."
+msgstr "El servidor ha devuelto HTTP %d al leer el contexto guardado."
+
+#: patcherly.php:6015
+msgid "Server returned an invalid context response."
+msgstr "El servidor ha devuelto una respuesta de contexto no válida."
+
+#: patcherly.php:6019
+msgid "Stored on Patcherly"
+msgstr "Guardado en Patcherly"
+
+#: patcherly.php:6025
+msgid "Stored on Patcherly (last upload)"
+msgstr "Guardado en Patcherly (último envío)"
+
+#: patcherly.php:6116 patcherly.php:6186 patcherly.php:6208 patcherly.php:6231 patcherly.php:6254 patcherly.php:6346
+msgid "You do not have sufficient permissions to perform this action."
+msgstr "No tienes permisos suficientes para realizar esta acción."
+
+#: patcherly.php:6119 patcherly.php:6349
+msgid "Security check failed. Please try again."
+msgstr "Ha fallado la comprobación de seguridad. Inténtalo de nuevo."
+
+#: patcherly.php:6412
+msgid "Hint: from inside Docker containers, use http://host.docker.internal:8000 instead of localhost."
+msgstr "Consejo: desde contenedores Docker, usa http://host.docker.internal:8000 en lugar de localhost."
+
+#. translators: 1: HTTP error message from the server, 2: the API endpoint URL that was requested, 3: optional hint suffix
+#: patcherly.php:6416
+#, php-format
+msgid "Connection failed: %1$s (GET %2$s)%3$s"
+msgstr "Error de conexión: %1$s (GET %2$s)%3$s"
+
+#. translators: 1: HTTP status code (e.g. 500), 2: the API endpoint URL that was requested, 3: response body snippet (may be empty)
+#: patcherly.php:6428
+#, php-format
+msgid "Unexpected status %1$d from %2$s%3$s"
+msgstr "Estado inesperado %1$d de %2$s%3$s"
+
+#: patcherly.php:6431
+msgid "Body:"
+msgstr "Contenido:"
+
+#: patcherly.php:6444
+msgid "Connection OK"
+msgstr "Conexión correcta"
+
+#: patcherly.php:7058 patcherly.php:8953
+msgid "Could not save the fix on this site for local apply."
+msgstr "No se ha podido guardar la corrección en este sitio para aplicarla localmente."
+
+#: patcherly.php:7090
+msgid "Local fix cache is present but the connector OAuth bundle is unavailable - reload the page and try again."
+msgstr "La corrección está en la caché local, pero los datos OAuth del conector no están disponibles - recarga la página e inténtalo de nuevo."
+
+#: patcherly.php:7102
+msgid "Local fix cache could not be verified - open Preview patch again, then Retry Patch."
+msgstr "No se ha podido verificar la caché local de la corrección - abre de nuevo Ver el parche y después Reintentar parche."
+
+#: patcherly.php:7125
+msgid "Another apply is in progress on this site - wait a few seconds and click Retry Patch again."
+msgstr "Hay otra aplicación en curso en este sitio - espera unos segundos y vuelve a hacer clic en Reintentar parche."
+
+#: patcherly.php:8191 patcherly.php:8253 patcherly.php:8321
+msgid "Invalid or expired nonce. Reload the settings page and try again."
+msgstr "Nonce no válido o caducado. Recarga la página de ajustes e inténtalo de nuevo."
+
+#: patcherly.php:8232
+msgid "Failed to start device flow."
+msgstr "No se ha podido iniciar la autorización del dispositivo."
+
+#: patcherly.php:8259
+msgid "Missing device_code"
+msgstr "Falta device_code"
+
+#: patcherly.php:8473
+msgid "This site's address changed"
+msgstr "La dirección de este sitio ha cambiado"
+
+#: patcherly.php:8474
+msgid "Patcherly cleared the local connection because the WordPress site URL no longer matches the site that was paired. Update the URL on Sites in your Patcherly dashboard if needed, then connect again."
+msgstr "Patcherly ha borrado la conexión local porque la URL del sitio WordPress ya no coincide con el sitio vinculado. Si hace falta, actualiza la URL en Sites en tu panel de Patcherly y vuelve a conectarte."
+
+#: patcherly.php:8481
+msgid "Old URL:"
+msgstr "URL anterior:"
+
+#: patcherly.php:8487
+msgid "New URL:"
+msgstr "URL nueva:"
+
+#. translators: %d: HTTP status code returned by the server
+#: patcherly.php:8706 patcherly.php:8731
+#, php-format
+msgid "HTTP %d"
+msgstr "HTTP %d"
+
+#. translators: shown when the WP server cannot reach the Patcherly API
+#: patcherly.php:8773 patcherly.php:8840 patcherly.php:8888 patcherly.php:8972 patcherly.php:9063
+msgid "Could not reach Patcherly. Try again in a moment."
+msgstr "No se ha podido contactar con Patcherly. Inténtalo de nuevo en un momento."
+
+#: patcherly.php:9415
+msgid "Site is not connected to Patcherly."
+msgstr "El sitio no está conectado a Patcherly."
+
+#: patcherly.php:9420
+msgid "Site context collection is turned off in Patcherly → Advanced settings."
+msgstr "La recopilación del contexto del sitio está desactivada en Patcherly → Ajustes avanzados."
+
+#: patcherly.php:9423
+msgid "Choose a context-collection tier (Full, Minimal, or Off) in Patcherly → Advanced settings before uploading site context."
+msgstr "Elige un nivel de recopilación del contexto (Completo, Mínimo o Desactivado) en Patcherly → Ajustes avanzados antes de enviar el contexto del sitio."
+
+#: patcherly.php:9426
+msgid "Invalid context-collection consent value; please re-save the Advanced settings."
+msgstr "Valor de consentimiento no válido para la recopilación del contexto; vuelve a guardar los ajustes avanzados."
+
+#. translators: %d: HTTP status code returned by the server
+#: patcherly.php:9472
+#, php-format
+msgid "Server returned HTTP %d while uploading site context."
+msgstr "El servidor ha devuelto HTTP %d al enviar el contexto del sitio."
+
+#: patcherly.php:9510
+msgid "Patcherly connector install is incomplete."
+msgstr "La instalación del conector de Patcherly está incompleta."
+
+#: patcherly.php:9511
+msgid "Delete the plugin folder and re-upload the complete patcherly.zip from your Patcherly release - do not copy individual PHP files over an older install."
+msgstr "Elimina la carpeta del plugin y vuelve a subir el archivo patcherly.zip completo de tu versión de Patcherly - no copies archivos PHP sueltos sobre una instalación anterior."
+
+#. translators: %s: notice message produced by a Patcherly admin handler
+#: patcherly.php:9528
+#, php-format
+msgid "Patcherly Connector: %s"
+msgstr "Conector de Patcherly: %s"
+
+#: patcherly.php:9548
+msgid "Patcherly could not activate because required plugin files are missing. Delete the plugin folder and upload the complete patcherly.zip release package."
+msgstr "Patcherly no se ha podido activar porque faltan archivos necesarios del plugin. Elimina la carpeta del plugin y sube el paquete patcherly.zip completo."
+
+#: patcherly.php:9552
+msgid "Patcherly - incomplete install"
+msgstr "Patcherly - instalación incompleta"
+
+#: patcherly.php:9628
+msgid "To start catching bugs on this site, pair your site with your Patcherly account"
+msgstr "Para empezar a detectar bugs en este sitio, vincúlalo a tu cuenta de Patcherly"

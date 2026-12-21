@@ -5,7 +5,7 @@ name: Publish WordPress.org plugin
 # nodejs/, …). Synced from the app monorepo — paths must match that public repo.
 #
 # WordPress.org SVN (Plugin Handbook — Using Subversion):
-#   /assets  — banners/icons/screenshots — managed MANUALLY (CI never touches)
+#   /assets  — banners/icons/screenshots (= patcherly/.wordpress-org/)
 #   /trunk   — always the latest plugin files (= patcherly.zip contents)
 #   /tags/X  — frozen copy of version X
 #
@@ -14,6 +14,9 @@ name: Publish WordPress.org plugin
 #      (preserves the previous release before wipe)
 #   2) rsync --delete staged files into trunk (removes stale SVN files)
 #   3) svn cp trunk → tags/<RELEASE_VER> (Stable Tag target for this release)
+#   4) Sync patcherly/.wordpress-org/ → /assets when an image differs
+#
+# listing_only=true runs step 4 alone, so new images need no plugin version.
 #
 # Stable Tag in trunk/readme.txt MUST be the version number (e.g. 2.5.1), NOT
 # "trunk". WP.org serves downloads from /tags/<Stable Tag>/; "Stable Tag: trunk"
@@ -23,9 +26,18 @@ on:
   workflow_dispatch:
     inputs:
       release_ver:
-        description: Connector RELEASE_VER to publish (e.g. 2.5.1)
-        required: true
+        description: Connector RELEASE_VER to publish (e.g. 2.5.1); not used with listing_only
+        required: false
+        default: ''
         type: string
+      listing_only:
+        description: Set true to publish only the listing images (SVN /assets)
+        required: false
+        default: 'false'
+        type: choice
+        options:
+          - 'false'
+          - 'true'
       connector_tree_changed:
         description: Set false when connectors/patcherly/ unchanged in push range
         required: false
@@ -63,8 +75,14 @@ jobs:
           CONNECTOR_CI_PASSED: ${{ inputs.connector_ci_passed }}
           CONNECTOR_TREE_CHANGED: ${{ inputs.connector_tree_changed }}
           RELEASE_VER: ${{ inputs.release_ver }}
+          LISTING_ONLY: ${{ inputs.listing_only }}
         run: |
           set -euo pipefail
+          if [ "$LISTING_ONLY" = "true" ]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "⏭️ Listing images only — plugin trunk and tags stay as they are"
+            exit 0
+          fi
           if [ "$CONNECTOR_CI_PASSED" != "true" ]; then
             echo "skip=true" >> "$GITHUB_OUTPUT"
             echo "⏭️ Skipping — Connectors CI did not pass for patcherly"
@@ -148,7 +166,7 @@ jobs:
 
           svn_auth=(--username "$SVN_USERNAME" --password "$SVN_PASSWORD" --non-interactive --no-auth-cache)
 
-          # Checkout trunk + tags only — never update /assets (manual marketing assets).
+          # Checkout trunk + tags only; /assets has its own step below.
           svn checkout --depth immediates "${svn_auth[@]}" "$SVN_URL" "$SVN_DIR"
           svn update --set-depth infinity "${svn_auth[@]}" "$SVN_DIR/trunk"
           svn update --set-depth immediates "${svn_auth[@]}" "$SVN_DIR/tags"
@@ -205,4 +223,55 @@ jobs:
           echo "✅ Published ${PLUGIN_SLUG} ${RELEASE_VER}"
           echo "   trunk = latest (zip-equivalent)"
           echo "   tags/${RELEASE_VER} = frozen release (Stable Tag target)"
-          echo "   /assets = untouched (manual)"
+
+      - name: Sync listing images to WordPress.org SVN /assets
+        if: inputs.connector_ci_passed == 'true'
+        env:
+          SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
+          SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SVN_USERNAME:-}" ] || [ -z "${SVN_PASSWORD:-}" ]; then
+            echo "::error::SVN_USERNAME and SVN_PASSWORD required for WordPress.org deploy"
+            exit 1
+          fi
+
+          STAGE="${RUNNER_TEMP}/wp-org-listing"
+          SVN_DIR="${RUNNER_TEMP}/svn-${PLUGIN_SLUG}-assets"
+          python3 .github/scripts/stage_wp_org_svn.py --src patcherly --listing-out "$STAGE"
+
+          if ! command -v svn >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq subversion
+          fi
+          svn_auth=(--username "$SVN_USERNAME" --password "$SVN_PASSWORD" --non-interactive --no-auth-cache)
+
+          rm -rf "$SVN_DIR"
+          svn checkout "${svn_auth[@]}" "${SVN_URL}/assets" "$SVN_DIR"
+          rsync -rc --delete --exclude='.svn' "${STAGE}/" "$SVN_DIR/"
+          cd "$SVN_DIR"
+
+          while IFS= read -r path; do
+            svn delete --force "$path"
+          done < <(svn status | awk '/^!/ {print substr($0,9)}')
+          while IFS= read -r path; do
+            svn add --force "$path"
+          done < <(svn status | awk '/^\?/ {print substr($0,9)}')
+          # Without a MIME type WordPress.org offers the images as downloads.
+          for f in *.png *.jpg *.svg; do
+            [ -f "$f" ] || continue
+            case "$f" in
+              *.png) mime=image/png ;;
+              *.jpg) mime=image/jpeg ;;
+              *) mime=image/svg+xml ;;
+            esac
+            svn propset -q svn:mime-type "$mime" "$f"
+          done
+
+          if [ -z "$(svn status)" ]; then
+            echo "✅ Listing images already up to date"
+            exit 0
+          fi
+          svn status
+          svn commit "${svn_auth[@]}" -m "Update plugin directory images"
+          echo "✅ Listing images published"

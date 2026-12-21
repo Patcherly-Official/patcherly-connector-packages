@@ -4,9 +4,36 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "patcherly-connector"
-version = "2.15.1"
-description = "Patcherly detects bugs in real time in your app.  It creates a customized AI patch, and once you approve it, backs up your code, fixes it & tests the patch for you. If anything is off, it rolls back the changes automatically, or you can always roll it back in a click. Website: https://patcherly.com · Docs: https://help.patcherly.com/connectors/python/"
+version = "2.15.4"
+description = "Error monitoring and AI bug fixing for Python apps (Django, Flask, FastAPI). Patcherly catches exceptions and tracebacks in production, proposes a fix for your code, and once you approve it, backs up your files, applies the patch and rolls back if a check fails. Docs: https://help.patcherly.com/connectors/python/"
 readme = "README.md"
+keywords = [
+    "error-monitoring",
+    "error-tracking",
+    "bug-fixing",
+    "debugging",
+    "error-log",
+    "exception-handling",
+    "ai",
+    "rollback",
+    "django",
+    "flask",
+    "fastapi",
+    "patcherly",
+]
+classifiers = [
+    "Environment :: Console",
+    "Framework :: Django",
+    "Framework :: FastAPI",
+    "Framework :: Flask",
+    "Intended Audience :: Developers",
+    "Intended Audience :: System Administrators",
+    "Programming Language :: Python :: 3",
+    "Topic :: Software Development :: Bug Tracking",
+    "Topic :: Software Development :: Debuggers",
+    "Topic :: System :: Logging",
+    "Topic :: System :: Monitoring",
+]
 license = "LicenseRef-Patcherly-Proprietary"
 license-files = ["LICENSE"]
 requires-python = ">=3.10"

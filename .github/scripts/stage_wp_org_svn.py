@@ -1,23 +1,25 @@
 #!/usr/bin/env python3
-"""Stage WordPress.org SVN trunk/ from the public patcherly/ tree.
+"""Stage WordPress.org SVN trunk/ and /assets from the public patcherly/ tree.
 
 Mirrors connectors/scripts/build_connector_packages.py WP_ZIP_EXCLUDE_* so trunk
 matches what patcherly.zip would contain.
 
-WordPress.org marketing assets (SVN top-level /assets — banners, icons,
-screenshots) are managed manually outside this repo and are NOT staged here.
-Do not confuse that with patcherly/assets/ (plugin CSS/JS/img), which belongs
-in trunk and in the zip.
+Listing images (SVN top-level /assets: banners, icons, screenshots) come from
+patcherly/.wordpress-org/ and are staged with --listing-out. Do not confuse them
+with patcherly/assets/ (plugin CSS/JS/img), which belongs in trunk and in the zip.
 
 Usage (from connector-packages repo root):
   python .github/scripts/stage_wp_org_svn.py \\
     --src patcherly --trunk-out /tmp/wp/trunk --version 2.5.1
+  python .github/scripts/stage_wp_org_svn.py \\
+    --src patcherly --listing-out /tmp/wp/assets
 """
 from __future__ import annotations
 
 import argparse
 import re
 import shutil
+import struct
 import sys
 from pathlib import Path
 
@@ -25,6 +27,7 @@ from pathlib import Path
 # (paths are relative to the patcherly/ plugin root, not connectors/).
 WP_TRUNK_EXCLUDE_PREFIXES = (
     "tests/",
+    ".wordpress-org/",
     ".distignore",
     ".editorconfig",
     ".DS_Store",
@@ -40,6 +43,20 @@ WP_DIR_MARKETING_BASENAME_PREFIXES = (
     "banner-",
     "icon-",
 )
+
+LISTING_DIR = ".wordpress-org"
+LISTING_MAX_BYTES = 10 * 1024 * 1024
+# Names WordPress.org reads; -it / -pt_BR style suffixes localize the image.
+LISTING_NAME_RE = re.compile(
+    r"^(?:(?P<kind>banner|icon)-(?P<w>\d+)x(?P<h>\d+)|screenshot-\d+)"
+    r"(?:-(?P<locale>rtl|[a-z]{2,3}(?:_[A-Za-z]+)*))?\.(?:png|jpg)$"
+)
+LISTING_SIZES = {
+    "banner": {(772, 250), (1544, 500)},
+    "icon": {(128, 128), (256, 256)},
+}
+# The sync deletes whatever is not in the folder, so refuse an incomplete one.
+LISTING_REQUIRED = ("banner-772x250", "icon-128x128", "screenshot-1")
 
 STABLE_TAG_RE = re.compile(r"^Stable tag:\s*(\S+)\s*$", re.IGNORECASE | re.MULTILINE)
 VERSION_HEADER_RE = re.compile(r"^\s*\*\s*Version:\s*(\S+)\s*$", re.IGNORECASE | re.MULTILINE)
@@ -95,6 +112,57 @@ def stage(src: Path, trunk_out: Path) -> int:
     return trunk_n
 
 
+def _image_size(path: Path) -> tuple[int, int] | None:
+    """Pixel size from a PNG or JPEG header, None when the file is neither."""
+    data = path.read_bytes()
+    if data.startswith(b"\x89PNG\r\n\x1a\n"):
+        return struct.unpack(">II", data[16:24])
+    if not data.startswith(b"\xff\xd8"):
+        return None
+    pos = 2
+    while pos + 9 <= len(data) and data[pos] == 0xFF:
+        marker = data[pos + 1]
+        if 0xC0 <= marker <= 0xCF and marker not in (0xC4, 0xC8, 0xCC):
+            height, width = struct.unpack(">HH", data[pos + 5 : pos + 9])
+            return width, height
+        pos += 2 + struct.unpack(">H", data[pos + 2 : pos + 4])[0]
+    return None
+
+
+def stage_listing(src: Path, listing_out: Path) -> int:
+    """Validate and copy the listing images; any problem fails the publish."""
+    folder = src / LISTING_DIR
+    if not folder.is_dir():
+        _fail(f"Listing images folder not found: {folder}")
+    files = sorted(folder.iterdir())
+    for path in files:
+        if path.name == "icon.svg":
+            continue
+        match = LISTING_NAME_RE.match(path.name)
+        if not path.is_file() or not match:
+            _fail(f"{LISTING_DIR}/{path.name}: not a WordPress.org listing image name")
+        if path.stat().st_size > LISTING_MAX_BYTES:
+            _fail(f"{LISTING_DIR}/{path.name}: over 10 MB")
+        size = _image_size(path)
+        if size is None:
+            _fail(f"{LISTING_DIR}/{path.name}: not a valid PNG or JPEG")
+        if match["kind"]:
+            named = (int(match["w"]), int(match["h"]))
+            if named not in LISTING_SIZES[match["kind"]] or size != named:
+                _fail(f"{LISTING_DIR}/{path.name}: image is {size[0]}x{size[1]}")
+    stems = [path.stem for path in files]
+    if len(stems) != len(set(stems)):
+        _fail(f"{LISTING_DIR}: the same image exists as both png and jpg")
+    missing = [name for name in LISTING_REQUIRED if name not in stems]
+    if missing:
+        _fail(f"{LISTING_DIR}: missing {', '.join(missing)}")
+
+    _reset_dir(listing_out)
+    for path in files:
+        shutil.copy2(path, listing_out / path.name)
+    return len(files)
+
+
 def _read_stable_tag(trunk: Path) -> str:
     readme = trunk / "readme.txt"
     if not readme.is_file():
@@ -118,11 +186,20 @@ def _read_plugin_version(trunk: Path) -> str:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Stage WP.org SVN trunk from patcherly/")
+    parser = argparse.ArgumentParser(description="Stage WP.org SVN trunk or /assets from patcherly/")
     parser.add_argument("--src", type=Path, default=Path("patcherly"))
-    parser.add_argument("--trunk-out", type=Path, required=True)
+    parser.add_argument("--trunk-out", type=Path)
+    parser.add_argument("--listing-out", type=Path)
     parser.add_argument("--version", default="", help="Expected RELEASE_VER (Stable tag + plugin Version)")
     args = parser.parse_args()
+    if not args.trunk_out and not args.listing_out:
+        parser.error("pass --trunk-out and/or --listing-out")
+
+    if args.listing_out:
+        listing_n = stage_listing(args.src.resolve(), args.listing_out.resolve())
+        print(f"[SUCCESS] Staged WP.org listing images: {listing_n} files")
+    if not args.trunk_out:
+        return
 
     trunk_n = stage(args.src.resolve(), args.trunk_out.resolve())
     stable = _read_stable_tag(args.trunk_out.resolve())
@@ -149,7 +226,7 @@ def main() -> None:
     if not (args.trunk_out / "assets").is_dir():
         _fail("trunk/assets/ missing — plugin CSS/JS belong in the plugin zip / SVN trunk")
 
-    print(f"[SUCCESS] Staged WP.org trunk: {trunk_n} files (SVN /assets not touched by CI)")
+    print(f"[SUCCESS] Staged WP.org trunk: {trunk_n} files")
     print(f"  trunk={args.trunk_out}")
     print(f"  Stable tag={stable} Version={plugin_ver}")
 

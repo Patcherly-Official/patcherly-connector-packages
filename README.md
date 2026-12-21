@@ -3,7 +3,7 @@
 <a href="https://patcherly.com"><img src="https://patcherly.com/assets/img/logo_patcherly_light.png" alt="Patcherly" width="280" /></a>
 
 
-**Catch production errors early. Understand them fast. Ship fixes with confidence.**
+**Error monitoring and AI bug fixing for WordPress, PHP, Node.js and Python apps in production.**
 
 Official connectors that pair with your Patcherly account: from **bug detection → AI custom fix → your approval → safe patching on your server** - with auto-backups, testing and rollback all included.
 
@@ -15,7 +15,7 @@ Official connectors that pair with your Patcherly account: from **bug detection 
 [![npm @patcherly/nodejs-connector](https://img.shields.io/npm/v/@patcherly/nodejs-connector?label=Node.js&logo=npm&style=flat-square)](https://www.npmjs.com/package/@patcherly/nodejs-connector)
 [![PyPI patcherly-connector](https://img.shields.io/pypi/v/patcherly-connector?label=Python&logo=pypi&logoColor=white&style=flat-square)](https://pypi.org/project/patcherly-connector/)
 [![Packagist patcherly/php-connector](https://img.shields.io/packagist/v/patcherly/php-connector?label=PHP&logo=packagist&logoColor=white&style=flat-square)](https://packagist.org/packages/patcherly/php-connector)
-[![WordPress Patcherly Connector](https://img.shields.io/wordpress/plugin/v/patcherly?label=WordPress&logo=wordpress&logoColor=white&style=flat-square)](https://wordpress.org/plugins/patcherly/)
+[![WordPress plugin Patcherly](https://img.shields.io/wordpress/plugin/v/patcherly?label=WordPress&logo=wordpress&logoColor=white&style=flat-square)](https://wordpress.org/plugins/patcherly/)
 
 ### Development & Support
 
@@ -33,10 +33,10 @@ Official connectors that pair with your Patcherly account: from **bug detection 
 
 | Path | Stack | Purpose | Docs |
 |------|-------|---------|------|
-| [`python/`](python/) | ![Python](https://img.shields.io/badge/-Python-3776AB?logo=python&logoColor=white&style=flat-square) | Any framework that logs to a file or stdout | [Install guide](https://help.patcherly.com/connectors/python/) |
-| [`nodejs/`](nodejs/) | ![Node.js](https://img.shields.io/badge/-Node.js-339933?logo=node.js&logoColor=white&style=flat-square) | Express, Fastify, Next.js, etc. | [Install guide](https://help.patcherly.com/connectors/nodejs/) |
-| [`php/`](php/) | ![PHP](https://img.shields.io/badge/-PHP-777BB4?logo=php&logoColor=white&style=flat-square) | Standalone Laravel, Symfony, or custom apps | [Install guide](https://help.patcherly.com/connectors/php/) |
-| [`patcherly/`](patcherly/) | ![WordPress](https://img.shields.io/badge/-WordPress-21759B?logo=wordpress&logoColor=white&style=flat-square) | WordPress plugin | [Install guide](https://help.patcherly.com/connectors/wordpress/) |
+| [`python/`](python/) | ![Python](https://img.shields.io/badge/-Python-3776AB?logo=python&logoColor=white&style=flat-square) | Django, Flask, FastAPI, or any framework that logs to a file or stdout | [Install guide](https://help.patcherly.com/connectors/python/) |
+| [`nodejs/`](nodejs/) | ![Node.js](https://img.shields.io/badge/-Node.js-339933?logo=node.js&logoColor=white&style=flat-square) | Express, Next.js, NestJS, Fastify, etc. | [Install guide](https://help.patcherly.com/connectors/nodejs/) |
+| [`php/`](php/) | ![PHP](https://img.shields.io/badge/-PHP-777BB4?logo=php&logoColor=white&style=flat-square) | Standalone Laravel, Symfony, CodeIgniter, or custom apps | [Install guide](https://help.patcherly.com/connectors/php/) |
+| [`patcherly/`](patcherly/) | ![WordPress](https://img.shields.io/badge/-WordPress-21759B?logo=wordpress&logoColor=white&style=flat-square) | Plugin for WordPress and WooCommerce sites | [Install guide](https://help.patcherly.com/connectors/wordpress/) |
 
 ---
 
@@ -86,7 +86,7 @@ Per-language guides: **[Node.js](https://help.patcherly.com/connectors/nodejs/)*
 
 ## Quick install: WordPress
 
-In WordPress admin: **Plugins → Add New → search "Patcherly Connector" → Install → Activate**, then open **Patcherly → Home** and click **Connect with Patcherly**.
+In WordPress admin: **Plugins → Add New → search "Patcherly" → Install → Activate**, then open **Patcherly → Home** and click **Connect with Patcherly**.
 
 > [!NOTE]
 > The plugin runs the same OAuth Device Authorization Grant flow on your behalf - no API keys to copy or paste.

@@ -4,8 +4,8 @@
 
 # Patcherly Node.js connector
 
-**Auto-detect and fix production errors in your Node.js apps.**
-Agent for Express, Fastify, Next.js, and more - pairs with your Patcherly account.
+**Error monitoring and AI bug fixing for Node.js apps in production.**
+Agent for Express, Next.js, NestJS, Fastify and any app that writes a log file - pairs with your Patcherly account.
 
 **For a limited time:** [30-day Pro trial](https://help.patcherly.com/billing/trial/) - no credit card required. Cancel anytime. [Sign up](https://patcherly.com).
 
@@ -16,6 +16,16 @@ Agent for Express, Fastify, Next.js, and more - pairs with your Patcherly accoun
 > Prefer `@latest` / unpinned npm installs, pin a version on npm, or download [`nodejs-connector.tar.gz`](https://download.patcherly.com/connectors/nodejs-connector.tar.gz).
 
 </div>
+
+---
+
+## What it does
+
+- **Error monitoring** - watches your Node.js logs in production and reports errors and uncaught exceptions, with repeats grouped into one error.
+- **AI bug fixing** - explains the cause and proposes a patch for your own code, not a generic snippet.
+- **Safe apply** - after you approve, it backs up the files on your server, applies the patch, runs checks and rolls back if one fails.
+
+Prefer code review? A site can [open a GitHub pull request](https://help.patcherly.com/integrations/github-app/) with the fix instead.
 
 ---
 

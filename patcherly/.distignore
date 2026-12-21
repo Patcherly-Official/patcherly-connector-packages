@@ -30,11 +30,13 @@ node_modules/
 vendor/
 phpcs.xml.dist
 
-# WordPress.org plugin directory marketing images (banners/icons/screenshots)
-# live in the SVN top-level `/assets` folder — managed manually, not in this
-# plugin tree and not by publish-wp-org-plugin.yml. If any are ever dropped at
-# the plugin root for convenience, the zip/SVN trunk builders strip them so they
-# never ship inside the installable plugin (keeps download size small).
+# WordPress.org plugin directory listing images (banners/icons/screenshots).
+# publish-wp-org-plugin.yml syncs this folder to the SVN top-level `/assets`;
+# it never ships in the zip or in SVN trunk.
+.wordpress-org/
+
+# Listing images dropped at the plugin root by mistake are stripped as well, so
+# they never ship inside the installable plugin (keeps download size small).
 # Do not confuse with `assets/` below (plugin CSS/JS/img — those DO ship).
 screenshot-1.png
 screenshot-2.png

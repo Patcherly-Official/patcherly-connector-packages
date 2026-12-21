@@ -4,8 +4,8 @@
 
 # Patcherly Python connector
 
-**Auto-detect and fix production errors in your Python apps.**
-Agent for any framework that logs to a file or stdout - pairs with your Patcherly account.
+**Error monitoring and AI bug fixing for Python apps in production.**
+Agent for Django, Flask, FastAPI and any framework that logs to a file or stdout - pairs with your Patcherly account.
 
 **For a limited time:** [30-day Pro trial](https://help.patcherly.com/billing/trial/) - no credit card required. Cancel anytime. [Sign up](https://patcherly.com).
 
@@ -16,6 +16,16 @@ Agent for any framework that logs to a file or stdout - pairs with your Patcherl
 > Prefer unpinned `pip install`, pin a version on PyPI, or download [`python-connector.tar.gz`](https://download.patcherly.com/connectors/python-connector.tar.gz).
 
 </div>
+
+---
+
+## What it does
+
+- **Error monitoring** - watches your Python logs in production and reports exceptions and tracebacks, with repeats grouped into one error.
+- **AI bug fixing** - explains the cause and proposes a patch for your own code, not a generic snippet.
+- **Safe apply** - after you approve, it backs up the files on your server, applies the patch, runs checks and rolls back if one fails.
+
+Prefer code review? A site can [open a GitHub pull request](https://help.patcherly.com/integrations/github-app/) with the fix instead.
 
 ---
 

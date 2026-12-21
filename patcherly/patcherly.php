@@ -1,12 +1,12 @@
 <?php
 /**
- * Plugin Name: Patcherly
- * Description: The WordPress connector for <a href="https://patcherly.com" target="_blank">Patcherly</a>: monitor your site for errors and fix them automatically in seconds, safely and without downtime.
+ * Plugin Name: Patcherly – Error Monitoring & Bug Fixing
+ * Description: The WordPress connector for <a href="https://patcherly.com" target="_blank">Patcherly</a>: catch PHP and WooCommerce errors on your site and fix them in seconds, with your approval, a backup and one-click rollback.
  * Text Domain: patcherly
  * Domain Path: /languages
- * Version: 2.15.3
+ * Version: 2.15.4
  * Requires at least: 5.3
- * Tested up to: 7.1
+ * Tested up to: 7.2
  * Requires PHP: 7.4
  * Network: true
  * Author: Patcherly, Shambix

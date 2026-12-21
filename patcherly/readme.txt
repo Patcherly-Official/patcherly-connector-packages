@@ -1,21 +1,21 @@
-=== Patcherly ===
+=== Patcherly – Error Monitoring & Bug Fixing ===
 Contributors: patcherly, shambix
-Tags: bug-fixing, error-monitoring, patch-management, ai, debug
+Tags: debug, error log, error monitoring, fatal error, php errors
 Requires at least: 5.3
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 2.15.3
+Stable tag: 2.15.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 Donate Link: https://github.com/sponsors/Patcherly-Official
 
-Catch WordPress and WooCommerce errors 24/7. Get bug fixes ready to review and apply your website in seconds, rollback anytime.
+Catch PHP and fatal errors on WordPress and WooCommerce 24/7. Get an AI bug fix to review, apply it with a backup, and roll back in one click.
 
 == Description ==
 
-**Patcherly catches WordPress and WooCommerce errors and provides custom tailored bug fixes, ready for you to review and apply to your site, in seconds and  safely.**
+**Patcherly monitors your WordPress or WooCommerce site for errors and gives you a bug fix made for your code, ready to review and apply safely in seconds.**
 
-As long as the Patcherly plugin is active, it will keep monitoring quietly your site for bugs:
+While the plugin is active, it quietly watches your site for the bugs that hurt most:
 
 - A plugin update ships a broken function call on your PHP version. Checkout dies on Friday night. You're debugging at 11pm while your customers panic.
 
@@ -23,17 +23,25 @@ As long as the Patcherly plugin is active, it will keep monitoring quietly your 
 
 - A custom integration breaks and your customers can't access their accounts. Bad reviews roll in, your reputation takes the hit.
 
-**This is what Patcherly finally stops.** It was built by WordPress experts with 15+ years experience debugging and fixing these exact bugs. 
+**This is what Patcherly finally stops.** It was built by WordPress experts with 15+ years of experience debugging and fixing these exact bugs.
 
 Patcherly watches your site 24/7. When something breaks, it detects it instantly, proposes a fix tailored to **your** website (not some broken generic AI fix), backs up your files on **your** server, and waits for **your** approval.
 
 You stay in control. You review the fix. You decide.
-If something's wrong, the auto-checks after a patch rollback things for you instantly, or you can always rollback in one click. Your site stays yours.
+If something's wrong, the automatic checks after a patch roll it back for you, or you can roll back yourself in one click. Your site stays yours.
+
+= What Patcherly catches =
+
+* **"There has been a critical error on this website"** and the white screen of death, including most crashes that stop WordPress from loading.
+* **PHP fatal errors, parse errors and uncaught exceptions** in plugins, themes and custom code.
+* **WooCommerce errors** in checkout, cart and account pages, when they come from PHP.
+* **Errors after an update** of a plugin, a theme, WordPress or PHP.
+
+PHP notices, warnings and deprecations are left out, so you see real bugs instead of a noisy debug log.
 
 = Free to start. 30-day Pro trial included. =
 
 Install the plugin, pair your site, and get a full 30-day Pro trial with no credit card. After that, keep the free Personal plan or subscribe. See [pricing](https://patcherly.com/pricing).
-
 
 See the Patcherly dashboard in action (and the WordPress plugin dashboard is even easier to use!):
 
@@ -48,9 +56,9 @@ https://youtu.be/gmdOQ8AWrQI
 
 = How it works =
 
-1. **Detection** - Install the plugin, pair your site in 2 minutes, and Patcherly starts monitoring.
-2. **Analysis** - When an error happens, Patcherly analyzes it with full context about your site and proposes a focused fix.
-3. **Patching** - You review and approve. For live apply we back up your files on your server, apply the patch, and run checks (with automatic rollback if needed). On any plan, a site can open a GitHub pull request instead of (or as well as) applying on the site.
+1. **Error monitoring** - Install the plugin, pair your site in 2 minutes, and Patcherly starts watching the PHP error log.
+2. **AI analysis** - When an error happens, Patcherly analyzes it with full context about your site and proposes a focused fix.
+3. **Bug fixing** - You review and approve. For live apply we back up your files on your server, apply the patch, and run checks (with automatic rollback if needed). On any plan, a site can open a GitHub pull request instead of (or as well as) applying on the site.
 
 That's it. Nothing changes without your approval.
 
@@ -82,13 +90,21 @@ Your site files stay on your server. We never store your full source tree, datab
 
 == Frequently Asked Questions ==
 
+= How do I fix "There has been a critical error on this website"? =
+
+That message means a PHP fatal error stopped the page. If Patcherly was already connected, the error is in your list with the file and line that caused it: analyze it, review the fix and apply it. If you are installing Patcherly after the crash and can't open wp-admin, use the recovery mode link WordPress emails to the site admin, then install and connect the plugin so the next occurrence is caught.
+
+= Do I have to read the WordPress debug log myself? =
+
+No. Patcherly reads the PHP error log for you, groups repeated errors into one, and shows what broke, where and why.
+
 = Do I need a Patcherly account? =
 
 Yes, but it's free. [Sign up](https://patcherly.com), install the plugin, and connect. You'll get a 30-day full Pro trial immediately.
 
 = What if I don't like a fix? =
 
-No problem. Rollback with one click from the dashboard, or manually anytime the backup exists on your server.
+No problem. Reject it before it is applied, or roll back with one click afterwards, as long as the backup exists on your server.
 
 = What data leaves my site? =
 
