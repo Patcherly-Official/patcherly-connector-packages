@@ -20,8 +20,8 @@ foreach ($handlers as $fn) {
     if (!preg_match('/' . $fn_pat . '[\s\S]{0,1200}check_ajax_referer\s*\(\s*[\'"]' . preg_quote($nonce_action, '/') . '/s', $src)) {
         ajax_nonce_fail("{$fn}() must call check_ajax_referer('{$nonce_action}') in the handler body");
     }
-    if (!preg_match('/' . $fn_pat . '[\s\S]{0,600}current_user_can\s*\(\s*[\'"]manage_options[\'"]\s*\)/s', $src)) {
-        ajax_nonce_fail("{$fn}() must call current_user_can('manage_options') in the handler body");
+    if (!preg_match('/' . $fn_pat . '[\s\S]{0,600}current_user_can\s*\(\s*patcherly_admin_capability\(\)\s*\)/s', $src)) {
+        ajax_nonce_fail("{$fn}() must call current_user_can(patcherly_admin_capability()) in the handler body");
     }
 }
 

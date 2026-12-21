@@ -59,8 +59,8 @@ if (!preg_match("/add_menu_page\\([\\s\\S]*?\\\$menu_title/s", $reg)) {
 if (!preg_match("/add_submenu_page\\([\\s\\S]*?\\\$errors_title/s", $reg)) {
     menu_badge_fail('Errors submenu must use $errors_title (badge-aware label)');
 }
-if (strpos($reg, "__('Overview', 'patcherly'),\n            'manage_options',\n            'patcherly',") === false
-    && strpos($reg, "__('Overview', 'patcherly'),\r\n            'manage_options',\r\n            'patcherly',") === false) {
+if (strpos($reg, "__('Overview', 'patcherly'),\n            \$cap,\n            'patcherly',") === false
+    && strpos($reg, "__('Overview', 'patcherly'),\r\n            \$cap,\r\n            'patcherly',") === false) {
     menu_badge_fail('Overview submenu must use plain Overview label (no badge) with slug patcherly');
 }
 if (strpos($reg, "'patcherly-settings'") === false || strpos($reg, "__('Settings', 'patcherly')") === false) {

@@ -4,7 +4,7 @@ Tags: bug-fixing, error-monitoring, patch-management, ai, debug
 Requires at least: 5.3
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 2.15.1
+Stable tag: 2.15.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 Donate Link: https://github.com/sponsors/Patcherly-Official
@@ -114,8 +114,16 @@ A safety net that stays active even if the main plugin can't load (e.g. a bad th
 
 Only if your website is not already configured to log errors and only with your consent. Pairing alone never changes wp-config. After you connect, **Get started** can apply the debug snippet if the site has no logging yet and you leave that checkbox on. If logging is already configured, Get started skips the snippet. Later you can paste it manually or use **Apply snippet now** in Settings → Advanced.
 
+= Does it work on WordPress Multisite? =
+
+Yes. A super admin network-activates Patcherly once and manages it from the main site. One connection covers every site in the network, and subsite admins cannot change it.
 
 == Changelog ==
+
+= 2.15.2 =
+* WordPress Multisite: Patcherly is network-activated once and managed by super admins from the main site. One connection covers every site in the network.
+* Subsite admins no longer see or control Patcherly.
+* Emergency Rescue also catches crashes on subsites.
 
 = 2.14.11 =
 * Error reports that cannot be delivered are kept for three days instead of five tries.

@@ -4,10 +4,11 @@
  * Description: The WordPress connector for <a href="https://patcherly.com" target="_blank">Patcherly</a>: monitor your site for errors and fix them automatically in seconds, safely and without downtime.
  * Text Domain: patcherly
  * Domain Path: /languages
- * Version: 2.15.1
+ * Version: 2.15.2
  * Requires at least: 5.3
  * Tested up to: 7.1
  * Requires PHP: 7.4
+ * Network: true
  * Author: Patcherly, Shambix
  * Author URI: https://patcherly.com
  * License: GPLv2 or later
@@ -105,6 +106,22 @@ if (!function_exists('patcherly_bootstrap_verify_manifest')) {
         }
         return $missing;
     }
+}
+
+/**
+ * Multisite: Patcherly runs once per network, from the main site. Plugins, themes, core,
+ * the PHP error log and wp-config are shared by every site, so one pairing covers them all
+ * and only super admins (who alone may edit shared code) can manage it.
+ */
+if (!function_exists('patcherly_admin_capability')) {
+    function patcherly_admin_capability(): string {
+        return is_multisite() ? 'manage_network_options' : 'manage_options';
+    }
+}
+
+// Network subsites load nothing: the main site monitors and patches the shared install.
+if (is_multisite() && !is_main_site()) {
+    return;
 }
 
 require_once __DIR__ . '/includes/api_paths.php';
@@ -632,7 +649,7 @@ class Patcherly_Connector_Plugin {
      * because Debug Mode is off).
      */
     public function handle_debug_clear_log() {
-        if (!current_user_can('manage_options')) {
+        if (!current_user_can(patcherly_admin_capability())) {
             wp_die(esc_html__('You do not have permission to clear the Patcherly debug log.', 'patcherly'), '', ['response' => 403]);
         }
         check_admin_referer('patcherly_debug_clear_log');
@@ -1581,11 +1598,12 @@ class Patcherly_Connector_Plugin {
             $menu_title .= ' <span class="awaiting-mod count-0" aria-hidden="true"><span class="pending-count"></span></span>';
         }
         $errors_title = $this->format_admin_menu_title_with_badge(__('Errors', 'patcherly'), $pending_count);
+        $cap = patcherly_admin_capability();
 
         add_menu_page(
             __('Patcherly - Home', 'patcherly'),
             $menu_title,
-            'manage_options',
+            $cap,
             'patcherly',
             [$this, 'render_home_page'],
             self::menu_icon_data_uri(),
@@ -1597,7 +1615,7 @@ class Patcherly_Connector_Plugin {
             'patcherly',
             __('Patcherly - Home', 'patcherly'),
             __('Overview', 'patcherly'),
-            'manage_options',
+            $cap,
             'patcherly',
             [$this, 'render_home_page']
         );
@@ -1607,7 +1625,7 @@ class Patcherly_Connector_Plugin {
             'patcherly',
             __('Patcherly - Errors', 'patcherly'),
             $errors_title,
-            'manage_options',
+            $cap,
             'patcherly-connector-errors',
             [$this, 'render_errors_page']
         );
@@ -1616,7 +1634,7 @@ class Patcherly_Connector_Plugin {
             'patcherly',
             __('Patcherly - Settings', 'patcherly'),
             __('Settings', 'patcherly'),
-            'manage_options',
+            $cap,
             'patcherly-settings',
             [$this, 'render_settings_page']
         );
@@ -1628,7 +1646,7 @@ class Patcherly_Connector_Plugin {
                 'patcherly',
                 __('Patcherly - Demo', 'patcherly'),
                 __('Demo (explore)', 'patcherly'),
-                'manage_options',
+                $cap,
                 'patcherly-demo',
                 [$this, 'render_demo_page_entry']
             );
@@ -1644,7 +1662,7 @@ class Patcherly_Connector_Plugin {
                 'patcherly',
                 __('Patcherly - Debug', 'patcherly'),
                 __('Debug', 'patcherly'),
-                'manage_options',
+                $cap,
                 'patcherly-debug',
                 [$this, 'render_debug_page_entry']
             );
@@ -1657,7 +1675,7 @@ class Patcherly_Connector_Plugin {
      * @param \WP_Admin_Bar $wp_admin_bar Admin bar instance.
      */
     public function register_admin_bar_menu($wp_admin_bar): void {
-        if (!is_admin_bar_showing() || !current_user_can('manage_options')) {
+        if (!is_admin_bar_showing() || !current_user_can(patcherly_admin_capability())) {
             return;
         }
         if ((string) get_option(self::OPTION_ADMIN_BAR_SHIELD, '1') !== '1') {
@@ -1759,7 +1777,7 @@ class Patcherly_Connector_Plugin {
 
     /** Enqueue admin-bar shield styles on every screen where the bar is visible. */
     public function enqueue_admin_bar_assets(): void {
-        if (!is_admin_bar_showing() || !current_user_can('manage_options')) {
+        if (!is_admin_bar_showing() || !current_user_can(patcherly_admin_capability())) {
             return;
         }
         if ((string) get_option(self::OPTION_ADMIN_BAR_SHIELD, '1') !== '1') {
@@ -1816,7 +1834,7 @@ class Patcherly_Connector_Plugin {
     /**
      * Build upstream /v1/errors query params from the WP AJAX request.
      *
-     * Call only from ajax_errors_list() after check_ajax_referer + manage_options.
+     * Call only from ajax_errors_list() after check_ajax_referer + patcherly_admin_capability().
      * Read-only filter params from $_REQUEST; no mutation.
      *
      * @return array<string, int|string>
@@ -3255,7 +3273,7 @@ class Patcherly_Connector_Plugin {
     }
 
     public function ajax_dismiss_custom_log_notice(): void {
-        if (!current_user_can('manage_options')) {
+        if (!current_user_can(patcherly_admin_capability())) {
             wp_send_json_error(['error' => __('Unauthorized', 'patcherly')], 401);
         }
         if (!check_ajax_referer('patcherly_admin_ajax', '_ajax_nonce', false)) {
@@ -3541,7 +3559,7 @@ class Patcherly_Connector_Plugin {
     }
 
     public function render_home_page() {
-        if (!current_user_can('manage_options')) { return; }
+        if (!current_user_can(patcherly_admin_capability())) { return; }
         $server_url = self::get_configured_server_url();
         $is_paired  = patcherly_oauth_is_paired();
         $refresh_failed = $is_paired && function_exists('patcherly_oauth_is_refresh_failed') && patcherly_oauth_is_refresh_failed();
@@ -3853,7 +3871,7 @@ class Patcherly_Connector_Plugin {
     }
 
     public function render_settings_page() {
-        if (!current_user_can('manage_options')) { return; }
+        if (!current_user_can(patcherly_admin_capability())) { return; }
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display-only post-redirect flag.
         $patcherly_reset_flag   = !empty($_GET['patcherly_reset']);
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display-only post-redirect flag.
@@ -4114,7 +4132,7 @@ class Patcherly_Connector_Plugin {
      * Post-pairing onboarding AJAX: context, Rescue MU, custom-log scan, optional wp-config snippet.
      */
     public function ajax_save_post_pair_setup() {
-        if (!current_user_can('manage_options')) {
+        if (!current_user_can(patcherly_admin_capability())) {
             wp_send_json_error(['error' => __('Unauthorized', 'patcherly')], 401);
         }
         if (!check_ajax_referer('patcherly_admin_ajax', '_ajax_nonce', false)) {
@@ -4386,7 +4404,7 @@ class Patcherly_Connector_Plugin {
 
     /** Demo submenu entry point - defends against stale bookmarks when the toggle is OFF. */
     public function render_demo_page_entry() {
-        if (!current_user_can('manage_options')) { return; }
+        if (!current_user_can(patcherly_admin_capability())) { return; }
         if ((string) get_option(self::OPTION_DEMO_ENABLED, '0') !== '1') {
             $this->render_plugin_brand_header();
             echo '<div class="wrap"><h1>' . esc_html__('Demo', 'patcherly') . '</h1>';
@@ -4412,7 +4430,7 @@ class Patcherly_Connector_Plugin {
 
     /** Debug submenu entry point - defends against direct URL access when Debug Mode is OFF. */
     public function render_debug_page_entry() {
-        if (!current_user_can('manage_options')) { return; }
+        if (!current_user_can(patcherly_admin_capability())) { return; }
         if ((string) get_option(self::OPTION_DEBUG_MODE, '0') !== '1') {
             $this->render_plugin_brand_header();
             echo '<div class="wrap"><h1>' . esc_html__('Debug', 'patcherly') . '</h1>';
@@ -4441,7 +4459,7 @@ class Patcherly_Connector_Plugin {
     }
 
     public function render_errors_page() {
-        if (!current_user_can('manage_options')) { return; }
+        if (!current_user_can(patcherly_admin_capability())) { return; }
         $server_url = self::get_configured_server_url();
         $cache_ttl = intval(get_option(self::OPTION_CACHE_TTL, 60));
         $oauth = patcherly_oauth_load_bundle();
@@ -4510,7 +4528,7 @@ class Patcherly_Connector_Plugin {
     }
 
     public function ajax_errors_list() {
-        if (!current_user_can('manage_options')) {
+        if (!current_user_can(patcherly_admin_capability())) {
             wp_send_json_error(['error' => __('Unauthorized', 'patcherly')], 401);
         }
         if (!check_ajax_referer('patcherly_admin_ajax', '_ajax_nonce', false)) {
@@ -4640,7 +4658,7 @@ class Patcherly_Connector_Plugin {
     }
 
     public function ajax_flush_errors_cache() {
-        if (!current_user_can('manage_options')) {
+        if (!current_user_can(patcherly_admin_capability())) {
             wp_send_json_error(['error' => __('Unauthorized', 'patcherly')], 401);
         }
         if (!check_ajax_referer('patcherly_admin_ajax', '_ajax_nonce', false)) {
@@ -4662,7 +4680,7 @@ class Patcherly_Connector_Plugin {
     }
 
     public function ajax_save_default_limit() {
-        if (!current_user_can('manage_options')) {
+        if (!current_user_can(patcherly_admin_capability())) {
             wp_send_json_error(['error' => __('Unauthorized', 'patcherly')], 401);
         }
         if (!check_ajax_referer('patcherly_admin_ajax', '_ajax_nonce', false)) {
@@ -4677,7 +4695,7 @@ class Patcherly_Connector_Plugin {
     }
 
     public function ajax_save_ids() {
-        if (!current_user_can('manage_options')) {
+        if (!current_user_can(patcherly_admin_capability())) {
             wp_send_json_error(['error' => __('Unauthorized', 'patcherly')], 401);
         }
         if (!check_ajax_referer('patcherly_admin_ajax', '_ajax_nonce', false)) {
@@ -4694,7 +4712,7 @@ class Patcherly_Connector_Plugin {
     }
 
     public function ajax_connector_status() {
-        if (!current_user_can('manage_options')) {
+        if (!current_user_can(patcherly_admin_capability())) {
             wp_send_json_error(['error' => __('Unauthorized', 'patcherly')], 401);
         }
         if (!check_ajax_referer('patcherly_admin_ajax', '_ajax_nonce', false)) {
@@ -5510,7 +5528,7 @@ class Patcherly_Connector_Plugin {
     }
 
     public function ajax_smart_connect() {
-        if (!current_user_can('manage_options')) {
+        if (!current_user_can(patcherly_admin_capability())) {
             wp_send_json_error(['error' => __('Unauthorized', 'patcherly')], 401);
         }
         if (!check_ajax_referer('patcherly_admin_ajax', '_ajax_nonce', false)) {
@@ -5612,7 +5630,7 @@ class Patcherly_Connector_Plugin {
     }
 
     public function ajax_force_resync() {
-        if (!current_user_can('manage_options')) {
+        if (!current_user_can(patcherly_admin_capability())) {
             wp_send_json_error(['error' => __('Unauthorized', 'patcherly')], 401);
         }
         if (!check_ajax_referer('patcherly_admin_ajax', '_ajax_nonce', false)) {
@@ -5671,7 +5689,7 @@ class Patcherly_Connector_Plugin {
     }
 
     public function ajax_debug_endpoints() {
-        if (!current_user_can('manage_options')) {
+        if (!current_user_can(patcherly_admin_capability())) {
             wp_send_json_error(['error' => __('Unauthorized', 'patcherly')], 401);
         }
         if (!check_ajax_referer('patcherly_admin_ajax', '_ajax_nonce', false)) {
@@ -5704,7 +5722,7 @@ class Patcherly_Connector_Plugin {
     }
 
     public function ajax_test_connection() {
-        if (!current_user_can('manage_options')) {
+        if (!current_user_can(patcherly_admin_capability())) {
             wp_send_json_error(['error' => __('Unauthorized', 'patcherly')], 401);
         }
         if (!check_ajax_referer('patcherly_admin_ajax', '_ajax_nonce', false)) {
@@ -5851,7 +5869,7 @@ class Patcherly_Connector_Plugin {
 
     /** Refresh and upload the site-context bundle (opt-in button, gated by caps + nonce + OAuth). */
     public function ajax_refresh_context() {
-        if (!current_user_can('manage_options')) {
+        if (!current_user_can(patcherly_admin_capability())) {
             wp_send_json_error(['error' => __('Unauthorized', 'patcherly')], 401);
         }
         if (!check_ajax_referer('patcherly_admin_ajax', '_ajax_nonce', false)) {
@@ -5889,7 +5907,7 @@ class Patcherly_Connector_Plugin {
      * Read-only snapshot for the "View collected context" panel (no upload).
      */
     public function ajax_get_site_context_snapshot() {
-        if (!current_user_can('manage_options')) {
+        if (!current_user_can(patcherly_admin_capability())) {
             wp_send_json_error(['error' => __('Unauthorized', 'patcherly')], 401);
         }
         if (!check_ajax_referer('patcherly_admin_ajax', '_ajax_nonce', false)) {
@@ -6094,7 +6112,7 @@ class Patcherly_Connector_Plugin {
 
     /** Persist settings POSTed via admin-post.php (avoids options.php redirect issues on top-level menus). */
     public function handle_save_settings() {
-        if (!current_user_can('manage_options')) {
+        if (!current_user_can(patcherly_admin_capability())) {
             wp_die(esc_html__('You do not have sufficient permissions to perform this action.', 'patcherly'), 403);
         }
         if (!isset($_POST['_wpnonce']) || !wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['_wpnonce'])), 'patcherly_save_settings')) {
@@ -6164,7 +6182,7 @@ class Patcherly_Connector_Plugin {
 
     /** Install Rescue MU-plugin after explicit operator action (requires opt-in). */
     public function handle_rescue_install_mu() {
-        if (!current_user_can('manage_options')) {
+        if (!current_user_can(patcherly_admin_capability())) {
             wp_die(esc_html__('You do not have sufficient permissions to perform this action.', 'patcherly'), 403);
         }
         check_admin_referer('patcherly_rescue_install_mu');
@@ -6186,7 +6204,7 @@ class Patcherly_Connector_Plugin {
 
     /** Write wp-config debug snippet when autowrite is enabled and operator clicked Apply. */
     public function handle_rescue_apply_wpconfig() {
-        if (!current_user_can('manage_options')) {
+        if (!current_user_can(patcherly_admin_capability())) {
             wp_die(esc_html__('You do not have sufficient permissions to perform this action.', 'patcherly'), 403);
         }
         check_admin_referer('patcherly_rescue_apply_wpconfig');
@@ -6209,7 +6227,7 @@ class Patcherly_Connector_Plugin {
 
     /** Write root .htaccess hardening snippet when autowrite is enabled. */
     public function handle_rescue_apply_root_htaccess() {
-        if (!current_user_can('manage_options')) {
+        if (!current_user_can(patcherly_admin_capability())) {
             wp_die(esc_html__('You do not have sufficient permissions to perform this action.', 'patcherly'), 403);
         }
         check_admin_referer('patcherly_rescue_apply_root_htaccess');
@@ -6232,7 +6250,7 @@ class Patcherly_Connector_Plugin {
 
     /** Delete all connector pre-apply backups (operator-initiated). */
     public function handle_purge_backups() {
-        if (!current_user_can('manage_options')) {
+        if (!current_user_can(patcherly_admin_capability())) {
             wp_die(esc_html__('You do not have sufficient permissions to perform this action.', 'patcherly'), 403);
         }
         check_admin_referer('patcherly_purge_backups');
@@ -6324,7 +6342,7 @@ class Patcherly_Connector_Plugin {
      * so a stale migration row can't repopulate them. Redirects with patcherly_reset=1.
      */
     public function handle_reset_config() {
-        if (!current_user_can('manage_options')) {
+        if (!current_user_can(patcherly_admin_capability())) {
             wp_die(esc_html__('You do not have sufficient permissions to perform this action.', 'patcherly'), 403);
         }
         if (!isset($_REQUEST['_wpnonce']) || !wp_verify_nonce(sanitize_text_field(wp_unslash($_REQUEST['_wpnonce'])), 'patcherly_reset_config')) {
@@ -6360,30 +6378,6 @@ class Patcherly_Connector_Plugin {
             }
         }
 
-        // Multisite: remove site options with same prefixes if they exist
-        if (is_multisite()) {
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- network-wide options sweep; one-shot cleanup, no cache.
-            $option_names_ms = $wpdb->get_col($wpdb->prepare(
-                "SELECT meta_key FROM {$wpdb->sitemeta} WHERE meta_key LIKE %s",
-                $like
-            ));
-            if (is_array($option_names_ms)) {
-                foreach ($option_names_ms as $name) {
-                    delete_site_option($name);
-                }
-            }
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- legacy network-wide options sweep; one-shot cleanup.
-            $apr_names_ms = $wpdb->get_col($wpdb->prepare(
-                "SELECT meta_key FROM {$wpdb->sitemeta} WHERE meta_key LIKE %s",
-                $like_apr
-            ));
-            if (is_array($apr_names_ms)) {
-                foreach ($apr_names_ms as $name) {
-                    delete_site_option($name);
-                }
-            }
-        }
-
         // Clear transients used by the plugin (stored as _transient_* in options)
         delete_transient('patcherly_connector_status_cache');
         delete_transient('patcherly_context_refresh_requested');
@@ -6397,7 +6391,7 @@ class Patcherly_Connector_Plugin {
     }
 
     public function handle_test_connection() {
-        if (!current_user_can('manage_options')) { wp_die(esc_html__('Unauthorized', 'patcherly')); }
+        if (!current_user_can(patcherly_admin_capability())) { wp_die(esc_html__('Unauthorized', 'patcherly')); }
         check_admin_referer('patcherly_test_connection');
         $url = self::get_configured_server_url();
         if (!$url) { $this->redirect_with_message('patcherly', __('Missing Patcherly Server URL', 'patcherly')); }
@@ -8164,7 +8158,7 @@ class Patcherly_Connector_Plugin {
 
     /** Dashboard-initiated AJAX wrapper around report_test_results(). */
     public function ajax_report_test_results() {
-        if (!current_user_can('manage_options')) {
+        if (!current_user_can(patcherly_admin_capability())) {
             wp_send_json_error(['error' => __('Unauthorized', 'patcherly')], 401);
         }
         if (!check_ajax_referer('patcherly_admin_ajax', '_ajax_nonce', false)) {
@@ -8190,7 +8184,7 @@ class Patcherly_Connector_Plugin {
 
     public function ajax_oauth_start() {
         // OAuth handlers use a dedicated `patcherly_oauth_nonce` - do not route through the shared admin nonce.
-        if (!current_user_can('manage_options')) {
+        if (!current_user_can(patcherly_admin_capability())) {
             wp_send_json_error(['error' => __('Unauthorized', 'patcherly')], 401);
         }
         if (!check_ajax_referer('patcherly_oauth_nonce', '_ajax_nonce', false)) {
@@ -8252,7 +8246,7 @@ class Patcherly_Connector_Plugin {
     }
 
     public function ajax_oauth_poll() {
-        if (!current_user_can('manage_options')) {
+        if (!current_user_can(patcherly_admin_capability())) {
             wp_send_json_error(['error' => __('Unauthorized', 'patcherly')], 401);
         }
         if (!check_ajax_referer('patcherly_oauth_nonce', '_ajax_nonce', false)) {
@@ -8320,7 +8314,7 @@ class Patcherly_Connector_Plugin {
     }
 
     public function ajax_oauth_disconnect() {
-        if (!current_user_can('manage_options')) {
+        if (!current_user_can(patcherly_admin_capability())) {
             wp_send_json_error(['error' => __('Unauthorized', 'patcherly')], 401);
         }
         if (!check_ajax_referer('patcherly_oauth_nonce', '_ajax_nonce', false)) {
@@ -8456,7 +8450,7 @@ class Patcherly_Connector_Plugin {
      * Global admin notice after site-host mismatch disconnect (Site Kit-style).
      */
     public function maybe_render_host_mismatch_notice(): void {
-        if (!current_user_can('manage_options')) {
+        if (!current_user_can(patcherly_admin_capability())) {
             return;
         }
         if (!function_exists('patcherly_host_mismatch_alert_pending')
@@ -8504,7 +8498,7 @@ class Patcherly_Connector_Plugin {
     }
 
     public function ajax_dismiss_host_mismatch_notice(): void {
-        if (!current_user_can('manage_options')) {
+        if (!current_user_can(patcherly_admin_capability())) {
             wp_send_json_error(['error' => __('Unauthorized', 'patcherly')], 401);
         }
         if (!check_ajax_referer('patcherly_admin_ajax', '_ajax_nonce', false)) {
@@ -8527,7 +8521,7 @@ class Patcherly_Connector_Plugin {
      * Dry-run / Test Mode OFF-only, plus Pause site on/off, via POST /v1/targets/connector-modes.
      */
     public function ajax_connector_modes() {
-        if (!current_user_can('manage_options')) {
+        if (!current_user_can(patcherly_admin_capability())) {
             wp_send_json_error(['error' => __('Unauthorized', 'patcherly')], 401);
         }
         if (!check_ajax_referer('patcherly_admin_ajax', '_ajax_nonce', false)) {
@@ -8653,7 +8647,7 @@ class Patcherly_Connector_Plugin {
     // ── Error action AJAX proxies (OAuth signed via PHP backend) ─────────────
 
     public function ajax_error_delete() {
-        if (!current_user_can('manage_options')) {
+        if (!current_user_can(patcherly_admin_capability())) {
             wp_send_json_error(['error' => __('Unauthorized', 'patcherly')], 401);
         }
         if (!check_ajax_referer('patcherly_admin_ajax', '_ajax_nonce', false)) {
@@ -8680,7 +8674,7 @@ class Patcherly_Connector_Plugin {
     }
 
     public function ajax_error_reject_patch() {
-        if (!current_user_can('manage_options')) {
+        if (!current_user_can(patcherly_admin_capability())) {
             wp_send_json_error(['error' => __('Unauthorized', 'patcherly')], 401);
         }
         if (!check_ajax_referer('patcherly_admin_ajax', '_ajax_nonce', false)) {
@@ -8794,7 +8788,7 @@ class Patcherly_Connector_Plugin {
     }
 
     public function ajax_error_analyze() {
-        if (!current_user_can('manage_options')) {
+        if (!current_user_can(patcherly_admin_capability())) {
             wp_send_json_error(['error' => __('Unauthorized', 'patcherly')], 401);
         }
         if (!check_ajax_referer('patcherly_admin_ajax', '_ajax_nonce', false)) {
@@ -8808,7 +8802,7 @@ class Patcherly_Connector_Plugin {
 
     /** Manual retry after permanent analysis_failed - resets retry budget via analyze-async. */
     public function ajax_error_retry_analysis() {
-        if (!current_user_can('manage_options')) {
+        if (!current_user_can(patcherly_admin_capability())) {
             wp_send_json_error(['error' => __('Unauthorized', 'patcherly')], 401);
         }
         if (!check_ajax_referer('patcherly_admin_ajax', '_ajax_nonce', false)) {
@@ -8822,7 +8816,7 @@ class Patcherly_Connector_Plugin {
 
     /** Preview the proposed fix without applying - passes the upstream payload as-is to JS. */
     public function ajax_error_preview_fix() {
-        if (!current_user_can('manage_options')) {
+        if (!current_user_can(patcherly_admin_capability())) {
             wp_send_json_error(['error' => __('Unauthorized', 'patcherly')], 401);
         }
         if (!check_ajax_referer('patcherly_admin_ajax', '_ajax_nonce', false)) {
@@ -8868,7 +8862,7 @@ class Patcherly_Connector_Plugin {
 
     /** Approve patch: POST /approve then apply from local cache when warmed (edge-block fallback). */
     public function ajax_error_apply_fix() {
-        if (!current_user_can('manage_options')) {
+        if (!current_user_can(patcherly_admin_capability())) {
             wp_send_json_error(['error' => __('Unauthorized', 'patcherly')], 401);
         }
         if (!check_ajax_referer('patcherly_admin_ajax', '_ajax_nonce', false)) {
@@ -8926,7 +8920,7 @@ class Patcherly_Connector_Plugin {
 
     /** Re-dispatch apply after dispatch failure, stall, or failed apply attempt. */
     public function ajax_error_retry_apply() {
-        if (!current_user_can('manage_options')) {
+        if (!current_user_can(patcherly_admin_capability())) {
             wp_send_json_error(['error' => __('Unauthorized', 'patcherly')], 401);
         }
         if (!check_ajax_referer('patcherly_admin_ajax', '_ajax_nonce', false)) {
@@ -9010,7 +9004,7 @@ class Patcherly_Connector_Plugin {
 
     /** Mark error fixed manually after operator verification. */
     public function ajax_error_mark_fixed() {
-        if (!current_user_can('manage_options')) {
+        if (!current_user_can(patcherly_admin_capability())) {
             wp_send_json_error(['error' => __('Unauthorized', 'patcherly')], 401);
         }
         if (!check_ajax_referer('patcherly_admin_ajax', '_ajax_nonce', false)) {
@@ -9033,7 +9027,7 @@ class Patcherly_Connector_Plugin {
     }
 
     public function ajax_error_rollback() {
-        if (!current_user_can('manage_options')) {
+        if (!current_user_can(patcherly_admin_capability())) {
             wp_send_json_error(['error' => __('Unauthorized', 'patcherly')], 401);
         }
         if (!check_ajax_referer('patcherly_admin_ajax', '_ajax_nonce', false)) {
@@ -9129,7 +9123,7 @@ class Patcherly_Connector_Plugin {
     }
 
     public function ajax_error_restore() {
-        if (!current_user_can('manage_options')) {
+        if (!current_user_can(patcherly_admin_capability())) {
             wp_send_json_error(['error' => __('Unauthorized', 'patcherly')], 401);
         }
         if (!check_ajax_referer('patcherly_admin_ajax', '_ajax_nonce', false)) {
@@ -9142,7 +9136,7 @@ class Patcherly_Connector_Plugin {
     }
 
     public function ajax_error_ignore() {
-        if (!current_user_can('manage_options')) {
+        if (!current_user_can(patcherly_admin_capability())) {
             wp_send_json_error(['error' => __('Unauthorized', 'patcherly')], 401);
         }
         if (!check_ajax_referer('patcherly_admin_ajax', '_ajax_nonce', false)) {
@@ -9155,7 +9149,7 @@ class Patcherly_Connector_Plugin {
     }
 
     public function ajax_error_bulk_delete() {
-        if (!current_user_can('manage_options')) {
+        if (!current_user_can(patcherly_admin_capability())) {
             wp_send_json_error(['error' => __('Unauthorized', 'patcherly')], 401);
         }
         if (!check_ajax_referer('patcherly_admin_ajax', '_ajax_nonce', false)) {
@@ -9182,7 +9176,7 @@ class Patcherly_Connector_Plugin {
     }
 
     public function ajax_queue_stats() {
-        if (!current_user_can('manage_options')) {
+        if (!current_user_can(patcherly_admin_capability())) {
             wp_send_json_error(['error' => __('Unauthorized', 'patcherly')], 401);
         }
         if (!check_ajax_referer('patcherly_admin_ajax', '_ajax_nonce', false)) {
@@ -9194,7 +9188,7 @@ class Patcherly_Connector_Plugin {
     }
 
     public function ajax_drain_queue() {
-        if (!current_user_can('manage_options')) {
+        if (!current_user_can(patcherly_admin_capability())) {
             wp_send_json_error(['error' => __('Unauthorized', 'patcherly')], 401);
         }
         if (!check_ajax_referer('patcherly_admin_ajax', '_ajax_nonce', false)) {
@@ -9272,7 +9266,7 @@ class Patcherly_Connector_Plugin {
     
     /** Admin-side: return sanitized file content for AI analysis. */
     public function ajax_file_content() {
-        if (!current_user_can('manage_options')) {
+        if (!current_user_can(patcherly_admin_capability())) {
             wp_send_json_error(['error' => __('Unauthorized', 'patcherly')], 401);
         }
         if (!check_ajax_referer('patcherly_admin_ajax', '_ajax_nonce', false)) {
@@ -9501,7 +9495,7 @@ if ($patcherly_boot_ok) {
         ]);
     }
     add_action('admin_notices', static function (): void {
-        if (!current_user_can('manage_options')) {
+        if (!current_user_can(patcherly_admin_capability())) {
             return;
         }
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only screen routing.
@@ -9621,7 +9615,7 @@ if (!function_exists('patcherly_append_activation_pairing_hint')) {
         if ($domain !== 'default' || $text !== 'Plugin activated.') {
             return $translated;
         }
-        if (!is_admin() || !current_user_can('manage_options')) {
+        if (!is_admin() || !current_user_can(patcherly_admin_capability())) {
             return $translated;
         }
         if (!get_transient('patcherly_show_activation_pairing_hint')) {

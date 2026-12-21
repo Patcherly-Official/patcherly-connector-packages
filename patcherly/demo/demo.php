@@ -58,7 +58,7 @@ if (!function_exists('patcherly_demo_format_dataset_datetimes')) {
 
 if (!function_exists('patcherly_demo_render')) {
     function patcherly_demo_render(): void {
-        if (!current_user_can('manage_options')) { return; }
+        if (!current_user_can(patcherly_admin_capability())) { return; }
         // __FILE__ is already inside the demo/ folder, so the URL resolves
         // to .../patcherly/demo/demo_data.json (sibling). Previously we
         // passed `dirname(__FILE__) . '/patcherly.php'` as the second arg,

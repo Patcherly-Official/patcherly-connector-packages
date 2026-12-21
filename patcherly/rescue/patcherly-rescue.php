@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Patcherly Rescue
  * Description: Emergency bootstrap for Patcherly - early logging, ingest, and rollback when the main plugin cannot load.
- * Version: 2.0.7
+ * Version: 2.0.8
  * Author: Patcherly
  */
 
@@ -42,7 +42,29 @@ if (!function_exists('patcherly_rescue_resolve_main_file')) {
     }
 }
 
-$patcherly_rescue_api_paths = patcherly_rescue_resolve_main_file('includes/api_paths.php');
+if (!function_exists('patcherly_rescue_on_main_site')) {
+    /**
+     * Run $fn in the network main site's context: on multisite, subsite requests share
+     * the main site's pairing, options and uploads/patcherly storage.
+     *
+     * @return mixed
+     */
+    function patcherly_rescue_on_main_site(callable $fn) {
+        if (!is_multisite() || is_main_site()) {
+            return $fn();
+        }
+        switch_to_blog(get_main_site_id());
+        try {
+            return $fn();
+        } finally {
+            restore_current_blog();
+        }
+    }
+}
+
+$patcherly_rescue_api_paths = patcherly_rescue_on_main_site(static function () {
+    return patcherly_rescue_resolve_main_file('includes/api_paths.php');
+});
 if ($patcherly_rescue_api_paths === '') {
     return;
 }
@@ -52,7 +74,7 @@ if (defined('PATCHERLY_RESCUE_BOOTSTRAPPED')) {
     return;
 }
 define('PATCHERLY_RESCUE_BOOTSTRAPPED', true);
-define('PATCHERLY_RESCUE_VERSION', '2.0.7');
+define('PATCHERLY_RESCUE_VERSION', '2.0.8');
 
 final class Patcherly_Rescue_Bootstrap {
     private const OAUTH_PREFIX = 'patcherly_oauth_';
@@ -65,9 +87,13 @@ final class Patcherly_Rescue_Bootstrap {
     public static function boot(): void {
         self::harden_debug_output();
         self::ensure_emergency_log_dir();
-        register_shutdown_function([self::class, 'on_shutdown']);
+        register_shutdown_function(static function (): void {
+            patcherly_rescue_on_main_site([self::class, 'on_shutdown']);
+        });
         add_action('muplugins_loaded', [self::class, 'on_muplugins_loaded'], 1);
-        add_action('shutdown', [self::class, 'maybe_heavy_poll'], 9999);
+        add_action('shutdown', static function (): void {
+            patcherly_rescue_on_main_site([self::class, 'maybe_heavy_poll']);
+        }, 9999);
     }
 
     /**
@@ -1259,4 +1285,4 @@ final class Patcherly_Rescue_Bootstrap {
     }
 }
 
-Patcherly_Rescue_Bootstrap::boot();
+patcherly_rescue_on_main_site([Patcherly_Rescue_Bootstrap::class, 'boot']);

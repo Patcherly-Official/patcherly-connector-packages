@@ -34,8 +34,8 @@ foreach ($handlers as $h) {
     if (strpos($body, '403') === false) {
         fail("{$h}() must respond with HTTP 403 on a missing or stale nonce.");
     }
-    if (strpos($body, "current_user_can('manage_options')") === false) {
-        fail("{$h}() must enforce manage_options.");
+    if (strpos($body, "current_user_can(patcherly_admin_capability())") === false) {
+        fail("{$h}() must enforce patcherly_admin_capability().");
     }
     if (preg_match('/check_ajax_referer\s*\([^;]*,\s*false\s*\)\s*;/', $body)) {
         fail("{$h}() still contains an unguarded check_ajax_referer(..., false); call.");

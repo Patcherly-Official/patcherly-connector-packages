@@ -191,7 +191,11 @@ class Patcherly_ContextCollector {
         }
         
         $all_plugins = get_plugins();
-        $active_plugins = get_option('active_plugins', []);
+        $active_plugins = (array) get_option('active_plugins', []);
+        if (is_multisite()) {
+            $network_plugins = array_keys((array) get_site_option('active_sitewide_plugins', []));
+            $active_plugins = array_unique(array_merge($active_plugins, $network_plugins));
+        }
         
         $plugins = [];
         foreach ($active_plugins as $plugin_file) {

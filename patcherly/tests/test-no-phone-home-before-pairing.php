@@ -167,8 +167,8 @@ foreach ($mustAuthorize as $methodSignature => $action) {
     if (strpos($window, "check_ajax_referer('patcherly_admin_ajax'") === false) {
         fail("AJAX handler '{$action}' must call check_ajax_referer('patcherly_admin_ajax') at the top to enforce admin + nonce.");
     }
-    if (strpos($window, "current_user_can('manage_options')") === false) {
-        fail("AJAX handler '{$action}' must call current_user_can('manage_options') at the top.");
+    if (strpos($window, "current_user_can(patcherly_admin_capability())") === false) {
+        fail("AJAX handler '{$action}' must call current_user_can(patcherly_admin_capability()) at the top.");
     }
 }
 

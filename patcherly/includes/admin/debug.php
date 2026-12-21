@@ -105,7 +105,7 @@ if (!function_exists('patcherly_debug_render')) {
      */
     function patcherly_debug_render($plugin_instance): void {
         unset($plugin_instance);
-        if (!current_user_can('manage_options')) { return; }
+        if (!current_user_can(patcherly_admin_capability())) { return; }
 
         $entries = get_option('patcherly_debug_log_entries', []);
         if (!is_array($entries)) { $entries = []; }
