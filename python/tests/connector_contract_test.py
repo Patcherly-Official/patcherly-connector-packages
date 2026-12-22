@@ -76,9 +76,14 @@ def test_patches():
         file = TMP / "f.txt"
         file.write_bytes(case["original"].encode())
         applicator = PatchApplicator()
-        ok, message, *_ = applicator.apply_patch(applicator.parse_patch(case["patch"])[0], file)
-        assert ok, f"{case['name']}: {message}"
+        ok, message, _, reason = applicator.apply_patch(applicator.parse_patch(case["patch"])[0], file)
+        assert reason == case.get("reason"), f"{case['name']}: {message}"
+        assert ok == ("reason" not in case), f"{case['name']}: {message}"
+        assert ("already applied" in message) == case.get("already_applied", False), f"{case['name']}: {message}"
         assert file.read_bytes().decode() == case["expected"], case["name"]
+        if not case.get("unproven_retry"):
+            applicator.apply_patch(applicator.parse_patch(case["patch"])[0], file)
+            assert file.read_bytes().decode() == case["expected"], f"applied twice: {case['name']}"
 
 
 if __name__ == "__main__":

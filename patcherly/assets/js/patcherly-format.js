@@ -1122,7 +1122,7 @@
       return false;
     }
     var path = String(error.resolution_path || '').trim();
-    return !path || path === 'reject_patch' || path === 'auto_noop_gate';
+    return !path || path === 'reject_patch' || path === 'auto_noop_gate' || path === 'apply_parity';
   }
   function isSourceChangedError(error) {
     error = error || {};

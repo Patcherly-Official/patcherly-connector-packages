@@ -134,9 +134,6 @@ class ResolvePatchTargetPathTest(unittest.TestCase):
                     orig_len=1,
                     new_start=1,
                     new_len=1,
-                    context=["x = 1\n"],
-                    removed=[],
-                    added=["x = 1\n"],
                     segments=[{"type": "context", "text": "x = 1\n"}],
                 )
             ]

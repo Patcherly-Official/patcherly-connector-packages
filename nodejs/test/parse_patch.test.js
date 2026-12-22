@@ -47,6 +47,7 @@ test('parsePatch accepts git-style hunk headers with section text after @@', () 
   assert.equal(filePatches[0].hunks.length, 1);
   assert.equal(filePatches[0].hunks[0].origStart, 16);
   assert.equal(filePatches[0].hunks[0].origLen, 7);
-  assert.equal(filePatches[0].hunks[0].removed.length, 1);
-  assert.equal(filePatches[0].hunks[0].added.length, 1);
+  const types = filePatches[0].hunks[0].segments.map((seg) => seg.type);
+  assert.equal(types.filter((type) => type === 'removed').length, 1);
+  assert.equal(types.filter((type) => type === 'added').length, 1);
 });

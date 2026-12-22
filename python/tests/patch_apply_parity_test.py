@@ -151,8 +151,9 @@ $featured_image = get_the_post_thumbnail_url( get_the_ID(), 'thumbnail' );
         hunk = fps[0].hunks[0]
         self.assertEqual(hunk.orig_start, 16)
         self.assertEqual(hunk.orig_len, 7)
-        self.assertEqual(len(hunk.removed), 1)
-        self.assertEqual(len(hunk.added), 1)
+        types = [seg["type"] for seg in hunk.segments]
+        self.assertEqual(types.count("removed"), 1)
+        self.assertEqual(types.count("added"), 1)
 
     def test_multi_site_single_hunk_applies(self) -> None:
         """Mid-hunk context after the first + must still be matched (error 794945a2)."""
@@ -201,20 +202,17 @@ $featured_image = get_the_post_thumbnail_url( get_the_ID(), 'thumbnail' );
         self.assertTrue(ok, msg)
         self.assertEqual(target.read_text(encoding='utf-8'), "line1\nnew_a\nmid\nnew_b\ntail\n")
 
-    def test_relocate_does_not_mutate_orig_start_on_failed_candidate(self) -> None:
+    def test_locate_does_not_move_a_hunk_it_cannot_find(self) -> None:
         from patch_applicator import Hunk
 
         # Leading context + first remove match, but mid-hunk context does not.
-        # Relocate must restore orig_start/new_start when can_apply fails.
+        # The hunk must keep its orig_start/new_start when it is not found.
         file_lines = ["a\n", "needle\n", "WRONG\n", "y\n"]
         hunk = Hunk(
             orig_start=99,
             orig_len=4,
             new_start=99,
             new_len=4,
-            context=["a\n", "must_exist\n"],
-            removed=["needle\n", "y\n"],
-            added=["x\n", "z\n"],
             segments=[
                 {"type": "context", "text": "a\n"},
                 {"type": "removed", "text": "needle\n"},
@@ -224,7 +222,7 @@ $featured_image = get_the_post_thumbnail_url( get_the_ID(), 'thumbnail' );
                 {"type": "added", "text": "z\n"},
             ],
         )
-        self.assertFalse(hunk.try_relocate_in_file(file_lines))
+        self.assertIn("Hunk starts at line", hunk.locate(file_lines))
         self.assertEqual(hunk.orig_start, 99)
         self.assertEqual(hunk.new_start, 99)
 

@@ -64,9 +64,16 @@ for (const c of contract.patches) {
         const file = path.join(TMP, 'f.txt');
         fs.writeFileSync(file, c.original);
         const applicator = new PatchApplicator();
-        const result = await applicator.applyPatch(applicator.parsePatch(c.patch)[0], file);
-        assert.equal(result.success, true, result.message);
+        const apply = () => applicator.applyPatch(applicator.parsePatch(c.patch)[0], file);
+        const result = await apply();
+        assert.equal(result.reason, c.reason, result.message);
+        assert.equal(result.success, !c.reason, result.message);
+        assert.equal(result.message.includes('already applied'), Boolean(c.already_applied), result.message);
         assert.equal(fs.readFileSync(file, 'utf8'), c.expected);
+        if (!c.unproven_retry) {
+            await apply();
+            assert.equal(fs.readFileSync(file, 'utf8'), c.expected, 'applied twice');
+        }
     });
 }
 

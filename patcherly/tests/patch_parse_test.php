@@ -71,7 +71,8 @@ if ((int)$h->origStart !== 16 || (int)$h->origLen !== 7) {
     fwrite(STDERR, "Unexpected hunk ranges for section-text header\n");
     exit(1);
 }
-if (count($h->removed) !== 1 || count($h->added) !== 1) {
+$types = array_count_values(array_column($h->segments, 'type'));
+if (($types['removed'] ?? 0) !== 1 || ($types['added'] ?? 0) !== 1) {
     fwrite(STDERR, "Expected 1 removed + 1 added line for section-text hunk\n");
     exit(1);
 }

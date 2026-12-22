@@ -1,6 +1,6 @@
 {
   "name": "@patcherly/nodejs-connector",
-  "version": "2.15.4",
+  "version": "2.15.5",
   "description": "Error monitoring and AI bug fixing for Node.js apps (Express, Next.js, NestJS). Patcherly catches errors and uncaught exceptions in production, proposes a fix for your code, and once you approve it, backs up your files, applies the patch and rolls back if a check fails. Docs: https://help.patcherly.com/connectors/nodejs/",
   "keywords": [
     "error-monitoring",

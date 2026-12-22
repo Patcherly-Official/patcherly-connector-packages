@@ -54,339 +54,201 @@ class FileLock {
     }
 }
 
+const lineCore = (line) => line.replace(/[\r\n]+$/, '');
+
+/** True when a line has a letter, digit or underscore, so not only blanks and brackets. */
+const hasCode = (segments) => segments.some((seg) => /[A-Za-z0-9_]/.test(seg.text));
+
 class Hunk {
     /**
      * Represents a hunk (block of changes) in a patch.
+     * @param {{ type: 'context' | 'removed' | 'added', text: string }[]} segments Diff-body order.
      */
-    constructor(origStart, origLen, newStart, newLen, context, removed, added, segments = []) {
+    constructor(origStart, origLen, newStart, newLen, segments) {
         this.origStart = origStart;
         this.origLen = origLen;
         this.newStart = newStart;
         this.newLen = newLen;
-        this.context = context;
-        this.removed = removed;
-        this.added = added;
         this.segments = segments;
+        /** Set by locate(): the file already has this change, so applying skips it. */
+        this.alreadyApplied = false;
+        const trimmed = (leaveOut) => JSON.stringify(this.lines(leaveOut).map((seg) => seg.text.trim()));
+        this.whitespaceOnly = trimmed('added') === trimmed('removed');
     }
 
-    lastChangeSegmentIndex() {
-        let last = -1;
-        for (let i = 0; i < this.segments.length; i++) {
-            const t = this.segments[i].type;
-            if (t === 'added' || t === 'removed') {
-                last = i;
-            }
+    /** Index after the last change. Context from there on is decorative: AI diffs often invent it. */
+    trailingStart() {
+        let end = this.segments.length;
+        while (end > 0 && this.segments[end - 1].type === 'context') {
+            end--;
         }
-        return last;
+        return end;
     }
 
-    origFileSegments() {
-        // Trailing context after the last change is decorative; mid-hunk context
-        // between multiple change sites must still be matched.
-        if (!this.segments.length) {
-            return [];
+    trailing() {
+        return this.segments.slice(this.trailingStart());
+    }
+
+    /** The code before the change (leave out 'added') or after it (leave out 'removed'). */
+    lines(leaveOut) {
+        return this.segments.slice(0, this.trailingStart()).filter((seg) => seg.type !== leaveOut);
+    }
+
+    /** Indentation, trailing spaces and blank lines may differ, unless they are the change itself. */
+    lineMatches(line, seg, exact) {
+        const live = lineCore(line);
+        const text = lineCore(seg.text);
+        if (live === text) {
+            return true;
         }
-        const lastChange = this.lastChangeSegmentIndex();
-        const result = [];
-        for (let i = 0; i < this.segments.length; i++) {
-            const seg = this.segments[i];
+        if (exact || (this.whitespaceOnly && seg.type !== 'context')) {
+            return false;
+        }
+        return live.trim() === text.trim();
+    }
+
+    matches(fileLines, start, segments, exact = false) {
+        return (
+            start >= 0 &&
+            start + segments.length <= fileLines.length &&
+            segments.every((seg, i) => this.lineMatches(fileLines[start + i], seg, exact))
+        );
+    }
+
+    /** Where the code before the change is: at the header line, else the best match in the file. */
+    findOriginal(fileLines) {
+        const header = this.origStart - 1;
+        const before = this.lines('added');
+        if (this.matches(fileLines, header, before, true)) {
+            return header;
+        }
+        const starts = hasCode(before) ? [...fileLines.keys()] : [header];
+        const trailing = this.trailing();
+        const sizes = [before.length, this.lines('removed').length];
+        const ranked = starts
+            .filter((start) => this.matches(fileLines, start, before))
+            .map((start) => [
+                sizes.some((size) => this.matches(fileLines, start + size, trailing)) ? 0 : 1,
+                this.matches(fileLines, start, before, true) ? 0 : 1,
+                Math.abs(start - header),
+                start,
+            ])
+            .sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]);
+        return ranked.length ? ranked[0][3] : null;
+    }
+
+    /** True when the code after the change is at `start` and is specific enough to prove it. */
+    isAppliedAt(fileLines, start, exact) {
+        const after = this.lines('removed');
+        if (!this.matches(fileLines, start, after, exact)) {
+            return false;
+        }
+        const trailing = this.trailing();
+        if (hasCode(after) && hasCode(trailing) && this.matches(fileLines, start + after.length, trailing)) {
+            return true;
+        }
+        return (
+            hasCode(after.filter((seg) => seg.type === 'added')) &&
+            (exact || start === this.newStart - 1 || hasCode(after.filter((seg) => seg.type === 'context')))
+        );
+    }
+
+    /** Anchor the hunk at `start`, take context from the file and shift the added lines to its indentation. */
+    adoptFileWhitespace(fileLines, start) {
+        const trailingStart = this.trailingStart();
+        let reference = null;
+        let changeSeen = false;
+        let removedSeen = false;
+        let line = start;
+        for (const seg of this.segments.slice(0, trailingStart)) {
             if (seg.type === 'added') {
+                changeSeen = true;
                 continue;
             }
-            if (seg.type === 'context' && i > lastChange) {
-                continue;
+            const live = lineCore(fileLines[line++]);
+            // Added lines follow the first removed line, else the context line right above them.
+            const isRemoved = seg.type === 'removed';
+            if (live.trim() && !removedSeen && (isRemoved || !changeSeen || !reference)) {
+                reference = [seg.text, live];
+                removedSeen = isRemoved;
             }
-            result.push(seg);
+            seg.text = live;
         }
-        return result;
+
+        if (reference) {
+            const [patchIndent, fileIndent] = reference.map((text) => text.match(/^[ \t]*/)[0]);
+            for (const seg of this.segments.slice(0, trailingStart)) {
+                if (seg.type === 'added' && patchIndent !== fileIndent && seg.text.trim()) {
+                    seg.text =
+                        fileIndent +
+                        (seg.text.startsWith(patchIndent)
+                            ? seg.text.slice(patchIndent.length)
+                            : seg.text.replace(/^[ \t]+/, ''));
+                }
+            }
+        }
+
+        this.newStart += start + 1 - this.origStart;
+        this.origStart = start + 1;
     }
 
-    origLinesInHunk() {
-        if (this.segments.length) {
-            return this.origFileSegments().length;
+    /**
+     * Find this hunk in the file: anchors it there, or marks it as already applied.
+     * Returns an error when the file has neither the code before the change nor the code after it.
+     * @returns {string | null}
+     */
+    locate(fileLines) {
+        this.alreadyApplied = false;
+        const header = this.origStart - 1;
+        const before = this.lines('added');
+        const start = this.findOriginal(fileLines);
+        const isExact = start !== null && this.matches(fileLines, start, before, true);
+        if (start !== header || !isExact) {
+            // The original code may be there again elsewhere, or differ from the new code only in
+            // whitespace: the new code wins when it is nearer, or as near and a better match.
+            const distances = [...fileLines.keys()]
+                .filter((i) => this.isAppliedAt(fileLines, i, start !== null))
+                .map((i) => Math.abs(i + 1 - this.newStart));
+            const limit = start === null ? Infinity : Math.abs(start - header) + (isExact ? 0 : 1);
+            this.alreadyApplied = distances.some((distance) => distance < limit);
+            if (this.alreadyApplied) {
+                return null;
+            }
+            if (start === null) {
+                return this.mismatchError(fileLines);
+            }
         }
-        return this.context.length + this.removed.length;
+
+        this.adoptFileWhitespace(fileLines, start);
+        // A change that only adds lines still finds its original code after it was applied.
+        const trailing = this.trailing();
+        const after = this.lines('removed');
+        const grown = after.length - before.length;
+        if (grown > 0 && trailing.length && this.matches(fileLines, start + before.length, trailing)) {
+            // The line added may equal the next one: only both together prove it.
+            this.alreadyApplied =
+                this.matches(fileLines, start, after, true) &&
+                this.matches(fileLines, start + after.length, trailing) &&
+                hasCode([...after.filter((seg) => seg.type === 'added'), ...trailing]);
+            return null;
+        }
+        for (let i = start - grown; grown > 0 && i <= start && !this.alreadyApplied; i++) {
+            this.alreadyApplied = this.isAppliedAt(fileLines, i, true);
+        }
+        return null;
     }
 
-    canApplyTo(fileLines) {
+    mismatchError(fileLines) {
         if (this.origStart < 1) {
-            return { canApply: false, error: 'Invalid start line (must be >= 1)' };
+            return 'Invalid start line (must be >= 1)';
         }
-
-        const origLines = this.origLinesInHunk();
-        if (this.origStart - 1 + origLines > fileLines.length) {
-            return {
-                canApply: false,
-                error: `Hunk starts at line ${this.origStart} but file has only ${fileLines.length} lines`,
-            };
+        const before = this.lines('added');
+        const start = this.origStart - 1;
+        if (start + before.length > fileLines.length) {
+            return `Hunk starts at line ${this.origStart} but file has only ${fileLines.length} lines`;
         }
-
-        if (this.segments.length) {
-            let idx = this.origStart - 1;
-            for (const seg of this.origFileSegments()) {
-                if (idx >= fileLines.length) {
-                    return { canApply: false, error: 'Context mismatch: file too short' };
-                }
-                const expected = (seg.text ?? '').replace(/\r?\n$/, '');
-                const actual = fileLines[idx].replace(/\r?\n$/, '');
-                if (actual !== expected) {
-                    return { canApply: false, error: `Context mismatch at line ${idx + 1}` };
-                }
-                idx++;
-            }
-            return { canApply: true, error: null };
-        }
-
-        const startIdx = this.origStart - 1;
-        for (let i = 0; i < this.context.length; i++) {
-            if (startIdx + i >= fileLines.length) {
-                return { canApply: false, error: 'Context mismatch: file too short' };
-            }
-            const expected = this.context[i].replace(/\r?\n$/, '');
-            const actual = fileLines[startIdx + i].replace(/\r?\n$/, '');
-            if (actual !== expected) {
-                return { canApply: false, error: `Context mismatch at line ${this.origStart + i}` };
-            }
-        }
-
-        return { canApply: true, error: null };
-    }
-
-    matchesPostImage(fileLines) {
-        if (this.newStart < 1) {
-            return { matches: false, error: 'Invalid new start line (must be >= 1)' };
-        }
-
-        let idx = this.newStart - 1;
-        if (this.segments.length) {
-            for (const seg of this.segments) {
-                if (seg.type === 'removed') {
-                    continue;
-                }
-                if (idx >= fileLines.length) {
-                    return { matches: false, error: 'Post-image mismatch: file too short' };
-                }
-                const expected = (seg.text ?? '').replace(/\r?\n$/, '');
-                const actual = fileLines[idx].replace(/\r?\n$/, '');
-                if (actual !== expected) {
-                    return { matches: false, error: `Post-image mismatch at line ${idx + 1}` };
-                }
-                idx++;
-            }
-            return { matches: true, error: null };
-        }
-
-        for (const line of this.context) {
-            if (idx >= fileLines.length) {
-                return { matches: false, error: 'Post-image mismatch: file too short' };
-            }
-            const expected = line.replace(/\r?\n$/, '');
-            const actual = fileLines[idx].replace(/\r?\n$/, '');
-            if (actual !== expected) {
-                return { matches: false, error: `Post-image mismatch at line ${idx + 1}` };
-            }
-            idx++;
-        }
-        for (const line of this.added) {
-            if (idx >= fileLines.length) {
-                return { matches: false, error: 'Post-image mismatch: file too short' };
-            }
-            const expected = line.replace(/\r?\n$/, '');
-            const actual = fileLines[idx].replace(/\r?\n$/, '');
-            if (actual !== expected) {
-                return { matches: false, error: `Post-image mismatch at line ${idx + 1}` };
-            }
-            idx++;
-        }
-
-        return { matches: true, error: null };
-    }
-
-    static lineCore(line) {
-        return String(line ?? '').replace(/\r?\n$/, '');
-    }
-
-    static leadingWs(line) {
-        const core = Hunk.lineCore(line);
-        const m = core.match(/^([ \t]*)/);
-        return m ? m[1] : '';
-    }
-
-    /** Allow leading indent drift; blank/whitespace-only lines stay exact. */
-    static linesMatchFlexible(a, b) {
-        a = Hunk.lineCore(a);
-        b = Hunk.lineCore(b);
-        if (a === b) {
-            return true;
-        }
-        const ka = a.replace(/^[ \t]+/, '');
-        const kb = b.replace(/^[ \t]+/, '');
-        if (ka === '' || kb === '') {
-            return false;
-        }
-        return ka === kb;
-    }
-
-    reanchorWithIndentRewrite(fileLines, ctxStart) {
-        if (ctxStart < 0 || !this.segments.length) {
-            return false;
-        }
-
-        const headerDelta = this.newStart - this.origStart;
-        const lastChange = this.lastChangeSegmentIndex();
-        const saved = {
-            origStart: this.origStart,
-            newStart: this.newStart,
-            segments: this.segments,
-            context: this.context,
-            removed: this.removed,
-            added: this.added,
-        };
-
-        let idx = ctxStart;
-        let patchRemovedIndent = null;
-        let fileRemovedIndent = null;
-        const newSegments = [];
-        const newContext = [];
-        const newRemoved = [];
-        const newAdded = [];
-
-        const restore = () => {
-            this.origStart = saved.origStart;
-            this.newStart = saved.newStart;
-            this.segments = saved.segments;
-            this.context = saved.context;
-            this.removed = saved.removed;
-            this.added = saved.added;
-        };
-
-        for (let i = 0; i < this.segments.length; i++) {
-            const seg = this.segments[i];
-            const type = seg.type ?? '';
-            const text = String(seg.text ?? '');
-
-            if (type === 'context' && i > lastChange) {
-                newSegments.push(seg);
-                continue;
-            }
-            if (type === 'added') {
-                newSegments.push({ type: 'added', text });
-                continue;
-            }
-            if (idx >= fileLines.length) {
-                restore();
-                return false;
-            }
-
-            const fileText = Hunk.lineCore(fileLines[idx]);
-            const patchText = Hunk.lineCore(text);
-            if (!Hunk.linesMatchFlexible(fileText, patchText)) {
-                restore();
-                return false;
-            }
-            if (type === 'removed' && patchRemovedIndent === null) {
-                patchRemovedIndent = Hunk.leadingWs(patchText);
-                fileRemovedIndent = Hunk.leadingWs(fileText);
-            }
-            newSegments.push({ type, text: fileText });
-            if (type === 'context') {
-                newContext.push(fileText);
-            } else {
-                newRemoved.push(fileText);
-            }
-            idx++;
-        }
-
-        for (let si = 0; si < newSegments.length; si++) {
-            if ((newSegments[si].type ?? '') !== 'added') {
-                continue;
-            }
-            let t = Hunk.lineCore(newSegments[si].text ?? '');
-            if (patchRemovedIndent !== null && fileRemovedIndent !== null && patchRemovedIndent !== fileRemovedIndent) {
-                if (patchRemovedIndent !== '' && t.startsWith(patchRemovedIndent)) {
-                    t = fileRemovedIndent + t.slice(patchRemovedIndent.length);
-                } else {
-                    t = fileRemovedIndent + t.replace(/^[ \t]+/, '');
-                }
-            }
-            newSegments[si] = { type: 'added', text: t };
-            newAdded.push(t);
-        }
-
-        this.segments = newSegments;
-        this.context = newContext;
-        this.removed = newRemoved;
-        this.added = newAdded;
-        this.origStart = ctxStart + 1;
-        this.newStart = this.origStart + headerDelta;
-
-        if (this.canApplyTo(fileLines).canApply) {
-            return true;
-        }
-        restore();
-        return false;
-    }
-
-    tryRelocateInFile(fileLines) {
-        if (this.canApplyTo(fileLines).canApply) {
-            return true;
-        }
-        if (!this.segments.length || !this.removed.length) {
-            return false;
-        }
-
-        const leadingContext = [];
-        for (const seg of this.segments) {
-            if (seg.type === 'removed') {
-                break;
-            }
-            if (seg.type === 'context') {
-                leadingContext.push(Hunk.lineCore(seg.text ?? ''));
-            }
-        }
-
-        const removedNeedle = Hunk.lineCore(this.removed[0] ?? '');
-        if (!removedNeedle || removedNeedle.replace(/^[ \t]+/, '') === '') {
-            return false;
-        }
-
-        const ctxCount = leadingContext.length;
-        const headerDelta = this.newStart - this.origStart;
-
-        for (let i = 0; i < fileLines.length; i++) {
-            if (!Hunk.linesMatchFlexible(fileLines[i], removedNeedle)) {
-                continue;
-            }
-            const ctxStart = i - ctxCount;
-            if (ctxStart < 0) {
-                continue;
-            }
-            let matched = true;
-            for (let j = 0; j < ctxCount; j++) {
-                if (!Hunk.linesMatchFlexible(fileLines[ctxStart + j], leadingContext[j])) {
-                    matched = false;
-                    break;
-                }
-            }
-            if (!matched) {
-                continue;
-            }
-            const savedOrig = this.origStart;
-            const savedNew = this.newStart;
-            this.origStart = ctxStart + 1;
-            this.newStart = this.origStart + headerDelta;
-            if (this.canApplyTo(fileLines).canApply) {
-                return true;
-            }
-            this.origStart = savedOrig;
-            this.newStart = savedNew;
-
-            if (this.reanchorWithIndentRewrite(fileLines, ctxStart)) {
-                return true;
-            }
-        }
-
-        return false;
+        const line = before.findIndex((seg, i) => !this.lineMatches(fileLines[start + i], seg, false));
+        return `Context mismatch at line ${this.origStart + line}`;
     }
 }
 
@@ -403,77 +265,38 @@ class FilePatch {
         this.hunks.push(hunk);
     }
 
-    async readFileLines(filePath) {
-        const content = await fs.readFile(filePath, 'utf-8');
-        return content.split(/\r?\n/).map((line, idx, arr) => {
-            if (idx < arr.length - 1 || content.endsWith('\n')) {
-                return line + '\n';
-            }
-            return line;
-        });
+    /** True when the last canApplyTo() found every change in the file already. */
+    isAlreadyApplied() {
+        return this.hunks.length > 0 && this.hunks.every((hunk) => hunk.alreadyApplied);
     }
 
+    /**
+     * Locate every hunk in the file. Also OK when the patch is already applied.
+     * @returns {Promise<{ canApply: boolean, error: string | null }>}
+     */
     async canApplyTo(filePath) {
-        /**
-         * Check if this patch can be applied to the file.
-         * Returns: { canApply: boolean, error: string | null }
-         */
-        let fileExists = false;
-        try {
-            await fs.access(filePath);
-            fileExists = true;
-        } catch (error) {
-            // File doesn't exist - check if all hunks are additions
-            for (const hunk of this.hunks) {
-                if (hunk.origLen > 0) {
-                    return { canApply: false, error: 'File does not exist and patch contains deletions' };
-                }
+        if (!fssync.existsSync(filePath)) {
+            // Missing target is OK only if every hunk is pure additions.
+            if (this.hunks.some((hunk) => hunk.origLen > 0)) {
+                return { canApply: false, error: 'File does not exist and patch contains deletions' };
             }
             return { canApply: true, error: null };
         }
 
-        // Read file
         let fileLines;
         try {
-            fileLines = await this.readFileLines(filePath);
+            fileLines = (await fs.readFile(filePath, 'utf-8')).split('\n');
         } catch (error) {
             return { canApply: false, error: `Cannot read file: ${error.message}` };
         }
 
-        for (let i = 0; i < this.hunks.length; i++) {
-            const hunk = this.hunks[i];
-            if (!hunk.canApplyTo(fileLines).canApply) {
-                hunk.tryRelocateInFile(fileLines);
-            }
-            const result = hunk.canApplyTo(fileLines);
-            if (!result.canApply) {
-                return { canApply: false, error: `Hunk ${i + 1}: ${result.error}` };
+        for (const [i, hunk] of this.hunks.entries()) {
+            const error = hunk.locate(fileLines);
+            if (error) {
+                return { canApply: false, error: `Hunk ${i + 1}: ${error}` };
             }
         }
-
         return { canApply: true, error: null };
-    }
-
-    async matchesPostImage(filePath) {
-        if (!fssync.existsSync(filePath)) {
-            return { matches: false, error: 'File does not exist' };
-        }
-
-        let fileLines;
-        try {
-            fileLines = await this.readFileLines(filePath);
-        } catch (error) {
-            return { matches: false, error: `Cannot read file: ${error.message}` };
-        }
-
-        for (let i = 0; i < this.hunks.length; i++) {
-            const result = this.hunks[i].matchesPostImage(fileLines);
-            if (!result.matches) {
-                return { matches: false, error: `Hunk ${i + 1}: ${result.error}` };
-            }
-        }
-
-        return { matches: true, error: null };
     }
 }
 
@@ -619,9 +442,6 @@ class PatchApplicator {
         const newStart = parseInt(match[3], 10);
         const newLen = parseInt(match[4] || '1', 10);
 
-        const context = [];
-        const removed = [];
-        const added = [];
         const segments = [];
 
         // Parse hunk content
@@ -635,27 +455,25 @@ class PatchApplicator {
             }
 
             if (line.startsWith(' ')) {
-                const text = line.substring(1);
-                context.push(text);
-                segments.push({ type: 'context', text });
+                segments.push({ type: 'context', text: line.substring(1) });
             } else if (line.startsWith('-')) {
-                const text = line.substring(1);
-                removed.push(text);
-                segments.push({ type: 'removed', text });
+                segments.push({ type: 'removed', text: line.substring(1) });
             } else if (line.startsWith('+')) {
-                const text = line.substring(1);
-                added.push(text);
-                segments.push({ type: 'added', text });
+                segments.push({ type: 'added', text: line.substring(1) });
             } else if (line.trim() === '') {
-                context.push('');
                 segments.push({ type: 'context', text: '' });
             }
 
             i++;
         }
 
+        // Blank lines after a hunk are not part of it.
+        while (segments.length && segments.at(-1).type === 'context' && segments.at(-1).text === '') {
+            segments.pop();
+        }
+
         return {
-            hunk: new Hunk(origStart, origLen, newStart, newLen, context, removed, added, segments),
+            hunk: new Hunk(origStart, origLen, newStart, newLen, segments),
             nextIndex: i,
         };
     }
@@ -675,14 +493,6 @@ class PatchApplicator {
         // Check if patch can be applied
         const canApply = await filePatch.canApplyTo(filePath);
         if (!canApply.canApply) {
-            const already = await filePatch.matchesPostImage(filePath);
-            if (already.matches) {
-                return {
-                    success: true,
-                    message: `Patch already applied to ${filePath}`,
-                    syntaxErrors: null,
-                };
-            }
             const out = {
                 success: false,
                 message: `Cannot apply patch: ${canApply.error}`,
@@ -692,6 +502,13 @@ class PatchApplicator {
                 out.reason = 'source_stale';
             }
             return out;
+        }
+        if (filePatch.isAlreadyApplied()) {
+            return {
+                success: true,
+                message: `Patch already applied to ${filePath}`,
+                syntaxErrors: null,
+            };
         }
 
         if (dryRun) {
@@ -726,7 +543,9 @@ class PatchApplicator {
             const sortedHunks = [...filePatch.hunks].sort((a, b) => b.origStart - a.origStart);
 
             for (const hunk of sortedHunks) {
-                modifiedLines = this.applyHunk(hunk, modifiedLines);
+                if (!hunk.alreadyApplied) {
+                    modifiedLines = this.applyHunk(hunk, modifiedLines);
+                }
             }
 
             // Write modified file
@@ -777,64 +596,20 @@ class PatchApplicator {
         }
     }
 
+    /** Apply one hunk that locate() has anchored. */
     applyHunk(hunk, fileLines) {
         const startIdx = hunk.origStart - 1;
-
-        if (hunk.segments.length) {
-            const result = fileLines.slice(0, startIdx);
-            let origConsumed = 0;
-            const trailingDecorative = [];
-            let lastChange = -1;
-            for (let i = 0; i < hunk.segments.length; i++) {
-                const t = hunk.segments[i].type;
-                if (t === 'added' || t === 'removed') {
-                    lastChange = i;
-                }
-            }
-            for (let i = 0; i < hunk.segments.length; i++) {
-                const seg = hunk.segments[i];
-                const text = String(seg.text ?? '');
-                if (seg.type === 'context') {
-                    if (i > lastChange) {
-                        trailingDecorative.push(text);
-                        continue;
-                    }
-                    result.push(text.endsWith('\n') ? text : text + '\n');
-                    origConsumed++;
-                } else if (seg.type === 'removed') {
-                    origConsumed++;
-                } else if (seg.type === 'added') {
-                    result.push(text.endsWith('\n') ? text : text + '\n');
-                }
-            }
-            const remainingStart = startIdx + origConsumed;
-            if (remainingStart < fileLines.length) {
-                result.push(...fileLines.slice(remainingStart));
-            } else if (trailingDecorative.length) {
-                for (const text of trailingDecorative) {
-                    result.push(text.endsWith('\n') ? text : text + '\n');
-                }
-            }
-            return result;
+        const remainingStart = startIdx + hunk.lines('added').length;
+        const written = hunk.lines('removed');
+        if (remainingStart >= fileLines.length) {
+            // The file ends here: the trailing context may be the part that was cut off.
+            written.push(...hunk.trailing());
         }
-
-        const linesToRemove = hunk.context.length + hunk.removed.length;
-        const result = fileLines.slice(0, startIdx);
-
-        for (const line of hunk.context) {
-            result.push(line.endsWith('\n') ? line : line + '\n');
-        }
-
-        for (const line of hunk.added) {
-            result.push(line.endsWith('\n') ? line : line + '\n');
-        }
-
-        const remainingStart = startIdx + linesToRemove;
-        if (remainingStart < fileLines.length) {
-            result.push(...fileLines.slice(remainingStart));
-        }
-
-        return result;
+        return [
+            ...fileLines.slice(0, Math.max(startIdx, 0)),
+            ...written.map((seg) => `${lineCore(seg.text)}\n`),
+            ...fileLines.slice(Math.max(remainingStart, 0)),
+        ];
     }
 
     async verifySyntax(filePath) {

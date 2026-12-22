@@ -8,7 +8,7 @@ import logging
 import os
 import re
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import List, Optional, Tuple
 
 logger = logging.getLogger(__name__)
 
@@ -61,289 +61,183 @@ class FileLock:
             self.lock_file.unlink()
 
 
+def _line_core(line: str) -> str:
+    return line.rstrip('\r\n')
+
+
+def _has_code(segments: List[dict]) -> bool:
+    """True when a line has a letter, digit or underscore, so not only blanks and brackets."""
+    return any(re.search(r'[A-Za-z0-9_]', seg['text']) for seg in segments)
+
+
 class Hunk:
     """Represents a hunk (block of changes) in a patch."""
-    
+
     def __init__(
         self,
         orig_start: int,
         orig_len: int,
         new_start: int,
         new_len: int,
-        context: List[str],
-        removed: List[str],
-        added: List[str],
-        segments: Optional[List[dict]] = None,
+        segments: List[dict],
     ):
         self.orig_start = orig_start
         self.orig_len = orig_len
         self.new_start = new_start
         self.new_len = new_len
-        self.context = context
-        self.removed = removed
-        self.added = added
-        self.segments = segments or []
+        self.segments = segments
+        # Set by locate(): the file already has this change, so applying skips it.
+        self.already_applied = False
+        self._whitespace_only = [s['text'].strip() for s in self._lines('added')] == [
+            s['text'].strip() for s in self._lines('removed')
+        ]
 
-    def _last_change_segment_index(self) -> int:
-        """Index of the last added/removed segment (-1 if none)."""
-        last = -1
-        for i, seg in enumerate(self.segments or []):
-            if seg.get('type') in ('added', 'removed'):
-                last = i
-        return last
+    def trailing_start(self) -> int:
+        """Index after the last change. Context from there on is decorative: AI diffs often invent it."""
+        changes = [i for i, seg in enumerate(self.segments) if seg['type'] != 'context']
+        return changes[-1] + 1 if changes else 0
 
-    def _orig_file_segments(self) -> List[dict]:
-        """Segments that consume original-file lines.
+    def _lines(self, leave_out: str) -> List[dict]:
+        """The code before the change (leave out 'added') or after it (leave out 'removed')."""
+        return [seg for seg in self.segments[: self.trailing_start()] if seg['type'] != leave_out]
 
-        Trailing context after the last change is decorative in many AI diffs and
-        must not be validated against truncated targets. Mid-hunk context between
-        multiple change sites must still be matched (not skipped after the first +).
-        """
-        if not self.segments:
-            return []
-        last_change = self._last_change_segment_index()
-        result = []
-        for i, seg in enumerate(self.segments):
-            seg_type = seg.get('type', '')
-            if seg_type == 'added':
-                continue
-            if seg_type == 'context' and i > last_change:
-                continue
-            result.append(seg)
-        return result
+    def original_lines(self) -> List[str]:
+        """The lines this hunk expects to find in the file."""
+        return [_line_core(seg['text']) for seg in self._lines('added')]
 
-    def _orig_lines_in_hunk(self) -> int:
-        if self.segments:
-            return len(self._orig_file_segments())
-        return len(self.context) + len(self.removed)
-    
-    def can_apply_to(self, file_lines: List[str]) -> Tuple[bool, Optional[str]]:
-        if self.orig_start < 1:
-            return False, "Invalid start line (must be >= 1)"
-        
-        orig_lines = self._orig_lines_in_hunk()
-        if self.orig_start - 1 + orig_lines > len(file_lines):
-            return False, f"Hunk starts at line {self.orig_start} but file has only {len(file_lines)} lines"
-        
-        if self.segments:
-            idx = self.orig_start - 1
-            for seg in self._orig_file_segments():
-                if idx >= len(file_lines):
-                    return False, "Context mismatch: file too short"
-                expected = str(seg.get('text', '')).rstrip('\r\n')
-                actual = file_lines[idx].rstrip('\r\n')
-                if actual != expected:
-                    return False, f"Context mismatch at line {idx + 1}"
-                idx += 1
-            return True, None
-        
-        start_idx = self.orig_start - 1
-        for i, expected_line in enumerate(self.context):
-            if start_idx + i >= len(file_lines):
-                return False, "Context mismatch: file too short"
-            if file_lines[start_idx + i].rstrip('\r\n') != expected_line.rstrip('\r\n'):
-                return False, f"Context mismatch at line {self.orig_start + i}"
-        
-        return True, None
-
-    def matches_post_image(self, file_lines: List[str]) -> Tuple[bool, Optional[str]]:
-        if self.new_start < 1:
-            return False, "Invalid new start line (must be >= 1)"
-
-        idx = self.new_start - 1
-        if self.segments:
-            for seg in self.segments:
-                seg_type = seg.get('type', '')
-                if seg_type == 'removed':
-                    continue
-                if idx >= len(file_lines):
-                    return False, "Post-image mismatch: file too short"
-                expected = str(seg.get('text', '')).rstrip('\r\n')
-                actual = file_lines[idx].rstrip('\r\n')
-                if actual != expected:
-                    return False, f"Post-image mismatch at line {idx + 1}"
-                idx += 1
-            return True, None
-
-        for line in self.context:
-            if idx >= len(file_lines):
-                return False, "Post-image mismatch: file too short"
-            if file_lines[idx].rstrip('\r\n') != line.rstrip('\r\n'):
-                return False, f"Post-image mismatch at line {idx + 1}"
-            idx += 1
-        for line in self.added:
-            if idx >= len(file_lines):
-                return False, "Post-image mismatch: file too short"
-            if file_lines[idx].rstrip('\r\n') != line.rstrip('\r\n'):
-                return False, f"Post-image mismatch at line {idx + 1}"
-            idx += 1
-
-        return True, None
-
-    @staticmethod
-    def _line_core(line: str) -> str:
-        return line.rstrip('\r\n')
-
-    @staticmethod
-    def _leading_ws(line: str) -> str:
-        core = Hunk._line_core(line)
-        i = 0
-        while i < len(core) and core[i] in ' \t':
-            i += 1
-        return core[:i]
-
-    @staticmethod
-    def _lines_match_flexible(a: str, b: str) -> bool:
-        a = Hunk._line_core(a)
-        b = Hunk._line_core(b)
-        if a == b:
+    def _line_matches(self, line: str, seg: dict, exact: bool) -> bool:
+        """Indentation, trailing spaces and blank lines may differ, unless they are the change itself."""
+        line, text = _line_core(line), _line_core(seg['text'])
+        if line == text:
             return True
-        ka = a.lstrip(' \t')
-        kb = b.lstrip(' \t')
-        if ka == '' or kb == '':
+        if exact or (self._whitespace_only and seg['type'] != 'context'):
             return False
-        return ka == kb
+        return line.strip() == text.strip()
 
-    def _reanchor_with_indent_rewrite(self, file_lines: List[str], ctx_start: int) -> bool:
-        if ctx_start < 0 or not self.segments:
-            return False
-
-        header_delta = self.new_start - self.orig_start
-        last_change = self._last_change_segment_index()
-        saved = (
-            self.orig_start,
-            self.new_start,
-            list(self.segments),
-            list(self.context),
-            list(self.removed),
-            list(self.added),
+    def _matches(self, file_lines: List[str], start: int, segments: List[dict], exact: bool = False) -> bool:
+        return 0 <= start <= len(file_lines) - len(segments) and all(
+            self._line_matches(file_lines[start + i], seg, exact) for i, seg in enumerate(segments)
         )
 
-        idx = ctx_start
-        patch_removed_indent = None
-        file_removed_indent = None
-        new_segments: List[Dict[str, str]] = []
-        new_context: List[str] = []
-        new_removed: List[str] = []
-        new_added: List[str] = []
+    def _find_original(self, file_lines: List[str]) -> Optional[int]:
+        """Where the code before the change is: at the header line, else the best match in the file."""
+        header = self.orig_start - 1
+        before = self._lines('added')
+        if self._matches(file_lines, header, before, exact=True):
+            return header
+        starts = range(len(file_lines)) if _has_code(before) else [header]
+        trailing = self.segments[self.trailing_start():]
+        sizes = {len(before), len(self._lines('removed'))}
+        return min(
+            (start for start in starts if self._matches(file_lines, start, before)),
+            key=lambda start: (
+                not any(self._matches(file_lines, start + size, trailing) for size in sizes),
+                not self._matches(file_lines, start, before, exact=True),
+                abs(start - header),
+            ),
+            default=None,
+        )
 
-        def restore() -> None:
-            (
-                self.orig_start,
-                self.new_start,
-                self.segments,
-                self.context,
-                self.removed,
-                self.added,
-            ) = saved
+    def _is_applied_at(self, file_lines: List[str], start: int, exact: bool) -> bool:
+        """True when the code after the change is at ``start`` and is specific enough to prove it."""
+        after = self._lines('removed')
+        if not self._matches(file_lines, start, after, exact):
+            return False
+        trailing = self.segments[self.trailing_start():]
+        if _has_code(after) and _has_code(trailing) and self._matches(file_lines, start + len(after), trailing):
+            return True
+        return _has_code([seg for seg in after if seg['type'] == 'added']) and (
+            exact or start == self.new_start - 1 or _has_code([seg for seg in after if seg['type'] == 'context'])
+        )
 
+    def _adopt_file_whitespace(self, file_lines: List[str], start: int) -> None:
+        """Anchor the hunk at ``start``, take context from the file and shift the added lines to its indentation."""
+        segments: List[dict] = []
+        reference: Optional[Tuple[str, str]] = None
+        change_seen = removed_seen = False
+        trailing_start = self.trailing_start()
+        line = start
         for i, seg in enumerate(self.segments):
-            seg_type = seg.get('type', '')
-            text = str(seg.get('text', ''))
-
-            if seg_type == 'context' and i > last_change:
-                new_segments.append(seg)
+            if seg['type'] == 'added' or i >= trailing_start:
+                change_seen = change_seen or seg['type'] == 'added'
+                segments.append(seg)
                 continue
-            if seg_type == 'added':
-                new_segments.append({'type': 'added', 'text': text})
-                continue
-            if idx >= len(file_lines):
-                restore()
-                return False
+            live = _line_core(file_lines[line])
+            line += 1
+            segments.append({'type': seg['type'], 'text': live})
+            # Added lines follow the first removed line, else the context line right above them.
+            is_removed = seg['type'] == 'removed'
+            if live.strip() and not removed_seen and (is_removed or not change_seen or reference is None):
+                reference = (_line_core(seg['text']), live)
+                removed_seen = is_removed
 
-            file_text = Hunk._line_core(file_lines[idx])
-            patch_text = Hunk._line_core(text)
-            if not Hunk._lines_match_flexible(file_text, patch_text):
-                restore()
-                return False
-            if seg_type == 'removed' and patch_removed_indent is None:
-                patch_removed_indent = Hunk._leading_ws(patch_text)
-                file_removed_indent = Hunk._leading_ws(file_text)
-            new_segments.append({'type': seg_type, 'text': file_text})
-            if seg_type == 'context':
-                new_context.append(file_text)
-            else:
-                new_removed.append(file_text)
-            idx += 1
+        if reference:
+            patch_indent, file_indent = (text[: len(text) - len(text.lstrip(' \t'))] for text in reference)
+            if patch_indent != file_indent:
+                for seg in segments[:trailing_start]:
+                    text = seg['text']
+                    if seg['type'] == 'added' and text.strip():
+                        rest = text[len(patch_indent):] if text.startswith(patch_indent) else text.lstrip(' \t')
+                        seg['text'] = file_indent + rest
 
-        for si, seg in enumerate(new_segments):
-            if seg.get('type') != 'added':
-                continue
-            t = Hunk._line_core(str(seg.get('text', '')))
-            if (
-                patch_removed_indent is not None
-                and file_removed_indent is not None
-                and patch_removed_indent != file_removed_indent
-            ):
-                if patch_removed_indent and t.startswith(patch_removed_indent):
-                    t = file_removed_indent + t[len(patch_removed_indent) :]
-                else:
-                    t = file_removed_indent + t.lstrip(' \t')
-            new_segments[si] = {'type': 'added', 'text': t}
-            new_added.append(t)
+        self.segments = segments
+        self.new_start += start + 1 - self.orig_start
+        self.orig_start = start + 1
 
-        self.segments = new_segments
-        self.context = new_context
-        self.removed = new_removed
-        self.added = new_added
-        self.orig_start = ctx_start + 1
-        self.new_start = self.orig_start + header_delta
+    def locate(self, file_lines: List[str]) -> Optional[str]:
+        """Find this hunk in the file: anchors it there, or marks it as already applied.
 
-        can_apply, _ = self.can_apply_to(file_lines)
-        if can_apply:
-            return True
-        restore()
-        return False
+        Returns an error when the file has neither the code before the change nor the code after it.
+        """
+        self.already_applied = False
+        header = self.orig_start - 1
+        before = self._lines('added')
+        start = self._find_original(file_lines)
+        is_exact = start is not None and self._matches(file_lines, start, before, exact=True)
+        if start != header or not is_exact:
+            # The original code may be there again elsewhere, or differ from the new code only in
+            # whitespace: the new code wins when it is nearer, or as near and a better match.
+            distances = [
+                abs(i + 1 - self.new_start)
+                for i in range(len(file_lines))
+                if self._is_applied_at(file_lines, i, exact=start is not None)
+            ]
+            self.already_applied = bool(distances) and (
+                start is None or min(distances) < abs(start - header) + (not is_exact)
+            )
+            if self.already_applied:
+                return None
+            if start is None:
+                return self._mismatch_error(file_lines)
 
-    def try_relocate_in_file(self, file_lines: List[str]) -> bool:
-        can_apply, _ = self.can_apply_to(file_lines)
-        if can_apply:
-            return True
-        if not self.segments or not self.removed:
-            return False
+        self._adopt_file_whitespace(file_lines, start)
+        # A change that only adds lines still finds its original code after it was applied.
+        trailing = self.segments[self.trailing_start():]
+        after = self._lines('removed')
+        grown = len(after) - len(before)
+        followed_by_trailing = bool(trailing) and self._matches(file_lines, start + len(before), trailing)
+        if grown > 0 and followed_by_trailing:
+            # The line added may equal the next one: only both together prove it.
+            self.already_applied = (
+                self._matches(file_lines, start, after, exact=True)
+                and self._matches(file_lines, start + len(after), trailing)
+                and _has_code([seg for seg in after if seg['type'] == 'added'] + trailing)
+            )
+        elif grown > 0:
+            self.already_applied = any(
+                self._is_applied_at(file_lines, i, exact=True) for i in range(start - grown, start + 1)
+            )
+        return None
 
-        leading_context = []
-        for seg in self.segments:
-            seg_type = seg.get('type', '')
-            if seg_type == 'removed':
-                break
-            if seg_type == 'context':
-                leading_context.append(Hunk._line_core(str(seg.get('text', ''))))
-
-        removed_needle = Hunk._line_core(self.removed[0])
-        if not removed_needle or not removed_needle.lstrip(' \t'):
-            return False
-
-        ctx_count = len(leading_context)
-        header_delta = self.new_start - self.orig_start
-
-        for i, line in enumerate(file_lines):
-            if not Hunk._lines_match_flexible(line, removed_needle):
-                continue
-            ctx_start = i - ctx_count
-            if ctx_start < 0:
-                continue
-            matched = True
-            for j in range(ctx_count):
-                if not Hunk._lines_match_flexible(file_lines[ctx_start + j], leading_context[j]):
-                    matched = False
-                    break
-            if not matched:
-                continue
-            saved_orig = self.orig_start
-            saved_new = self.new_start
-            self.orig_start = ctx_start + 1
-            self.new_start = self.orig_start + header_delta
-            can_apply, _ = self.can_apply_to(file_lines)
-            if can_apply:
-                return True
-            self.orig_start = saved_orig
-            self.new_start = saved_new
-
-            if self._reanchor_with_indent_rewrite(file_lines, ctx_start):
-                return True
-
-        return False
+    def _mismatch_error(self, file_lines: List[str]) -> str:
+        if self.orig_start < 1:
+            return "Invalid start line (must be >= 1)"
+        before = self._lines('added')
+        start = self.orig_start - 1
+        if start + len(before) > len(file_lines):
+            return f"Hunk starts at line {self.orig_start} but file has only {len(file_lines)} lines"
+        line = next(i for i, seg in enumerate(before) if not self._line_matches(file_lines[start + i], seg, False))
+        return f"Context mismatch at line {self.orig_start + line}"
 
 
 class FilePatch:
@@ -356,63 +250,37 @@ class FilePatch:
     def add_hunk(self, hunk: Hunk) -> None:
         """Add a hunk to this patch."""
         self.hunks.append(hunk)
-    
-    def _read_file_lines(self, file_path: Path) -> List[str]:
-        with open(file_path, 'r', encoding='utf-8') as f:
-            content = f.read()
-        lines = content.split('\n')
-        result = []
-        for idx, line in enumerate(lines):
-            if idx < len(lines) - 1 or content.endswith('\n'):
-                result.append(line + '\n')
-            else:
-                result.append(line)
-        return result
+
+    def is_already_applied(self) -> bool:
+        """True when the last check found every change in the file already."""
+        return bool(self.hunks) and all(hunk.already_applied for hunk in self.hunks)
+
+    def check_content(self, content: Optional[str]) -> Optional[str]:
+        """Locate every hunk in the file text (None = no such file). Returns the error, if any."""
+        if content is None:
+            if any(hunk.orig_len > 0 for hunk in self.hunks):
+                return "File does not exist and patch contains deletions"
+            return None
+        file_lines = content.split('\n')
+        for i, hunk in enumerate(self.hunks):
+            error = hunk.locate(file_lines)
+            if error:
+                return f"Hunk {i+1}: {error}"
+        return None
 
     def can_apply_to(self, file_path: Path) -> Tuple[bool, Optional[str]]:
         """
-        Check if this patch can be applied to the file.
+        Check if this patch can be applied to the file, or already is.
         
         Returns:
             Tuple of (can_apply: bool, error_message: Optional[str])
         """
-        if not file_path.exists():
-            # If file doesn't exist, check if all hunks are additions
-            for hunk in self.hunks:
-                if hunk.orig_len > 0:
-                    return False, f"File does not exist and patch contains deletions"
-            return True, None
-        
         try:
-            file_lines = self._read_file_lines(file_path)
+            content = file_path.read_text(encoding='utf-8') if file_path.exists() else None
         except Exception as e:
             return False, f"Cannot read file: {e}"
-        
-        for i, hunk in enumerate(self.hunks):
-            can_apply, _ = hunk.can_apply_to(file_lines)
-            if not can_apply:
-                hunk.try_relocate_in_file(file_lines)
-            can_apply, error = hunk.can_apply_to(file_lines)
-            if not can_apply:
-                return False, f"Hunk {i+1}: {error}"
-        
-        return True, None
-
-    def matches_post_image(self, file_path: Path) -> Tuple[bool, Optional[str]]:
-        if not file_path.exists():
-            return False, "File does not exist"
-
-        try:
-            file_lines = self._read_file_lines(file_path)
-        except Exception as e:
-            return False, f"Cannot read file: {e}"
-
-        for i, hunk in enumerate(self.hunks):
-            matches, error = hunk.matches_post_image(file_lines)
-            if not matches:
-                return False, f"Hunk {i+1}: {error}"
-
-        return True, None
+        error = self.check_content(content)
+        return error is None, error
 
 
 class PatchApplicator:
@@ -506,9 +374,6 @@ class PatchApplicator:
         new_start = int(match.group(3))
         new_len = int(match.group(4) or 1)
         
-        context = []
-        removed = []
-        added = []
         segments = []
         
         # Parse hunk content
@@ -521,24 +386,21 @@ class PatchApplicator:
                 break
             
             if line.startswith(' '):
-                text = line[1:]
-                context.append(text)
-                segments.append({'type': 'context', 'text': text})
+                segments.append({'type': 'context', 'text': line[1:]})
             elif line.startswith('-'):
-                text = line[1:]
-                removed.append(text)
-                segments.append({'type': 'removed', 'text': text})
+                segments.append({'type': 'removed', 'text': line[1:]})
             elif line.startswith('+'):
-                text = line[1:]
-                added.append(text)
-                segments.append({'type': 'added', 'text': text})
+                segments.append({'type': 'added', 'text': line[1:]})
             elif line.strip() == '':
-                context.append('')
                 segments.append({'type': 'context', 'text': ''})
             
             i += 1
+
+        # Blank lines after a hunk are not part of it.
+        while segments and segments[-1] == {'type': 'context', 'text': ''}:
+            segments.pop()
         
-        return Hunk(orig_start, orig_len, new_start, new_len, context, removed, added, segments), i
+        return Hunk(orig_start, orig_len, new_start, new_len, segments), i
     
     def apply_patch(
         self,
@@ -575,11 +437,10 @@ class PatchApplicator:
         # Check if patch can be applied
         can_apply, error = file_patch.can_apply_to(file_path)
         if not can_apply:
-            already, _ = file_patch.matches_post_image(file_path)
-            if already:
-                return True, f"Patch already applied to {file_path}", None, None
             stale = "source_stale" if is_source_stale_can_apply_error(error) else None
             return False, f"Cannot apply patch: {error}", None, stale
+        if file_patch.is_already_applied():
+            return True, f"Patch already applied to {file_path}", None, None
         
         if dry_run:
             return True, f"Dry-run: Patch would be applied successfully to {file_path}", None, None
@@ -592,26 +453,11 @@ class PatchApplicator:
                 if file_path.exists():
                     with open(file_path, 'r', encoding='utf-8', newline='') as f:
                         original_content = f.read()
-                content = original_content or ''
-                # Work on plain \n and write back the line ending the file uses.
-                eol = '\r\n' if content.count('\r\n') * 2 > content.count('\n') else '\n'
-                original_lines = content.replace('\r\n', '\n').split('\n')
-                original_lines = [line + '\n' for line in original_lines[:-1]] + [
-                    line for line in original_lines[-1:] if line
-                ]
-                
-                # Apply hunks (in reverse order to maintain line numbers)
-                modified_lines = original_lines.copy()
-                
-                # Sort hunks by start line in reverse order
-                sorted_hunks = sorted(file_patch.hunks, key=lambda h: h.orig_start, reverse=True)
-                
-                for hunk in sorted_hunks:
-                    modified_lines = self._apply_hunk(hunk, modified_lines)
+                modified_content = self.apply_to_content(file_patch, original_content or '')
                 
                 # Write modified file
                 with open(file_path, 'w', encoding='utf-8', newline='') as f:
-                    f.write(re.sub(r'\r?\n', eol, ''.join(modified_lines)))
+                    f.write(modified_content)
                 
                 # Verify syntax if requested
                 syntax_errors = None
@@ -635,53 +481,31 @@ class PatchApplicator:
             logger.error(f"Error applying patch: {e}", exc_info=True)
             return False, f"Error applying patch: {e}", None, None
     
+    def apply_to_content(self, file_patch: FilePatch, content: str) -> str:
+        """Return the file text with the hunks applied. Run ``check_content`` first: it anchors them."""
+        # Work on plain \n and give back the line ending the file uses.
+        eol = '\r\n' if content.count('\r\n') * 2 > content.count('\n') else '\n'
+        lines = re.findall(r'[^\n]*\n|[^\n]+', content.replace('\r\n', '\n'))
+        # Reverse order keeps the line numbers of the hunks still to apply.
+        for hunk in sorted(file_patch.hunks, key=lambda h: h.orig_start, reverse=True):
+            if not hunk.already_applied:
+                lines = self._apply_hunk(hunk, lines)
+        return re.sub(r'\r?\n', eol, ''.join(lines))
+
     def _apply_hunk(self, hunk: Hunk, file_lines: List[str]) -> List[str]:
         """Apply a single hunk to file lines."""
+        trailing_start = hunk.trailing_start()
         start_idx = hunk.orig_start - 1
-
-        if hunk.segments:
-            result = file_lines[:start_idx]
-            orig_consumed = 0
-            trailing_decorative = []
-            last_change = -1
-            for i, seg in enumerate(hunk.segments):
-                if seg.get('type') in ('added', 'removed'):
-                    last_change = i
-            for i, seg in enumerate(hunk.segments):
-                text = str(seg.get('text', ''))
-                seg_type = seg.get('type', '')
-                if seg_type == 'context':
-                    if i > last_change:
-                        trailing_decorative.append(text)
-                        continue
-                    result.append(text if text.endswith('\n') else text + '\n')
-                    orig_consumed += 1
-                elif seg_type == 'removed':
-                    orig_consumed += 1
-                elif seg_type == 'added':
-                    result.append(text if text.endswith('\n') else text + '\n')
-            remaining_start = start_idx + orig_consumed
-            if remaining_start < len(file_lines):
-                result.extend(file_lines[remaining_start:])
-            elif trailing_decorative:
-                for text in trailing_decorative:
-                    result.append(text if text.endswith('\n') else text + '\n')
-            return result
-        
-        lines_to_remove = len(hunk.context) + len(hunk.removed)
-        result = file_lines[:start_idx]
-        
-        for line in hunk.context:
-            result.append(line if line.endswith('\n') else line + '\n')
-        
-        for line in hunk.added:
-            result.append(line if line.endswith('\n') else line + '\n')
-        
-        remaining_start = start_idx + lines_to_remove
-        if remaining_start < len(file_lines):
-            result.extend(file_lines[remaining_start:])
-        
-        return result
+        remaining_start = start_idx + len(hunk.original_lines())
+        written = [seg for seg in hunk.segments[:trailing_start] if seg['type'] != 'removed']
+        if remaining_start >= len(file_lines):
+            # The file ends here: the trailing context may be the part that was cut off.
+            written += hunk.segments[trailing_start:]
+        return (
+            file_lines[:max(start_idx, 0)]
+            + [_line_core(seg['text']) + '\n' for seg in written]
+            + file_lines[max(remaining_start, 0):]
+        )
     
     def _verify_syntax(self, file_path: Path) -> Tuple[bool, List[str]]:
         """
