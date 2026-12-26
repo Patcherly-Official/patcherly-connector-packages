@@ -84,5 +84,21 @@ assert_eq(
     'basename logic.php resolves after seeding recent_fc_paths'
 );
 
+// Exclude patterns: folders match on whole names, so plugins/shop/ leaves plugins/shop-extra/ alone.
+foreach ([
+    ['wp-content/plugins/shop/', '/srv/wp-content/plugins/shop/a.php', true],
+    ['wp-content/plugins/shop/', '/srv/wp-content/plugins/shop-extra/a.php', false],
+    ['**/vendor/**', '/srv/wp-content/plugins/x/vendor/a.php', true],
+    ['wp-content/*.php', 'wp-content/plugins/a.php', false],
+    ['/srv/wp-content/*/a.tmp', '/srv/wp-content/cache/a.tmp', true],
+    ['patcherly_queue.jsonl', '/srv/wp-content/uploads/patcherly_queue.jsonl', true],
+    ['', '/srv/a.php', false],
+] as [$pattern, $path, $expected]) {
+    if (patcherly_path_matches_exclude_patterns($path, [$pattern]) !== $expected) {
+        fwrite(STDERR, "FAIL: exclude pattern '{$pattern}' for {$path}\n");
+        exit(1);
+    }
+}
+
 echo $fail === 0 ? "OK: path_resolve_recent_fc_test.php\n" : "FAIL: {$fail}\n";
 exit($fail === 0 ? 0 : 1);

@@ -237,7 +237,7 @@ const { DEFAULT_API_URL, getConfiguredServerUrl, isExplicitApiBaseConfigured } =
  * update-release-latest.yml workflow so the value baked into every released tarball matches
  * the connector release version. Reported to the API on every context upload.
  */
-const PATCHERLY_CONNECTOR_VERSION = '2.15.5';
+const PATCHERLY_CONNECTOR_VERSION = '2.15.6';
 // So auth_provider User-Agent matches the agent version anchor (not only package.json).
 if (!process.env.PATCHERLY_CONNECTOR_VERSION) {
     process.env.PATCHERLY_CONNECTOR_VERSION = PATCHERLY_CONNECTOR_VERSION;
@@ -3012,7 +3012,7 @@ if (require.main === module) {
                 return res.status(400).json({ error: 'resolution required: manual_suggestion, manual_own, not_needed, patch_wrong, analysis_wrong, or both_wrong' });
             }
             try {
-                const body = JSON.stringify({ resolution });
+                const body = JSON.stringify({ resolution, comment: req.body.comment });
                 const rejectPath = appPath('errors', encodeURIComponent(id), 'reject-patch');
                 const headers = await signRequest('POST', rejectPath, body);
                 headers['Content-Type'] = 'application/json';

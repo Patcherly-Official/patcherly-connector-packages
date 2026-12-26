@@ -11,7 +11,7 @@ preg_match_all('/public function (ajax_[a-z0-9_]+)\s*\(/i', $src, $matches);
 $handlers = $matches[1] ?? [];
 if (!$handlers) { ajax_nonce_fail('No ajax_* handlers found'); }
 
-$skip = ['ajax_file_content_nopriv'];
+$skip = ['ajax_file_content_nopriv', 'ajax_browser_error_nopriv'];
 $oauth = ['ajax_oauth_start', 'ajax_oauth_poll', 'ajax_oauth_disconnect'];
 foreach ($handlers as $fn) {
     if (in_array($fn, $skip, true)) { continue; }

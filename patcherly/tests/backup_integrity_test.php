@@ -164,6 +164,16 @@ $okGz = $bm->restore_backup($metaGz['backup_dir']);
 assert_true($okGz === true, 'compressed restore succeeded');
 assert_true(file_get_contents($fileA) === "content-A\n", 'file A restored from gz');
 
+// ---- A write the site refuses is reported. Root can write anything, so it can't test this. ----
+file_put_contents($fileA, "MUTATED-A3\n");
+chmod($fileA, 0444);
+clearstatcache();
+if (!is_writable($fileA)) {
+    $locked = $bm->restore_backup($meta['backup_dir']);
+    assert_true(is_wp_error($locked) && strpos($locked->get_error_message(), $fileA) !== false, 'restore reports the read-only file');
+}
+chmod($fileA, 0600);
+
 // ---- Outside ABSPATH → WP_Error abort ----
 $outsideDir = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'patcherly-wp-outside-' . bin2hex(random_bytes(4));
 mkdir($outsideDir, 0700, true);

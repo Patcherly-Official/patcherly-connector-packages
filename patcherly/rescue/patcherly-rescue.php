@@ -83,6 +83,8 @@ final class Patcherly_Rescue_Bootstrap {
     private const MAIN_RECENT_SEC = 300;
     private const OAUTH_REFRESH_STALE_SEC = 86400;
     private const THROTTLE_SEC = 60;
+    /** Ping action: only roll back and apply, in this request. */
+    private const WRITES_ONLY = 'writes_only';
 
     public static function boot(): void {
         self::harden_debug_output();
@@ -243,15 +245,57 @@ final class Patcherly_Rescue_Bootstrap {
         }
         self::maybe_refresh_oauth_when_main_long_idle();
         self::touch_rescue_state();
-        if ($forced_by_api || $force_ingest || self::main_is_stale_or_absent()) {
+        $writes_only = in_array(self::WRITES_ONLY, $actions, true);
+        if (!$writes_only && ($forced_by_api || $force_ingest || self::main_is_stale_or_absent())) {
             self::poll_logs_and_ingest();
         }
-        if (self::should_rescue_process_rollback($forced_by_api, $actions)) {
+        $rollback = self::should_rescue_process_rollback($forced_by_api, $actions);
+        $apply = self::should_rescue_process_apply($forced_by_api, $actions);
+        if (($rollback || $apply) && !$writes_only && self::write_in_wpe_request($rollback, $apply)) {
+            return;
+        }
+        if ($rollback) {
             self::process_rolling_back();
         }
-        if (self::should_rescue_process_apply($forced_by_api, $actions)) {
+        if ($apply) {
             self::process_approved_fixes();
         }
+    }
+
+    /**
+     * WP Engine lets PHP files change only in requests that carry its wpe-auth cookie. Its own
+     * plugin gives us the value: repeat the signed ping to this site with it, to write there.
+     * The cookie goes to this site only, and gives nobody a WordPress login.
+     *
+     * @return bool False when this is another host, or the request failed: carry on in this one.
+     */
+    private static function write_in_wpe_request(bool $rollback, bool $apply): bool {
+        if (!defined('WPE_APIKEY') || !is_callable(['WpeCommon', 'get_wpe_auth_cookie_value'])) {
+            return false;
+        }
+        $bundle = self::load_oauth_bundle();
+        $body = wp_json_encode(['actions' => array_merge(
+            [self::WRITES_ONLY],
+            $rollback ? ['process_rollback'] : [],
+            $apply ? ['process_approved_fixes'] : []
+        )]);
+        if ($bundle === null || !is_string($body)) {
+            return false;
+        }
+        $ts = (string) time();
+        $resp = wp_remote_post(admin_url('admin-ajax.php?action=patcherly_rescue_poll'), [
+            'timeout' => 60,
+            'redirection' => 0,
+            'headers' => [
+                'Content-Type' => 'application/json',
+                'X-Patcherly-Timestamp' => $ts,
+                'X-Patcherly-Signature' => self::rescue_signature($ts, $body, $bundle),
+            ],
+            'cookies' => ['wpe-auth' => (string) WpeCommon::get_wpe_auth_cookie_value()],
+            'body' => $body,
+        ]);
+        $answer = json_decode((string) wp_remote_retrieve_body($resp), true);
+        return is_array($answer) && !empty($answer['success']);
     }
 
     /**
@@ -336,8 +380,8 @@ final class Patcherly_Rescue_Bootstrap {
             return;
         }
         $client_id = apply_filters('patcherly_oauth_client_id', 'patcherly');
-        $max = defined('PATCHERLY_OAUTH_LOCAL_REFRESH_RETRIES')
-            ? (int) PATCHERLY_OAUTH_LOCAL_REFRESH_RETRIES
+        $max = function_exists('patcherly_oauth_local_refresh_retries')
+            ? patcherly_oauth_local_refresh_retries()
             : 3;
         $fresh = null;
         $last = null;
@@ -507,19 +551,11 @@ final class Patcherly_Rescue_Bootstrap {
                 'backup_path' => $backup_path,
                 'message' => $ok ? 'Rescue rollback restored files.' : 'Rescue rollback failed.',
             ]);
-            if (!is_string($payload)) {
-                if (function_exists('patcherly_release_rollback_lock')) {
-                    patcherly_release_rollback_lock($error_id, 'rescue');
-                }
-                continue;
+            if (is_string($payload)) {
+                $report = '/errors/' . rawurlencode($error_id) . '/fix/rollback';
+                self::signed_request('POST', $report, $payload, $bundle, $server);
             }
-            $report = '/errors/' . rawurlencode($error_id) . '/fix/rollback';
-            $report_resp = self::signed_request('POST', $report, $payload, $bundle, $server);
-            if (!is_array($report_resp) || empty($report_resp['ok'])) {
-                if (function_exists('patcherly_release_rollback_lock')) {
-                    patcherly_release_rollback_lock($error_id, 'rescue');
-                }
-            }
+            patcherly_release_rollback_lock($error_id, 'rescue');
         }
     }
 
@@ -1042,9 +1078,12 @@ final class Patcherly_Rescue_Bootstrap {
         if (abs(time() - (int) $ts) > 300) {
             return false;
         }
+        return hash_equals(self::rescue_signature($ts, $raw_body, $bundle), $sig);
+    }
+
+    private static function rescue_signature(string $ts, string $raw_body, array $bundle): string {
         $canonical = "POST\n" . PatcherlyApiPaths::CONNECTOR_CONTRACT_RESCUE_POLL . "\n{$ts}\n{$raw_body}";
-        $expected = hash_hmac('sha256', $canonical, (string) $bundle['hmac_secret']);
-        return hash_equals($expected, $sig);
+        return hash_hmac('sha256', $canonical, (string) $bundle['hmac_secret']);
     }
 
     /**

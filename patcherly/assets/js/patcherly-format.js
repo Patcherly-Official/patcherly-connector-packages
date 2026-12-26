@@ -125,7 +125,7 @@
     if (item.apply_dispatch_ok !== undefined || item.apply_dispatch_ok === null
       || item.apply_stalled_at || item.apply_dispatch_error || item.apply_dispatch_channel
       || item.fix_cached_on_connector || item.target_edge_rescue_blocked
-      || item.executed_at || item.backup_path) {
+      || item.executed_at || item.backup_path || item.apply_failure) {
       return item;
     }
     return null;
@@ -166,6 +166,16 @@
     }
     return STATUS_LABELS[status] || String(status).replace(/_/g, ' ');
   }
+  /** Reason plus what comes next: the automatic retry, or what to do. Same copy in errorStatus.ts. */
+  function applyFailureText(failure) {
+    if (!failure || !failure.what) return '';
+    var detail = failure.detail && failure.code === 'unknown' ? ' ' + failure.detail : '';
+    if (!failure.retry_at) return (failure.what + detail + ' ' + (failure.next_step || '')).trim();
+    var iso = String(failure.retry_at);
+    var at = Date.parse(/(Z|[+-]\d\d:?\d\d)$/.test(iso) ? iso : iso + 'Z');
+    var minutes = Math.max(1, Math.ceil((at - Date.now()) / 60000));
+    return failure.what + ' Patcherly tries again by itself in about ' + minutes + ' minute' + (minutes === 1 ? '' : 's') + '.';
+  }
   function formatStatusTooltip(status, dispatch) {
     if (status === 'applying' && isAwaitingPrMerge(dispatch)) {
       var num = dispatch && dispatch.github_pr_number;
@@ -192,9 +202,13 @@
           target_edge_rescue_blocked: dispatch.target_edge_rescue_blocked
         });
         if (cacheHint) return cacheHint;
-        return err || APPROVED_PHASE_TOOLTIPS.dispatch_failed;
+        return applyFailureText(dispatch.apply_failure) || err || APPROVED_PHASE_TOOLTIPS.dispatch_failed;
       }
       return APPROVED_PHASE_TOOLTIPS[phase];
+    }
+    if (status === 'failed' || status === 'analyzed') {
+      var why = applyFailureText(dispatch && dispatch.apply_failure);
+      if (why) return why;
     }
     return STATUS_TOOLTIPS[status] || '';
   }

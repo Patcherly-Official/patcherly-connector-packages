@@ -73,6 +73,7 @@ if (!function_exists('patcherly_fs_can_write_file')) {
 if (!function_exists('patcherly_write_file_contents')) {
     /**
      * Write bytes to an absolute path; prefers WP_Filesystem when available.
+     * Keeps the file's mode, and drops the old copy PHP may hold in OPcache.
      */
     function patcherly_write_file_contents(string $path, string $contents): bool {
         $dir = dirname($path);
@@ -85,19 +86,17 @@ if (!function_exists('patcherly_write_file_contents')) {
             }
             return false;
         }
+        $ok = false;
         if (patcherly_maybe_bootstrap_wp_filesystem()) {
+            $mode = file_exists($path) ? (fileperms($path) & 0777) : (defined('FS_CHMOD_FILE') ? FS_CHMOD_FILE : 0644);
             global $wp_filesystem;
-            if (is_object($wp_filesystem)
-                && $wp_filesystem->put_contents(
-                    $path,
-                    $contents,
-                    defined('FS_CHMOD_FILE') ? FS_CHMOD_FILE : 0644
-                )) {
-                return true;
-            }
+            $ok = is_object($wp_filesystem) && $wp_filesystem->put_contents($path, $contents, $mode);
         }
         // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents,WordPress.PHP.NoSilencedErrors.Discouraged -- WP_Filesystem fallback; silent on permission denied.
-        $ok = @file_put_contents($path, $contents) !== false;
+        $ok = $ok || @file_put_contents($path, $contents) !== false;
+        if ($ok && function_exists('wp_opcache_invalidate')) {
+            wp_opcache_invalidate($path, true);
+        }
         if (!$ok && function_exists('patcherly_debug_log')) {
             patcherly_debug_log(__FUNCTION__ . ': failed to write ' . $path);
         }

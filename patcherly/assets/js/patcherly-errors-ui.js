@@ -487,10 +487,10 @@
           + esc(fp.error_id) + '">' + esc(fp.error_id) + '</button></dd>';
       }
       if (fp.file_path) rows += '<dt>' + esc(t('file_label', 'File')) + '</dt><dd class="patcherly-mono">' + esc(fp.file_path) + '</dd>';
-      if (fp.failure_reason) rows += '<dt>' + esc(t('why_failed', 'Why it failed')) + '</dt><dd>' + esc(fp.failure_reason) + '</dd>';
+      if (fp.failure_reason && !fp.recurrence) rows += '<dt>' + esc(t('why_failed', 'Why it failed')) + '</dt><dd>' + esc(fp.failure_reason) + '</dd>';
       if (fp.failed_at) rows += '<dt>' + esc(t('when', 'When')) + '</dt><dd>' + esc(opts.fmtDate ? opts.fmtDate(fp.failed_at) : fp.failed_at) + '</dd>';
       html += section(t('patch_memory', 'Patch memory used'),
-        '<p>' + esc(t('patch_memory_body', 'A similar prior patch on your site failed, so the AI was asked to avoid repeating it.')) + '</p>'
+        '<p>' + esc(fp.recurrence ? fp.failure_reason : t('patch_memory_body', 'A similar prior patch on your site failed, so the AI was asked to avoid repeating it.')) + '</p>'
         + (rows ? '<dl class="patcherly-facts">' + rows + '</dl>' : ''));
     }
     if (!html) {
@@ -674,7 +674,7 @@
   function choiceHtml(attr, labelKey, label, descKey, desc) {
     return '<button type="button" class="patcherly-choice" ' + attr + '>'
       + '<span class="patcherly-choice__label">' + esc(t(labelKey, label)) + '</span>'
-      + '<span class="patcherly-choice__desc">' + esc(t(descKey, desc)) + '</span></button>';
+      + (descKey ? '<span class="patcherly-choice__desc">' + esc(t(descKey, desc)) + '</span>' : '') + '</button>';
   }
   var MANUAL_CHOICES = choiceHtml('data-resolution="manual_suggestion"', 'reject_manual_suggestion', 'Used Patcherly fix suggestion', 'reject_manual_suggestion_desc', 'You applied or recreated the suggested fix yourself.')
     + choiceHtml('data-resolution="manual_own"', 'reject_manual_own', 'My own code', 'reject_manual_own_desc', 'You patched it with your own approach, not the AI suggestion.');
@@ -692,17 +692,24 @@
     el.innerHTML = '<div class="patcherly-dialog__backdrop" data-close="1"></div>'
       + '<div class="patcherly-dialog__card" tabindex="-1"><header><h3 id="' + id + '-title">' + esc(title) + '</h3>'
       + '<button type="button" class="patcherly-panel__close" data-close="1" aria-label="' + esc(t('close', 'Close')) + '">' + icon('x') + '</button></header>'
-      + '<p class="patcherly-muted">' + esc(lead) + '</p>' + stepsHtml + '</div>';
+      + '<p class="patcherly-muted">' + esc(lead) + '</p>'
+      + '<label class="patcherly-dialog__comment">' + esc(t('comment_label', 'Comment (optional)'))
+      + '<textarea rows="2" maxlength="2000"></textarea><span class="patcherly-choice__desc">'
+      + esc(t('comment_hint', 'Write it before you choose. It is shown in the error history.')) + '</span></label>'
+      + stepsHtml + '</div>';
     document.body.appendChild(el);
     return el;
   }
+  /** Resolves { choice, comment }, or null when closed. */
   function runDialog(el, onClick) {
+    var comment = el.querySelector('textarea');
+    comment.value = '';
     return new Promise(function (resolve) {
       function done(value) {
         el.hidden = true;
         el.removeEventListener('click', click);
         document.removeEventListener('keydown', key);
-        resolve(value);
+        resolve(value && { choice: value, comment: comment.value.trim() });
       }
       function click(e) {
         var target = e.target;
@@ -717,7 +724,7 @@
       el.querySelector('.patcherly-dialog__card').focus();
     });
   }
-  /** Resolves 'manual_suggestion' | 'manual_own' | 'patch_wrong' | 'analysis_wrong' | 'both_wrong' | 'not_needed' | null. */
+  /** choice: 'manual_suggestion' | 'manual_own' | 'patch_wrong' | 'analysis_wrong' | 'both_wrong' | 'not_needed'. */
   function chooseRejectResolution() {
     var el = dialog('patcherly-reject-dialog', t('reject_title', 'Reject patch'),
       t('reject_lead', 'How did you want to close this error? Your choice is recorded for metrics.'),
@@ -741,14 +748,25 @@
       if (r) done(r);
     });
   }
-  /** Resolves 'manual_suggestion' | 'manual_own' | null. */
-  function chooseMarkFixedResolution() {
-    var el = dialog('patcherly-mark-fixed-dialog', t('mark_fixed_title', 'Mark as manually patched'),
-      t('mark_fixed_lead', 'Confirm this error is resolved without another apply attempt.'), MANUAL_CHOICES);
+  function pickResolution(el) {
     return runDialog(el, function (c, done) {
       var r = c.getAttribute('data-resolution');
       if (r) done(r);
     });
+  }
+  /** choice: 'manual_suggestion' | 'manual_own'. */
+  function chooseMarkFixedResolution() {
+    return pickResolution(dialog('patcherly-mark-fixed-dialog', t('mark_fixed_title', 'Mark as manually patched'),
+      t('mark_fixed_lead', 'Confirm this error is resolved without another apply attempt.'), MANUAL_CHOICES));
+  }
+  /** choice: 'patch_didnt_fix' | 'patch_caused_issues' | 'user_decision' | 'other'. */
+  function chooseRollbackReason() {
+    return pickResolution(dialog('patcherly-rollback-dialog', t('rollback_title', 'Rollback patch'),
+      t('rollback_lead', 'Choose a reason for rolling back this fix. This will restore the previous file state.'),
+      choiceHtml('data-resolution="patch_didnt_fix"', 'rollback_didnt_fix', 'Patch didn’t fix the issue')
+      + choiceHtml('data-resolution="patch_caused_issues"', 'rollback_caused_issues', 'Patch caused new problems')
+      + choiceHtml('data-resolution="user_decision"', 'rollback_user_decision', 'Personal or operational decision')
+      + choiceHtml('data-resolution="other"', 'rollback_other', 'Other')));
   }
 
   // ── Toasts (bottom-right, stacked) ──
@@ -876,6 +894,7 @@
     createPanel: createPanel,
     chooseRejectResolution: chooseRejectResolution,
     chooseMarkFixedResolution: chooseMarkFixedResolution,
+    chooseRollbackReason: chooseRollbackReason,
     toast: toast,
     renderTabs: renderTabs,
     renderPager: renderPager,

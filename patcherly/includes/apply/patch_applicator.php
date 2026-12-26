@@ -6,6 +6,7 @@
 if (!defined('ABSPATH')) { exit; }
 
 require_once dirname(__DIR__, 2) . '/includes/storage/storage_paths.php';
+require_once dirname(__DIR__, 2) . '/includes/boot/filesystem_helpers.php';
 
 class Patcherly_PatchParseError extends Exception {
 }
@@ -34,6 +35,9 @@ function patcherly_is_source_stale_can_apply_error($error) {
 }
 
 class Patcherly_FileLock {
+    /** A lock this old was left behind by a process that was stopped halfway. */
+    private const STALE_SECONDS = 300;
+
     /**
      * Advisory file lock using a sha1-keyed sidecar in wp-content/uploads/patcherly/locks/.
      * Never written next to the target - that would collide with WP auto-updates and expose
@@ -100,6 +104,10 @@ class Patcherly_FileLock {
     }
 
     public function acquire() {
+        clearstatcache(true, $this->lockFile);
+        if (file_exists($this->lockFile) && time() - (int) @filemtime($this->lockFile) > self::STALE_SECONDS) {
+            wp_delete_file($this->lockFile);
+        }
         try {
             // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- advisory file lock (O_EXCL via 'x'); WP_Filesystem has no equivalent.
             $this->lockHandle = fopen($this->lockFile, 'x');
@@ -123,8 +131,6 @@ class Patcherly_FileLock {
             // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- paired with the 'x'-mode fopen above.
             fclose($this->lockHandle);
             $this->lockHandle = null;
-        }
-        if (file_exists($this->lockFile)) {
             wp_delete_file($this->lockFile);
         }
     }
@@ -552,7 +558,7 @@ class Patcherly_PatchApplicator {
     }
 
     /**
-     * Apply a FilePatch under an advisory lock with optional PHP syntax verification + auto-rollback.
+     * Apply a FilePatch under an advisory lock with an optional syntax check (PHP and JavaScript).
      *
      * @return array{success:bool, message:string, syntaxErrors:array|null}
      */
@@ -583,6 +589,9 @@ class Patcherly_PatchApplicator {
                 'message' => "Patch already applied to {$filePath}",
                 'syntaxErrors' => null
             ];
+        }
+        if (file_exists($filePath) && !patcherly_fs_can_write_file($filePath)) {
+            return self::not_writable_result($filePath);
         }
         
         if ($dryRun) {
@@ -616,33 +625,31 @@ class Patcherly_PatchApplicator {
             }
 
             $content = preg_replace('/\r?\n/', $eol, implode('', $modifiedLines));
-            file_put_contents($filePath, $content);
 
-            $syntaxErrors = null;
-            if ($verifySyntax) {
-                $syntaxOk = $this->verifySyntax($filePath);
-                if (!$syntaxOk['valid']) {
-                    if ($originalContent === null) {
-                        wp_delete_file($filePath);
-                    } else {
-                        file_put_contents($filePath, $originalContent);
-                    }
-                    $lock->release();
-                    return [
-                        'success' => false,
-                        'message' => 'Syntax validation failed',
-                        'syntaxErrors' => $syntaxOk['errors']
-                    ];
-                }
-                $syntaxErrors = $syntaxOk['errors'] ?? [];
+            // Checked before the write, so visitors never get a broken file.
+            $syntaxOk = $verifySyntax
+                ? $this->verifySyntax($filePath, $content, (string) $originalContent)
+                : ['valid' => true, 'errors' => null];
+            if (!$syntaxOk['valid']) {
+                $lock->release();
+                return [
+                    'success' => false,
+                    'message' => 'Syntax validation failed: ' . implode('; ', $syntaxOk['errors']),
+                    'syntaxErrors' => $syntaxOk['errors']
+                ];
             }
-            
+
+            if (!patcherly_write_file_contents($filePath, $content) || @file_get_contents($filePath) !== $content) {
+                $lock->release();
+                return self::not_writable_result($filePath);
+            }
+
             $lock->release();
             
             return [
                 'success' => true,
                 'message' => "Patch applied successfully to {$filePath}",
-                'syntaxErrors' => $syntaxErrors
+                'syntaxErrors' => $syntaxOk['errors']
             ];
         } catch (Patcherly_PatchApplyError $e) {
             $lock->release();
@@ -664,6 +671,20 @@ class Patcherly_PatchApplicator {
         }
     }
     
+    /** The write failed: a problem with the file on the site, not with the patch. */
+    private static function not_writable_result(string $filePath): array {
+        return [
+            'success' => false,
+            'message' => "The site cannot write to {$filePath}. " . (
+                function_exists('is_user_logged_in') && is_user_logged_in()
+                    ? "Check the file's permissions or owner, then retry the fix."
+                    : "Some hosts, such as WP Engine, allow it only while an administrator is logged in: use Retry Patch in wp-admin."
+            ),
+            'syntaxErrors' => null,
+            'reason' => 'file_not_writable',
+        ];
+    }
+
     /**
      * Lines with a plain "\n" each, plus the line ending the file uses (written back on save).
      *
@@ -694,33 +715,78 @@ class Patcherly_PatchApplicator {
         );
     }
 
-    private function verifySyntax($filePath) {
+    /** Check the patched code of a file. $original is the code before the patch, '' for a new file. */
+    private function verifySyntax(string $filePath, string $code, string $original): array {
         $ext = strtolower(pathinfo($filePath, PATHINFO_EXTENSION));
 
+        if ($ext === 'js' || $ext === 'mjs') {
+            // A file our parser cannot read before the patch either says nothing about the patch.
+            $error = self::javascriptSyntaxError($code);
+            $valid = $error === null || self::javascriptSyntaxError($original) !== null;
+            return ['valid' => $valid, 'errors' => $valid ? [] : [$error]];
+        }
         if ($ext !== 'php' && $ext !== 'phtml') {
             return ['valid' => true, 'errors' => []];
         }
 
         try {
-            $code = @file_get_contents($filePath);
-            if ($code === false) {
-                return [
-                    'valid' => false,
-                    'errors' => ['Could not read file for syntax validation']
-                ];
-            }
             token_get_all($code, TOKEN_PARSE);
             return ['valid' => true, 'errors' => []];
         } catch (ParseError $e) {
             return [
                 'valid' => false,
-                'errors' => ["Syntax parse error: {$e->getMessage()}"]
+                'errors' => ["Syntax parse error on line {$e->getLine()}: {$e->getMessage()}"]
             ];
         } catch (Exception $e) {
             return [
                 'valid' => false,
                 'errors' => ["Syntax check error: {$e->getMessage()}"]
             ];
+        }
+    }
+
+    /** First syntax error in JavaScript code, or null when it parses or cannot be checked. */
+    private static function javascriptSyntaxError(string $code): ?string {
+        // Parsing takes about 100 bytes of memory per byte of code.
+        if (strlen($code) > 512 * 1024) {
+            return null;
+        }
+        if (function_exists('wp_raise_memory_limit')) {
+            wp_raise_memory_limit('admin');
+        }
+        spl_autoload_register([self::class, 'autoloadJavascriptParser']);
+        $found = null;
+        try {
+            // Browsers read a file as a classic script or as a module; report the attempt that got further.
+            foreach (['script', 'module'] as $sourceType) {
+                try {
+                    \Peast\Peast::latest($code, ['sourceType' => $sourceType])->parse();
+                    return null;
+                } catch (\Peast\Syntax\Exception $e) {
+                    if ($found === null || $e->getPosition()->getIndex() > $found->getPosition()->getIndex()) {
+                        $found = $e;
+                    }
+                }
+            }
+        } catch (Throwable $e) {
+            // The parser itself cannot run here (no mbstring, other encoding): not a syntax error.
+            if (function_exists('patcherly_debug_log')) {
+                patcherly_debug_log("Patcherly PatchApplicator: JavaScript not checked: {$e->getMessage()}");
+            }
+            return null;
+        } finally {
+            spl_autoload_unregister([self::class, 'autoloadJavascriptParser']);
+        }
+        return "JavaScript syntax error on line {$found->getPosition()->getLine()}: {$found->getMessage()}";
+    }
+
+    /** Peast, a JavaScript parser written in PHP, bundled in includes/third-party. */
+    public static function autoloadJavascriptParser(string $class): void {
+        if (strpos($class, 'Peast\\') === 0) {
+            $file = dirname(__DIR__) . '/third-party/peast/' . str_replace('\\', '/', $class) . '.php';
+            if (is_readable($file)) {
+                require_once $file;
+            }
         }
     }
 }

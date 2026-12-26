@@ -4,7 +4,7 @@
  * Description: The WordPress connector for <a href="https://patcherly.com" target="_blank">Patcherly</a>: catch PHP and WooCommerce errors on your site and fix them in seconds, with your approval, a backup and one-click rollback.
  * Text Domain: patcherly
  * Domain Path: /languages
- * Version: 2.15.5
+ * Version: 2.15.6
  * Requires at least: 5.3
  * Tested up to: 7.2
  * Requires PHP: 7.4
@@ -246,6 +246,10 @@ class Patcherly_Connector_Plugin {
     const OPTION_MENU_BADGE_COUNT_TIME = 'patcherly_menu_badge_count_time';
     /** Show the Patcherly shield in wp-admin top bar. Default on ('1'). */
     const OPTION_ADMIN_BAR_SHIELD = 'patcherly_admin_bar_shield';
+    /** Catch JavaScript errors in the browser. Default on ('1'). */
+    const OPTION_BROWSER_ERRORS = 'patcherly_browser_errors_enabled';
+    /** Scripts with a reported error => mtime at that moment; their URL follows the file from then on. */
+    const OPTION_BROWSER_ERROR_FILES = 'patcherly_browser_error_files';
 
     // Production API host. Pre-filled into OPTION_URL on activation so the plugin
     // never hits the network to "discover" where to talk (would violate WP.org guideline 7/9).
@@ -303,6 +307,13 @@ class Patcherly_Connector_Plugin {
         add_action('admin_enqueue_scripts', [$this, 'enqueue_assets']);
         add_action('admin_enqueue_scripts', [$this, 'enqueue_admin_bar_assets']);
         add_action('wp_enqueue_scripts', [$this, 'enqueue_admin_bar_assets']);
+        // First in the head, so errors in every later script are seen.
+        add_action('wp_enqueue_scripts', [$this, 'enqueue_browser_errors'], 0);
+        add_action('admin_enqueue_scripts', [$this, 'enqueue_browser_errors'], 0);
+        add_action('wp_ajax_patcherly_browser_error', [$this, 'ajax_browser_error_nopriv']);
+        add_action('wp_ajax_nopriv_patcherly_browser_error', [$this, 'ajax_browser_error_nopriv']);
+        add_filter('script_loader_src', [$this, 'refresh_reported_script_url']);
+        add_filter('script_module_loader_src', [$this, 'refresh_reported_script_url']);
         add_action('admin_post_patcherly_save_settings', [$this, 'handle_save_settings']);
         add_action('admin_post_patcherly_test_connection', [$this, 'handle_test_connection']);
         add_action('admin_post_patcherly_reset_config', [$this, 'handle_reset_config']);
@@ -389,16 +400,6 @@ class Patcherly_Connector_Plugin {
         add_filter('upgrader_pre_install', [$this, 'maybe_mark_wp_update_quiet_pre_install'], 10, 2);
         add_action('upgrader_process_complete', [$this, 'maybe_mark_wp_update_quiet_complete'], 10, 2);
         add_action('plugins_loaded', [$this, 'maybe_refresh_rescue_mu_on_version_change'], 5);
-    }
-    /**
-     * Build the ordered candidate list for resolving a relative patch target path to an
-     * absolute path. Honours custom WP_CONTENT_DIR / WP_PLUGIN_DIR / get_theme_roots().
-     * Static so the test suite can call it without instantiating the plugin.
-     *
-     * @return string[]
-     */
-    public static function resolve_patch_target_candidates(string $filePath): array {
-        return patcherly_resolve_patch_target_candidates($filePath);
     }
 
     // ── Debug Mode: pre_http_request / http_api_debug capture ────────────────
@@ -1346,6 +1347,14 @@ class Patcherly_Connector_Plugin {
             'reject_back' => __('Back', 'patcherly'),
             'mark_fixed_title' => __('Mark as manually patched', 'patcherly'),
             'mark_fixed_lead' => __('Confirm this error is resolved without another apply attempt.', 'patcherly'),
+            'rollback_title' => __('Rollback patch', 'patcherly'),
+            'rollback_lead' => __('Choose a reason for rolling back this fix. This will restore the previous file state.', 'patcherly'),
+            'rollback_didnt_fix' => __('Patch didn’t fix the issue', 'patcherly'),
+            'rollback_caused_issues' => __('Patch caused new problems', 'patcherly'),
+            'rollback_user_decision' => __('Personal or operational decision', 'patcherly'),
+            'rollback_other' => __('Other', 'patcherly'),
+            'comment_label' => __('Comment (optional)', 'patcherly'),
+            'comment_hint' => __('Write it before you choose. It is shown in the error history.', 'patcherly'),
             'toast_bad_patch' => __('Bad patch - kept as analyzed. Re-analyze when ready.', 'patcherly'),
             'toast_patch_not_needed' => __('Patch not needed - moved to ignored.', 'patcherly'),
             'toast_mark_fixed' => __('Marked as manually fixed.', 'patcherly'),
@@ -1510,6 +1519,9 @@ class Patcherly_Connector_Plugin {
                     'liveOpenSettings'      => __('Open Settings →', 'patcherly'),
                     'liveCheckConnected'    => __('Connected', 'patcherly'),
                     'liveCheckLogs'         => __('Logs watched', 'patcherly'),
+                    'liveCheckFiles'        => self::browser_errors_enabled()
+                        ? __('PHP and JavaScript files', 'patcherly')
+                        : __('PHP files', 'patcherly'),
                     'liveCheckRescue'       => __('Emergency Rescue', 'patcherly'),
                     'liveCheckQuiet'        => __('No open bugs', 'patcherly'),
                     'liveCheckPending'      => __('Open bugs', 'patcherly'),
@@ -1773,6 +1785,92 @@ class Patcherly_Connector_Plugin {
             'href'   => $support_url,
             'meta'   => $external_meta,
         ]);
+    }
+
+    /** Catching JavaScript errors: on by default, and only while the site is connected. */
+    private static function browser_errors_enabled(): bool {
+        return (string) get_option(self::OPTION_BROWSER_ERRORS, '1') === '1' && patcherly_oauth_is_paired();
+    }
+
+    public function enqueue_browser_errors(): void {
+        if (!self::browser_errors_enabled()) {
+            return;
+        }
+        $file = 'assets/js/patcherly-browser-errors.js';
+        wp_enqueue_script('patcherly-browser-errors', plugin_dir_url(__FILE__) . $file, [], self::asset_version($file), false);
+        wp_add_inline_script('patcherly-browser-errors', 'var PATCHERLY_BROWSER_ERRORS=' . wp_json_encode([
+            'url'   => admin_url('admin-ajax.php'),
+            'token' => patcherly_browser_error_token(),
+        ]) . ';', 'before');
+    }
+
+    /**
+     * Public endpoint for errors seen by visitors' browsers. Always answers 204, so
+     * it tells a sender nothing about why a report was dropped.
+     *
+     * No nonce or capability: visitors are not logged in and cached pages outlive a
+     * nonce. The signed token, the check against the real file and the hourly limits
+     * in includes/monitoring/browser_errors.php take that role.
+     */
+    public function ajax_browser_error_nopriv(): void {
+        // phpcs:disable WordPress.Security.NonceVerification.Missing -- signed token instead, see above.
+        $token = isset($_POST['token']) ? sanitize_text_field(wp_unslash($_POST['token'])) : '';
+        if (self::browser_errors_enabled()
+            && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) <= PATCHERLY_BROWSER_ERROR_MAX_BYTES
+            && patcherly_browser_error_token_valid($token)
+            && !patcherly_should_skip_new_error_ingest()) {
+            // Raw on purpose: the helper keeps only known shapes from each field.
+            // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+            $this->accept_browser_error(wp_unslash($_POST));
+        }
+        // phpcs:enable WordPress.Security.NonceVerification.Missing
+        status_header(204);
+        exit;
+    }
+
+    /** @param array<string,mixed> $report */
+    private function accept_browser_error(array $report): void {
+        $error = patcherly_browser_error_to_log_line($report);
+        if ($error === null) {
+            return;
+        }
+        $file = $error['file'];
+        $mtime = (int) @filemtime($file);
+        $files = (array) get_option(self::OPTION_BROWSER_ERROR_FILES, []);
+        // The file changed since its first report: skip errors from a browser that still runs the old copy.
+        if (isset($files[$file]) && $files[$file] !== $mtime
+            && strpos($error['url'], 'ver=') !== false && strpos($error['url'], (string) $mtime) === false) {
+            return;
+        }
+        $visitor = isset($_SERVER['REMOTE_ADDR']) ? sanitize_text_field(wp_unslash($_SERVER['REMOTE_ADDR'])) : '';
+        if (!patcherly_browser_error_within_limits($file . ':' . $error['line'], $visitor)
+            || !$this->enqueue_single_log_line_for_ingest($error['log_line'], '', 'browser')) {
+            return;
+        }
+        if (!isset($files[$file])) {
+            $files[$file] = $mtime;
+            update_option(self::OPTION_BROWSER_ERROR_FILES, array_slice($files, -50, null, true));
+        }
+    }
+
+    /**
+     * Browsers keep a script for weeks while its ?ver stays the same, so a fix would not
+     * reach visitors. Scripts with a reported error get their file time in the address.
+     *
+     * @param mixed $src
+     * @return mixed
+     */
+    public function refresh_reported_script_url($src) {
+        $files = get_option(self::OPTION_BROWSER_ERROR_FILES, []);
+        if (!is_string($src) || !is_array($files) || $files === []) {
+            return $src;
+        }
+        $file = patcherly_script_url_to_path($src);
+        if ($file === null || !isset($files[$file])) {
+            return $src;
+        }
+        wp_parse_str((string) wp_parse_url($src, PHP_URL_QUERY), $query);
+        return add_query_arg('ver', ltrim(rawurlencode((string) ($query['ver'] ?? '')) . '.' . (int) @filemtime($file), '.'), $src);
     }
 
     /** Enqueue admin-bar shield styles on every screen where the bar is visible. */
@@ -2141,6 +2239,7 @@ class Patcherly_Connector_Plugin {
         register_setting('patcherly_connector_group', self::OPTION_DEBUG_MODE,         ['sanitize_callback' => [self::class, 'sanitize_bool_option']]);
         register_setting('patcherly_connector_group', self::OPTION_DEMO_ENABLED,       ['sanitize_callback' => [self::class, 'sanitize_bool_option'], 'default' => '0']);
         register_setting('patcherly_connector_group', self::OPTION_ADMIN_BAR_SHIELD,    ['sanitize_callback' => [self::class, 'sanitize_bool_option'], 'default' => '1']);
+        register_setting('patcherly_connector_group', self::OPTION_BROWSER_ERRORS,     ['sanitize_callback' => [self::class, 'sanitize_bool_option'], 'default' => '1']);
         register_setting('patcherly_connector_group', self::OPTION_CONTEXT_CONSENT,    ['sanitize_callback' => [self::class, 'sanitize_consent_option']]);
         register_setting('patcherly_connector_group', self::OPTION_CONTEXT_CONSENT_AT, ['sanitize_callback' => 'sanitize_text_field']);
         register_setting('patcherly_connector_group', self::OPTION_POST_PAIR_SETUP_DONE, ['sanitize_callback' => [self::class, 'sanitize_bool_option'], 'default' => '0']);
@@ -2161,6 +2260,7 @@ class Patcherly_Connector_Plugin {
         add_settings_field(self::OPTION_PURGE_ON_UNINSTALL, __('Cleanup on uninstall',       'patcherly'), [$this, 'field_purge_on_uninstall'], 'patcherly', 'patcherly_advanced_section');
         add_settings_field(self::OPTION_DEMO_ENABLED,       __('Demo submenu',               'patcherly'), [$this, 'field_demo_enabled'],       'patcherly', 'patcherly_advanced_section');
         add_settings_field(self::OPTION_ADMIN_BAR_SHIELD,   __('Admin top bar shield',       'patcherly'), [$this, 'field_admin_bar_shield'],   'patcherly', 'patcherly_advanced_section');
+        add_settings_field(self::OPTION_BROWSER_ERRORS,     __('JavaScript errors',          'patcherly'), [$this, 'field_browser_errors'],     'patcherly', 'patcherly_advanced_section');
         add_settings_field(self::OPTION_DEBUG_MODE,         __('Debug mode (local diagnostics)', 'patcherly'), [$this, 'field_debug_mode'],     'patcherly', 'patcherly_advanced_section');
         if (function_exists('patcherly_rescue_wpconfig_snippet')) {
             add_settings_field('patcherly_rescue_bootstrap', __('Emergency debug log (wp-config)', 'patcherly'), [$this, 'field_rescue_wpconfig_bootstrap'], 'patcherly', 'patcherly_advanced_section');
@@ -2250,6 +2350,19 @@ class Patcherly_Connector_Plugin {
         echo esc_html__('Show the Patcherly shield in the WordPress admin top bar', 'patcherly') . '</label>';
         echo '<p class="description">' . esc_html__(
             'Quick access to Patcherly Home, Errors, Settings, and dashboard links from any wp-admin screen. The badge shows pending errors awaiting action.',
+            'patcherly'
+        ) . '</p>';
+        echo '</div>';
+    }
+
+    /** JavaScript error capture checkbox in the Advanced settings block. */
+    public function field_browser_errors() {
+        $val = (string) get_option(self::OPTION_BROWSER_ERRORS, '1');
+        echo '<div id="patcherly-advanced-browser-errors">';
+        echo '<label><input type="checkbox" name="' . esc_attr(self::OPTION_BROWSER_ERRORS) . '" value="1"' . checked($val, '1', false) . ' /> ';
+        echo esc_html__('Catch JavaScript errors in the browser', 'patcherly') . '</label>';
+        echo '<p class="description">' . esc_html__(
+            'Adds a small script to your pages that reports errors in your plugin and theme JavaScript files. It sets no cookies and never sends visitor IP addresses to Patcherly.',
             'patcherly'
         ) . '</p>';
         echo '</div>';
@@ -2749,9 +2862,7 @@ class Patcherly_Connector_Plugin {
             patcherly_oauth_mark_refresh_failed();
             return null;
         }
-        $max = defined('PATCHERLY_OAUTH_LOCAL_REFRESH_RETRIES')
-            ? (int) PATCHERLY_OAUTH_LOCAL_REFRESH_RETRIES
-            : 3;
+        $max = patcherly_oauth_local_refresh_retries();
         $last = null;
         $fresh = null;
         for ($attempt = 1; $attempt <= $max; $attempt++) {
@@ -5014,7 +5125,7 @@ class Patcherly_Connector_Plugin {
      *
      * @return array<string,mixed>|null
      */
-    private function build_error_ingest_payload(string $log_line, string $source_path = ''): ?array {
+    private function build_error_ingest_payload(string $log_line, string $source_path = '', string $source = 'log_monitor'): ?array {
         $log_line = trim($log_line);
         if ($log_line === '') {
             return null;
@@ -5038,33 +5149,27 @@ class Patcherly_Connector_Plugin {
             'log_line'        => $log_line,
             'error_type'      => $error_type,
             'severity'        => patcherly_severity_for_error_type($error_type),
-            'source'          => 'log_monitor',
-            'capture_source'  => 'log_monitor',
-            'code_language'   => 'php',
+            'source'          => $source,
+            'capture_source'  => $source,
+            'code_language'   => $source === 'browser' ? 'javascript' : 'php',
             'code_framework'  => 'wordpress',
         ];
         if (!function_exists('patcherly_enrich_ingest_payload_with_file_context')) {
             require_once __DIR__ . '/includes/context/file_context_reader.php';
         }
-        return patcherly_enrich_ingest_payload_with_file_context($payload, $log_line, 'log_monitor');
+        return patcherly_enrich_ingest_payload_with_file_context($payload, $log_line, $source);
     }
 
     /**
      * Queue one log-derived error for ingest (retries via Patcherly_QueueManager).
-     *
-     * @return int Number of queue items written.
      */
-    private function enqueue_log_line_for_ingest(string $log_line, string $source_path = ''): int {
+    private function enqueue_log_line_for_ingest(string $log_line, string $source_path = ''): void {
         if (!function_exists('patcherly_split_log_occurrences')) {
             require_once __DIR__ . '/includes/monitoring/log_occurrence.php';
         }
-        $n = 0;
         foreach (patcherly_split_log_occurrences($log_line) as $occurrence) {
-            if ($this->enqueue_single_log_line_for_ingest($occurrence, $source_path)) {
-                $n++;
-            }
+            $this->enqueue_single_log_line_for_ingest($occurrence, $source_path);
         }
-        return $n;
     }
 
     /**
@@ -5072,7 +5177,7 @@ class Patcherly_Connector_Plugin {
      *
      * @return bool True when a queue item was written.
      */
-    private function enqueue_single_log_line_for_ingest(string $log_line, string $source_path = ''): bool {
+    private function enqueue_single_log_line_for_ingest(string $log_line, string $source_path = '', string $source = 'log_monitor'): bool {
         $log_line = trim($log_line);
         if ($log_line === '') {
             return false;
@@ -5113,7 +5218,7 @@ class Patcherly_Connector_Plugin {
             || (!$throw_path && !$cand_path && $this->is_path_excluded($file_path))) {
             return false;
         }
-        $payload = $this->build_error_ingest_payload($log_line, $source_path);
+        $payload = $this->build_error_ingest_payload($log_line, $source_path, $source);
         if ($payload === null) {
             return false;
         }
@@ -5144,12 +5249,12 @@ class Patcherly_Connector_Plugin {
         $this->maybe_fetch_log_paths();
         $paths = $this->get_log_paths();
         if (!$paths) {
+            $this->send_queued_errors(); // Browser errors need no log file.
             $this->maybe_process_rolling_back_errors('log_poll', null, true);
             return;
         }
         $offsets = $this->get_log_offsets();
         $carry = function_exists('patcherly_read_log_carry') ? patcherly_read_log_carry() : [];
-        $enqueued = 0;
         foreach ($paths as $rel_path) {
             if (!is_string($rel_path) || $rel_path === '') {
                 continue;
@@ -5181,7 +5286,7 @@ class Patcherly_Connector_Plugin {
                 unset($carry[$key]);
             }
             foreach ($result['events'] as $event) {
-                $enqueued += $this->enqueue_log_line_for_ingest($event, $key);
+                $this->enqueue_log_line_for_ingest($event, $key);
             }
         }
         $this->save_log_offsets($offsets);
@@ -5190,42 +5295,47 @@ class Patcherly_Connector_Plugin {
         }
         patcherly_write_coord(['owner' => 'main', 'last_log_poll_at' => time()]);
         $this->maybe_send_history_summary($paths);
-        if ($enqueued > 0) {
-            $this->queueManager->drainQueue(function ($payload) {
-                $server_url = self::get_configured_server_url();
-                if (!$server_url) {
-                    return 'client_error';
-                }
-                $endpoint = $this->build_api_endpoint($server_url, '/errors/ingest');
-                if (!empty($payload['log_line']) && is_string($payload['log_line'])) {
-                    if (!function_exists('patcherly_sanitize_log_line_for_ingest')) {
-                        require_once __DIR__ . '/includes/security/sanitizer.php';
-                    }
-                    $payload['log_line'] = patcherly_sanitize_log_line_for_ingest($payload['log_line']);
-                }
-                $body = json_encode($payload);
-                $path = $this->get_server_path($server_url, '/errors/ingest');
-                $headers = $this->sign_request('POST', $path, $body, ['Content-Type' => 'application/json']);
-                $resp = wp_remote_post($endpoint, [
-                    'timeout' => 12,
-                    'headers' => $headers,
-                    'body'    => $body,
-                ]);
-                if (is_wp_error($resp)) {
-                    return 'server_error';
-                }
-                $code = (int) wp_remote_retrieve_response_code($resp);
-                $body_str = (string) wp_remote_retrieve_body($resp);
-                if (function_exists('patcherly_protection_mode_handle_http')
-                    && patcherly_protection_mode_handle_http($code, $body_str)) {
-                    return 'server_error';
-                }
-                return Patcherly_QueueManager::classifyIngestStatus($code);
-            });
-            $this->invalidate_menu_badge_count_cache();
-        }
+        $this->send_queued_errors();
         $this->maybe_process_rolling_back_errors('log_poll', null, true);
         $this->maybe_reconcile_applying_test_results();
+    }
+
+    /** Send what the log poll, the browser and earlier failed attempts left in the queue. */
+    private function send_queued_errors(): void {
+        $sent = $this->queueManager->drainQueue(function ($payload) {
+            $server_url = self::get_configured_server_url();
+            if (!$server_url) {
+                return 'client_error';
+            }
+            $endpoint = $this->build_api_endpoint($server_url, '/errors/ingest');
+            if (!empty($payload['log_line']) && is_string($payload['log_line'])) {
+                if (!function_exists('patcherly_sanitize_log_line_for_ingest')) {
+                    require_once __DIR__ . '/includes/security/sanitizer.php';
+                }
+                $payload['log_line'] = patcherly_sanitize_log_line_for_ingest($payload['log_line']);
+            }
+            $body = json_encode($payload);
+            $path = $this->get_server_path($server_url, '/errors/ingest');
+            $headers = $this->sign_request('POST', $path, $body, ['Content-Type' => 'application/json']);
+            $resp = wp_remote_post($endpoint, [
+                'timeout' => 12,
+                'headers' => $headers,
+                'body'    => $body,
+            ]);
+            if (is_wp_error($resp)) {
+                return 'server_error';
+            }
+            $code = (int) wp_remote_retrieve_response_code($resp);
+            $body_str = (string) wp_remote_retrieve_body($resp);
+            if (function_exists('patcherly_protection_mode_handle_http')
+                && patcherly_protection_mode_handle_http($code, $body_str)) {
+                return 'server_error';
+            }
+            return Patcherly_QueueManager::classifyIngestStatus($code);
+        });
+        if ($sent > 0) {
+            $this->invalidate_menu_badge_count_cache();
+        }
     }
 
     /**
@@ -5397,60 +5507,7 @@ class Patcherly_Connector_Plugin {
     
     private function is_path_excluded($file_path) : bool {
         // Monitoring exclude_paths only (server enforces the patch floor on approve / GET fix / retry-apply)
-        $exclude_paths = $this->get_exclude_paths();
-        if (empty($exclude_paths)) {
-            return false;
-        }
-        
-        $normalized_path = str_replace('\\', '/', $file_path);
-        
-        foreach ($exclude_paths as $pattern) {
-            if (empty($pattern)) continue;
-            
-            $normalized_pattern = str_replace('\\', '/', $pattern);
-            
-            // Check exact match
-            if ($normalized_path === $normalized_pattern || $file_path === $pattern) {
-                return true;
-            }
-            
-            // Simple glob matching. Expand wildcards on the raw pattern first,
-            // then preg_quote the literal segments - quoting before replace left
-            // `\*` → `\ [^/]*` and broke patterns like `*.tmp` (Unknown modifier ]).
-            $glob = $normalized_pattern;
-            $glob = str_replace(['**', '*', '?'], ["\x00DOUBLE\x00", "\x00SINGLE\x00", "\x00ANY\x00"], $glob);
-            $regex_pattern = preg_quote($glob, '/');
-            $regex_pattern = str_replace(
-                ["\x00DOUBLE\x00", "\x00SINGLE\x00", "\x00ANY\x00"],
-                ['.*', '[^/]*', '.'],
-                $regex_pattern
-            );
-            if (@preg_match('/^' . $regex_pattern . '$/', $normalized_path) || @preg_match('/^' . $regex_pattern . '$/', $file_path)) {
-                return true;
-            }
-            
-            // Check if pattern appears in path
-            $pattern_clean = rtrim($normalized_pattern, '/');
-            if (!empty($pattern_clean) && (strpos($normalized_path, $pattern_clean) !== false || strpos($file_path, $pattern_clean) !== false)) {
-                // For directory patterns ending with /, check directory match
-                if (substr($pattern, -1) === '/' || substr($normalized_pattern, -1) === '/') {
-                    $path_parts = explode('/', $normalized_path);
-                    $pattern_parts = explode('/', $pattern_clean);
-                    for ($i = 0; $i <= count($path_parts) - count($pattern_parts); $i++) {
-                        if (array_slice($path_parts, $i, count($pattern_parts)) === $pattern_parts) {
-                            return true;
-                        }
-                    }
-                } else {
-                    // For file patterns
-                    if (strpos($normalized_path, $pattern_clean) !== false || strpos($file_path, $pattern_clean) !== false) {
-                        return true;
-                    }
-                }
-            }
-        }
-        
-        return false;
+        return patcherly_path_matches_exclude_patterns((string) $file_path, $this->get_exclude_paths());
     }
     
     /**
@@ -6152,6 +6209,11 @@ class Patcherly_Connector_Plugin {
             ? '1' : '0';
         update_option(self::OPTION_ADMIN_BAR_SHIELD, $admin_bar);
 
+        $browser_errors = isset($_POST[ self::OPTION_BROWSER_ERRORS ])
+            && sanitize_text_field(wp_unslash($_POST[ self::OPTION_BROWSER_ERRORS ])) === '1'
+            ? '1' : '0';
+        update_option(self::OPTION_BROWSER_ERRORS, $browser_errors);
+
         // Stamp the consent timestamp on every save so legal/audit can prove informed consent.
         if (isset($_POST[ self::OPTION_CONTEXT_CONSENT ])) {
             $consent_raw = sanitize_text_field(wp_unslash($_POST[ self::OPTION_CONTEXT_CONSENT ]));
@@ -6541,25 +6603,7 @@ class Patcherly_Connector_Plugin {
             patcherly_debug_log("Patcherly: Parsed patch: " . count($filePatches) . " file(s) to modify");
             $resolved = [];
             foreach ($filePatches as $filePatch) {
-                $filePath = $filePatch->filePath;
-                // Resolve absolute path if relative - uses WP_CONTENT_DIR / WP_PLUGIN_DIR /
-                // get_theme_roots() so sites that relocate wp-content still resolve correctly.
-                if (!pathinfo($filePath, PATHINFO_DIRNAME) || !realpath($filePath)) {
-                    $candidates = self::resolve_patch_target_candidates($filePath);
-                    $found = false;
-                    foreach ($candidates as $candidate) {
-                        if (file_exists($candidate)) {
-                            $filePath = realpath($candidate);
-                            $found = true;
-                            break;
-                        }
-                    }
-                    if (!$found) {
-                        $filePath = ABSPATH . ltrim($filePatch->filePath, '/');
-                    }
-                } else {
-                    $filePath = realpath($filePath) ?: $filePath;
-                }
+                $filePath = patcherly_resolve_patch_target($filePatch->filePath);
 
                 if ($this->is_path_excluded((string)$filePath)) {
                     return [
@@ -6710,7 +6754,7 @@ class Patcherly_Connector_Plugin {
         }
         
         try {
-            $success = $this->backupManager->restore_backup($backupMetadata['backup_dir']);
+            $success = $this->backupManager->restore_backup($backupMetadata['backup_dir']) === true;
             if ($success) {
                 patcherly_debug_log("Patcherly: Rollback from backup successful: {$backupMetadata['backup_dir']}");
             } else {
@@ -6862,28 +6906,6 @@ class Patcherly_Connector_Plugin {
     }
 
     /**
-     * Resolve a patch-relative path to an on-disk absolute path (first existing candidate).
-     */
-    private function resolve_patch_target_absolute_path(string $filePath): string {
-        if (function_exists('patcherly_resolve_patch_target')) {
-            return patcherly_resolve_patch_target($filePath);
-        }
-        if (!pathinfo($filePath, PATHINFO_DIRNAME) || !realpath($filePath)) {
-            foreach (self::resolve_patch_target_candidates($filePath) as $candidate) {
-                if (file_exists($candidate)) {
-                    $resolved = realpath($candidate);
-                    if (is_string($resolved) && $resolved !== '') {
-                        return $resolved;
-                    }
-                }
-            }
-            return ABSPATH . ltrim($filePath, '/');
-        }
-        $resolved = realpath($filePath);
-        return is_string($resolved) && $resolved !== '' ? $resolved : $filePath;
-    }
-
-    /**
      * True when every file in the patch already reflects the post-patch image.
      */
     private function fix_patch_already_on_disk(string $patch_text): bool {
@@ -6899,7 +6921,7 @@ class Patcherly_Connector_Plugin {
             return false;
         }
         foreach ($file_patches as $file_patch) {
-            $abs = $this->resolve_patch_target_absolute_path($file_patch->filePath);
+            $abs = patcherly_resolve_patch_target($file_patch->filePath);
             if ($this->is_path_excluded($abs)) {
                 return false;
             }
@@ -7068,7 +7090,25 @@ class Patcherly_Connector_Plugin {
     }
 
     /**
-     * Apply an approved fix from the local signed cache (last-resort when rescue is edge-blocked).
+     * After an approve or retry in wp-admin: apply here when the background apply can't.
+     * Either the host blocks our ping, or it refused the write because nobody was logged in.
+     *
+     * @param array<string, mixed> $upstream The API's answer to the approve or retry.
+     * @return array{attempted:bool, success:bool, message:string, channel:string, cache_warmed?:bool, apply_result_reported?:bool}
+     */
+    private function apply_in_this_request_if_needed(string $error_id, string $server_url, array $upstream): array {
+        if (($upstream['apply_dispatch_ok'] ?? null) === false
+            && patcherly_should_use_edge_workarounds((string) ($upstream['apply_dispatch_error'] ?? ''))) {
+            return $this->try_local_cache_apply_after_dispatch_failure($error_id, $server_url);
+        }
+        if (patcherly_fix_cache_write_was_refused($error_id)) {
+            return $this->finalize_local_cache_apply_api_sync($error_id, $this->try_apply_from_local_cache($error_id));
+        }
+        return ['attempted' => false, 'success' => false, 'message' => '', 'channel' => 'local_cache'];
+    }
+
+    /**
+     * Apply an approved fix from the local signed cache (when the background apply can't).
      *
      * @return array{attempted:bool, success:bool, message:string, channel:string, apply_result_reported?:bool}
      */
@@ -8672,6 +8712,12 @@ class Patcherly_Connector_Plugin {
         wp_send_json_success(['deleted' => true]);
     }
 
+    /** Optional comment of the reject / mark-fixed / rollback dialogs. Callers check the nonce first. */
+    private function posted_comment(): string {
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing
+        return isset($_POST['comment']) ? mb_substr(sanitize_textarea_field(wp_unslash($_POST['comment'])), 0, 2000) : '';
+    }
+
     public function ajax_error_reject_patch() {
         if (!current_user_can(patcherly_admin_capability())) {
             wp_send_json_error(['error' => __('Unauthorized', 'patcherly')], 401);
@@ -8688,7 +8734,7 @@ class Patcherly_Connector_Plugin {
         if (!in_array($resolution, $allowed, true)) {
             wp_send_json_error(['error' => 'resolution must be manual_suggestion, manual_own, not_needed, patch_wrong, analysis_wrong, or both_wrong'], 400);
         }
-        $body = wp_json_encode(['resolution' => $resolution]);
+        $body = wp_json_encode(['resolution' => $resolution, 'comment' => $this->posted_comment()]);
         if (!is_string($body)) {
             wp_send_json_error(['error' => 'Invalid request body'], 400);
         }
@@ -8893,20 +8939,7 @@ class Patcherly_Connector_Plugin {
             $this->send_upstream_json_error(is_array($json) ? $json : null, $code);
         }
         $this->invalidate_menu_badge_count_cache();
-        $local_apply = [
-            'attempted' => false,
-            'success' => false,
-            'message' => '',
-            'channel' => 'local_cache',
-            'cache_warmed' => false,
-        ];
-        if (is_array($json) && ($json['apply_dispatch_ok'] ?? null) === false) {
-            $dispatch_err = (string) ($json['apply_dispatch_error'] ?? '');
-            if (function_exists('patcherly_should_use_edge_workarounds')
-                && patcherly_should_use_edge_workarounds($dispatch_err)) {
-                $local_apply = $this->try_local_cache_apply_after_dispatch_failure($error_id, $server_url);
-            }
-        }
+        $local_apply = $this->apply_in_this_request_if_needed($error_id, $server_url, is_array($json) ? $json : []);
         if (is_array($json) && $this->error_has_warm_local_fix_cache($error_id)) {
             $json['fix_cached_on_connector'] = true;
         }
@@ -8932,36 +8965,6 @@ class Patcherly_Connector_Plugin {
         if (!$server_url) {
             wp_send_json_error(['error' => __('Missing Patcherly Server URL', 'patcherly')], 400);
         }
-        // Edge-block only: refresh local cache then apply on-server without API re-dispatch.
-        if (function_exists('patcherly_should_use_edge_workarounds')
-            && patcherly_should_use_edge_workarounds()) {
-            $cache_warmed = $this->refresh_fix_cache_for_error($error_id, $server_url, false);
-            $local_apply = [
-                'attempted' => false,
-                'success' => false,
-                'message' => '',
-                'channel' => 'local_cache',
-                'cache_warmed' => $cache_warmed,
-            ];
-            if ($cache_warmed) {
-                $local_apply = $this->try_apply_from_local_cache($error_id);
-                $local_apply = $this->finalize_local_cache_apply_api_sync($error_id, $local_apply);
-                $local_apply['cache_warmed'] = true;
-            } else {
-                $local_apply['attempted'] = true;
-                $local_apply['message'] = __('Could not save the fix on this site for local apply.', 'patcherly');
-            }
-            $this->invalidate_menu_badge_count_cache();
-            if (function_exists('patcherly_rolling_back_poll_reset_aggressive')) {
-                patcherly_rolling_back_poll_reset_aggressive();
-            }
-            $this->maybe_process_rolling_back_errors('retry_apply', null, true);
-            wp_send_json_success([
-                'retry_apply' => true,
-                'local_cache_apply' => $local_apply,
-                'upstream' => null,
-            ]);
-        }
         $path = '/errors/' . rawurlencode($error_id) . '/retry-apply';
         $endpoint = $this->build_api_endpoint($server_url, $path);
         $signing  = $this->get_server_path($server_url, $path);
@@ -8977,20 +8980,11 @@ class Patcherly_Connector_Plugin {
             $this->send_upstream_json_error(is_array($json) ? $json : null, $code);
         }
         $this->invalidate_menu_badge_count_cache();
-        $local_apply = [
-            'attempted' => false,
-            'success' => false,
-            'message' => '',
-            'channel' => 'local_cache',
-            'cache_warmed' => false,
-        ];
-        if (is_array($json) && ($json['apply_dispatch_ok'] ?? null) === false) {
-            $dispatch_err = (string) ($json['apply_dispatch_error'] ?? '');
-            if (function_exists('patcherly_should_use_edge_workarounds')
-                && patcherly_should_use_edge_workarounds($dispatch_err)) {
-                $local_apply = $this->try_local_cache_apply_after_dispatch_failure($error_id, $server_url);
-            }
+        if (patcherly_should_use_edge_workarounds()) {
+            patcherly_rolling_back_poll_reset_aggressive();
+            $this->maybe_process_rolling_back_errors('retry_apply', null, true);
         }
+        $local_apply = $this->apply_in_this_request_if_needed($error_id, $server_url, is_array($json) ? $json : []);
         if (is_array($json) && $this->error_has_warm_local_fix_cache($error_id)) {
             $json['fix_cached_on_connector'] = true;
         }
@@ -9018,7 +9012,7 @@ class Patcherly_Connector_Plugin {
         if (!in_array($resolution, $allowed, true)) {
             wp_send_json_error(['error' => 'resolution must be manual_suggestion or manual_own'], 400);
         }
-        $body = wp_json_encode(['resolution' => $resolution]);
+        $body = wp_json_encode(['resolution' => $resolution, 'comment' => $this->posted_comment()]);
         if (!is_string($body)) {
             wp_send_json_error(['error' => 'Invalid request body'], 400);
         }
@@ -9036,8 +9030,8 @@ class Patcherly_Connector_Plugin {
         $error_id = isset($_POST['error_id']) ? sanitize_text_field(wp_unslash($_POST['error_id'])) : '';
         if (!$error_id) { wp_send_json_error(['error' => 'Missing error_id'], 400); }
         // phpcs:ignore WordPress.Security.NonceVerification.Missing
-        $reason = isset($_POST['reason']) ? sanitize_text_field(wp_unslash($_POST['reason'])) : '';
-        $body = wp_json_encode($reason !== '' ? ['reason' => $reason] : []);
+        $reason = isset($_POST['rollback_reason']) ? sanitize_text_field(wp_unslash($_POST['rollback_reason'])) : '';
+        $body = wp_json_encode(['rollback_reason' => $reason, 'rollback_comment' => $this->posted_comment()]);
         if (!is_string($body)) {
             wp_send_json_error(['error' => 'Invalid request body'], 400);
         }
@@ -9046,6 +9040,9 @@ class Patcherly_Connector_Plugin {
         if (!$server_url) {
             wp_send_json_error(['error' => __('Missing Patcherly Server URL', 'patcherly')], 400);
         }
+        // Restore here, in the administrator's request: some hosts refuse the write to the ping the API sends now.
+        patcherly_try_claim_rollback_lock($error_id, 'main');
+        register_shutdown_function('patcherly_release_rollback_lock', $error_id, 'main');
         $path = '/errors/' . rawurlencode($error_id) . '/rollback';
         $endpoint = $this->build_api_endpoint($server_url, $path);
         $signing  = $this->get_server_path($server_url, $path);

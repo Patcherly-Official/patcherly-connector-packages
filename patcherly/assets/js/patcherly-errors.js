@@ -219,7 +219,7 @@
     return items.map(function (it) {
       it = it || {};
       return [it.id, it.status, it.resolution, it.resolution_path, it.ignore_reason, it.apply_dispatch_ok,
-        it.apply_dispatch_error, it.apply_stalled_at, it.fix_cached_on_connector, it.target_edge_rescue_blocked,
+        it.apply_dispatch_error, JSON.stringify(it.apply_failure || null), it.apply_stalled_at, it.fix_cached_on_connector, it.target_edge_rescue_blocked,
         it.executed_at, it.occurrences_count, it.last_seen_at, it.severity].join('|');
     }).join(';;');
   }
@@ -436,10 +436,10 @@
     if (act === 'preview_fix') { panel.open(it, 'analysis'); return; }
     if (act === 'open_prior') { openPriorError(id); return; }
     if (act === 'rollback') {
-      var reason = window.prompt('Why are you rolling back this fix? (optional)');
-      if (reason === null) return;
+      var rollback = await UI.chooseRollbackReason();
+      if (!rollback) return;
       await runAction(btn, async function () {
-        var jR = await doErrorAction('patcherly_error_rollback', id, { reason: reason });
+        var jR = await doErrorAction('patcherly_error_rollback', id, { rollback_reason: rollback.choice, comment: rollback.comment });
         if (jR && jR.success === false) showToast(failureMessage(jR), 'error');
         else await reload();
       });
@@ -450,10 +450,11 @@
         showToast('Reject patch is only available after analysis. Use Hide Error & Ignore or Delete.', 'error');
         return;
       }
-      var resolution = await UI.chooseRejectResolution();
-      if (!resolution) return;
+      var rejected = await UI.chooseRejectResolution();
+      if (!rejected) return;
+      var resolution = rejected.choice;
       await runAction(btn, async function () {
-        var jReject = await doErrorAction('patcherly_error_reject_patch', id, { resolution: resolution });
+        var jReject = await doErrorAction('patcherly_error_reject_patch', id, { resolution: resolution, comment: rejected.comment });
         if (jReject && jReject.success === false) { showToast(failureMessage(jReject), 'error'); return; }
         if (resolution === 'not_needed') {
           showToast(dispositionText('toast_patch_not_needed', 'Patch not needed - moved to ignored.'), 'warning');
@@ -467,10 +468,10 @@
       return;
     }
     if (act === 'mark_fixed') {
-      var resolutionFixed = await UI.chooseMarkFixedResolution();
-      if (!resolutionFixed) return;
+      var fixed = await UI.chooseMarkFixedResolution();
+      if (!fixed) return;
       await runAction(btn, async function () {
-        var jFixed = await doErrorAction('patcherly_error_mark_fixed', id, { resolution: resolutionFixed });
+        var jFixed = await doErrorAction('patcherly_error_mark_fixed', id, { resolution: fixed.choice, comment: fixed.comment });
         if (jFixed && jFixed.success === false) { showToast(failureMessage(jFixed), 'error'); return; }
         showToast(dispositionText('toast_mark_fixed', 'Marked as manually fixed.'), 'warning');
         await reload();

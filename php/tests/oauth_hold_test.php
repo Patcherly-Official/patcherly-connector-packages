@@ -19,6 +19,10 @@ patcherly_oauth_hold('old', true);
 check(patcherly_oauth_hold('old'), 'refused token is on hold');
 check(!patcherly_oauth_hold('new'), 'a new pairing is not on hold');
 
+foreach ([[1, 1], [4, 4], [50, 5], [null, 3], ['x', 3]] as [$sent, $expected]) {
+    check(patcherly_oauth_local_refresh_retries(['local_refresh_retries' => $sent]) === $expected, 'tries follow the number sent with the token');
+}
+
 $agent = (string) file_get_contents(__DIR__ . '/../patcherly_agent.php');
 check(substr_count($agent, "if (!isset(\$headers['Authorization'])) return") === 2, 'signed senders must not send without credentials');
 check(strpos($agent, "'site_disabled'") !== false, 'lifecycle poll must react to a disabled site');

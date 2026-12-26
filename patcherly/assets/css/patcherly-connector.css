@@ -960,6 +960,9 @@ body.patcherly-panel-open { overflow: hidden; }
 .patcherly-dialog [data-step] { display: flex; flex-direction: column; gap: 8px; }
 .patcherly-dialog [data-step][hidden] { display: none; }
 .patcherly-dialog__sub { font-weight: 600; color: #0f172a; }
+.patcherly-dialog__comment { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; color: #0f172a; }
+.patcherly-dialog__comment textarea { width: 100%; }
+.patcherly-dialog__comment .patcherly-choice__desc { font-weight: 400; }
 .patcherly-choice {
   font: inherit;
   cursor: pointer;

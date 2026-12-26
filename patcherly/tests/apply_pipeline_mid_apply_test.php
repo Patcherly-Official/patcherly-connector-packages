@@ -317,4 +317,25 @@ if (($mid['reason'] ?? null) !== 'source_stale') {
     fail('second-file canApply context mismatch must report reason=source_stale');
 }
 
+// A write the site refuses is a failure, never "applied". Root can write anything, so it can't test this.
+$onePatch = "--- a/{$aRel}\n+++ b/{$aRel}\n@@ -1,2 +1,2 @@\n <?php\n-\$a = 1;\n+\$a = 99;\n";
+chmod($fileA, 0444);
+clearstatcache();
+if (!is_writable($fileA)) {
+    $locked = $agent->apply_fix($onePatch, 'test_read_only');
+    if (!empty($locked['success']) || ($locked['reason'] ?? null) !== 'file_not_writable' || !empty($locked['backup_metadata'])) {
+        fail('read-only file must fail with file_not_writable before the backup: ' . json_encode($locked));
+    }
+}
+chmod($fileA, 0640);
+clearstatcache();
+$applied = $agent->apply_fix($onePatch, 'test_writable');
+if (empty($applied['success']) || strpos((string) file_get_contents($fileA), '$a = 99;') === false) {
+    fail('writable file must be patched: ' . json_encode($applied));
+}
+clearstatcache();
+if (DIRECTORY_SEPARATOR === '/' && (fileperms($fileA) & 0777) !== 0640) {
+    fail('patching must keep the file mode');
+}
+
 echo "wp apply_pipeline_mid_apply_test.php: OK\n";

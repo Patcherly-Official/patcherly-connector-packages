@@ -79,23 +79,22 @@ final class Patcherly_Rescue_Apply {
         }
 
         $edge_blocked = function_exists('patcherly_edge_rescue_blocked') && patcherly_edge_rescue_blocked();
-        if (function_exists('patcherly_fix_cache_load_verified')) {
+        // The cache can hold a patch from before a new analysis: only for sites we can't reach.
+        if ($edge_blocked && function_exists('patcherly_fix_cache_load_verified')) {
             $cached = patcherly_fix_cache_load_verified($error_id, (string) ($bundle['hmac_secret'] ?? ''));
             if ($cached !== null) {
                 self::apply_from_cached_payload($error_id, $cached['data'], $bundle, $server);
                 return;
             }
-            if ($edge_blocked) {
-                self::report_apply_step(
-                    $error_id,
-                    'connector_local_cache_miss',
-                    false,
-                    'Edge rescue blocked and no valid local fix cache',
-                    $bundle,
-                    $server
-                );
-                return;
-            }
+            self::report_apply_step(
+                $error_id,
+                'connector_local_cache_miss',
+                false,
+                'Edge rescue blocked and no valid local fix cache',
+                $bundle,
+                $server
+            );
+            return;
         }
 
         $path_fix = '/errors/' . rawurlencode($error_id) . '/fix';
@@ -239,6 +238,8 @@ final class Patcherly_Rescue_Apply {
         }
         if (!empty($result['success']) && function_exists('patcherly_fix_cache_delete')) {
             patcherly_fix_cache_delete($error_id);
+        } elseif (($result['reason'] ?? '') === 'file_not_writable') {
+            patcherly_fix_cache_mark_write_refused($error_id);
         }
         if (!empty($payload['success']) && function_exists('patcherly_apply_result_attach_local_site_health')) {
             $payload = patcherly_apply_result_attach_local_site_health($payload);
@@ -454,17 +455,7 @@ final class Patcherly_Rescue_Apply {
                 $patterns = patcherly_storage_exclude_path_patterns();
             }
         }
-        $norm = str_replace('\\', '/', $file_path);
-        foreach ($patterns as $pattern) {
-            if (!is_string($pattern) || $pattern === '') {
-                continue;
-            }
-            $p = str_replace('\\', '/', $pattern);
-            if (strpos($norm, rtrim($p, '/')) !== false) {
-                return true;
-            }
-        }
-        return false;
+        return patcherly_path_matches_exclude_patterns($file_path, $patterns);
     }
 
     private static function verify_fix_hmac(string $method, string $path, string $body, string $sig, string $ts, array $bundle): bool {

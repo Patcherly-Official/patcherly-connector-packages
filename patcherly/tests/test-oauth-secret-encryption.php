@@ -98,6 +98,19 @@ foreach (['access_token', 'refresh_token', 'hmac_secret'] as $k) {
     }
 }
 
+// Test 3b: the number of refresh tries comes with a new token, is kept when the bundle is
+// saved again without it, and goes away on disconnect.
+foreach ([[4, 4], [50, 5], [null, 5]] as [$sent, $expected]) {
+    patcherly_oauth_save_bundle($sent === null ? $loaded : $bundle + ['local_refresh_retries' => $sent]);
+    if (patcherly_oauth_local_refresh_retries() !== $expected) {
+        fail('Refresh tries do not follow the number sent with the token.');
+    }
+}
+patcherly_oauth_clear();
+if (patcherly_oauth_local_refresh_retries() !== 3) {
+    fail('Disconnect must bring back the default number of refresh tries.');
+}
+
 // Test 4: legacy plaintext loads transparently AND is re-encrypted on the
 // very next save (one-shot in-place migration the reviewer asked for).
 $GLOBALS['__opts'] = []; // fresh state

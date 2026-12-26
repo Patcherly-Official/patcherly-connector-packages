@@ -35,8 +35,9 @@ from lib import api_paths as _api_paths
 
 _USER_AGENT = "patcherly-connector-python/1.46"
 
-# Keep in sync with settings_schema connector_local_refresh_retries default.
+# Used until the API has sent a number. Keep in sync with settings_schema connector_local_refresh_retries.
 LOCAL_REFRESH_RETRIES = 3
+MAX_LOCAL_REFRESH_RETRIES = 5
 
 
 HOLD_SECONDS = 3600
@@ -313,6 +314,15 @@ def _signal_reconnect_phase_best_effort(
         pass
 
 
+def _local_refresh_retries(creds: Dict[str, Any]) -> int:
+    """Tries to renew the token: the number that came with the saved token, else the default."""
+    try:
+        n = int(creds.get("local_refresh_retries") or 0)
+    except (TypeError, ValueError):
+        n = 0
+    return min(n, MAX_LOCAL_REFRESH_RETRIES) if n > 0 else LOCAL_REFRESH_RETRIES
+
+
 def ensure_fresh_token(api_base: str, client_id: str, store) -> Dict[str, Any]:
     """High-level helper: load creds, refresh if expired, persist, return bundle."""
     creds = store.load()
@@ -334,7 +344,8 @@ def ensure_fresh_token(api_base: str, client_id: str, store) -> Dict[str, Any]:
         raise RuntimeError("Access token expired and no refresh_token available.")
 
     last_err: Optional[BaseException] = None
-    for attempt in range(1, LOCAL_REFRESH_RETRIES + 1):
+    max_tries = _local_refresh_retries(creds)
+    for attempt in range(1, max_tries + 1):
         try:
             fresh = refresh_token(api_base, client_id, refresh)
             store.save(fresh)
@@ -351,7 +362,7 @@ def ensure_fresh_token(api_base: str, client_id: str, store) -> Dict[str, Any]:
                     trigger="auth_failure",
                 )
                 raise
-            if attempt < LOCAL_REFRESH_RETRIES:
+            if attempt < max_tries:
                 time.sleep(0.5 * attempt)
         except Exception as e:
             last_err = e
@@ -365,7 +376,7 @@ def ensure_fresh_token(api_base: str, client_id: str, store) -> Dict[str, Any]:
                     trigger="auth_failure",
                 )
                 raise
-            if attempt < LOCAL_REFRESH_RETRIES:
+            if attempt < max_tries:
                 time.sleep(0.5 * attempt)
 
     signal_soft_hold_best_effort(

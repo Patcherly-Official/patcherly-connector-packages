@@ -223,7 +223,17 @@ if (!function_exists('patcherly_oauth_poll_for_token')) {
 }
 
 if (!defined('PATCHERLY_OAUTH_LOCAL_REFRESH_RETRIES')) {
+    // Used until the API has sent a number. Keep in sync with settings_schema connector_local_refresh_retries.
     define('PATCHERLY_OAUTH_LOCAL_REFRESH_RETRIES', 3);
+}
+
+if (!function_exists('patcherly_oauth_local_refresh_retries')) {
+    /** Tries to renew the token: the number that came with the saved token (at most 5), else the default. */
+    function patcherly_oauth_local_refresh_retries(): int
+    {
+        $n = (int) get_option(PATCHERLY_OAUTH_OPTION_PREFIX . 'local_refresh_retries', 0);
+        return $n > 0 ? min($n, 5) : (int) PATCHERLY_OAUTH_LOCAL_REFRESH_RETRIES;
+    }
 }
 
 if (!function_exists('patcherly_oauth_classify_refresh_failure')) {
@@ -543,6 +553,10 @@ if (!function_exists('patcherly_oauth_save_bundle')) {
         $write('target_id',      isset($bundle['target_id']) ? (int) $bundle['target_id'] : null);
         $write('tenant_id',      isset($bundle['tenant_id']) ? (int) $bundle['tenant_id'] : null);
         $write('scope',          $bundle['scope'] ?? null);
+        // Only in answers of the token endpoint; load_bundle() leaves it out.
+        if (isset($bundle['local_refresh_retries'])) {
+            $write('local_refresh_retries', (int) $bundle['local_refresh_retries']);
+        }
         // Saving a bundle is proof a round-trip with the token endpoint
         // succeeded (either the initial device-auth pairing or a refresh
         // rotation). Either way, the refresh chain is alive - clear any
@@ -598,7 +612,7 @@ if (!function_exists('patcherly_oauth_load_bundle')) {
 if (!function_exists('patcherly_oauth_clear')) {
     function patcherly_oauth_clear(): void
     {
-        foreach (['access_token', 'refresh_token', 'expires_at', 'hmac_secret', 'hmac_secret_id', 'target_id', 'tenant_id', 'scope'] as $k) {
+        foreach (['access_token', 'refresh_token', 'expires_at', 'hmac_secret', 'hmac_secret_id', 'target_id', 'tenant_id', 'scope', 'local_refresh_retries'] as $k) {
             delete_option(PATCHERLY_OAUTH_OPTION_PREFIX . $k);
         }
         // Disconnect also wipes the "refresh chain dead" flag - there's no

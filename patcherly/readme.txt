@@ -4,7 +4,7 @@ Tags: debug, error log, error monitoring, fatal error, php errors
 Requires at least: 5.3
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 2.15.5
+Stable tag: 2.15.6
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 Donate Link: https://github.com/sponsors/Patcherly-Official
@@ -35,6 +35,7 @@ If something's wrong, the automatic checks after a patch roll it back for you, o
 * **"There has been a critical error on this website"** and the white screen of death, including most crashes that stop WordPress from loading.
 * **PHP fatal errors, parse errors and uncaught exceptions** in plugins, themes and custom code.
 * **WooCommerce errors** in checkout, cart and account pages, when they come from PHP.
+* **JavaScript errors in the browser**, in the readable script files of your plugins and themes. Fixes are checked for syntax errors before a file is saved, like PHP fixes.
 * **Errors after an update** of a plugin, a theme, WordPress or PHP.
 
 PHP notices, warnings and deprecations are left out, so you see real bugs instead of a noisy debug log.
@@ -56,7 +57,7 @@ https://youtu.be/gmdOQ8AWrQI
 
 = How it works =
 
-1. **Error monitoring** - Install the plugin, pair your site in 2 minutes, and Patcherly starts watching the PHP error log.
+1. **Error monitoring** - Install the plugin, pair your site in 2 minutes, and Patcherly starts watching the PHP error log and JavaScript errors in the browser.
 2. **AI analysis** - When an error happens, Patcherly analyzes it with full context about your site and proposes a focused fix.
 3. **Bug fixing** - You review and approve. For live apply we back up your files on your server, apply the patch, and run checks (with automatic rollback if needed). On any plan, a site can open a GitHub pull request instead of (or as well as) applying on the site.
 
@@ -108,7 +109,7 @@ No problem. Reject it before it is applied, or roll back with one click afterwar
 
 = What data leaves my site? =
 
-Only what's needed to diagnose and fix: error details, a code snippet, and basic site metadata. Never your database, media, or user data. Backups stay on your server. You can check exactly what gets sent from the Settings page -> Context. [Privacy Policy](https://patcherly.com/legal/privacy-policy).
+Only what's needed to diagnose and fix: error details, a code snippet, and basic site metadata. Never your database, media, or user data. A small script on your pages reports JavaScript errors to your own site first; it sets no cookies, never sends visitor IP addresses to Patcherly, and can be turned off in Settings. Backups stay on your server. You can check exactly what gets sent from the Settings page -> Context. [Privacy Policy](https://patcherly.com/legal/privacy-policy).
 
 = Is anything sent before I connect? =
 

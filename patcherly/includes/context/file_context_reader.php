@@ -260,6 +260,41 @@ if (!function_exists('patcherly_read_file_context_excerpt')) {
     }
 }
 
+if (!function_exists('patcherly_related_file_context_excerpts')) {
+    /**
+     * Excerpts of the other plugin/theme files in the stack trace.
+     *
+     * Sent with the error because many hosts block the API's later file requests. The
+     * paths are remembered too, so those requests are allowed where the host lets them in.
+     *
+     * @return list<array<string,mixed>>
+     */
+    function patcherly_related_file_context_excerpts(string $log_line, string $primary_path, int $context_lines): array {
+        $excerpts = [];
+        if (!function_exists('patcherly_collect_stack_locations')) {
+            return $excerpts;
+        }
+        $primary_key = patcherly_normalize_file_context_path_key($primary_path);
+        foreach (patcherly_collect_stack_locations($log_line) as [$path, $line]) {
+            if (!patcherly_path_is_eligible_wp_app($path)
+                || patcherly_normalize_file_context_path_key($path) === $primary_key) {
+                continue;
+            }
+            $excerpt = patcherly_read_file_context_excerpt($path, $line, $context_lines);
+            if ($excerpt === null) {
+                continue;
+            }
+            patcherly_remember_file_context_path($path);
+            $excerpts[] = $excerpt;
+            // The analysis reads three files at most: the failing one and two more.
+            if (count($excerpts) === 2) {
+                break;
+            }
+        }
+        return $excerpts;
+    }
+}
+
 if (!function_exists('patcherly_build_ingest_file_context')) {
     /**
      * Build ingest_file_context object for a log line or explicit path/line.
@@ -290,8 +325,10 @@ if (!function_exists('patcherly_build_ingest_file_context')) {
             return null;
         }
         $excerpt['capture_source'] = $capture_source;
-        if (!empty($excerpt['file_path']) && function_exists('patcherly_remember_file_context_path')) {
-            patcherly_remember_file_context_path((string) $excerpt['file_path']);
+        patcherly_remember_file_context_path((string) $excerpt['file_path']);
+        $related = patcherly_related_file_context_excerpts($log_line, $file_path, $context_lines);
+        if ($related !== []) {
+            $excerpt['related'] = $related;
         }
         return $excerpt;
     }

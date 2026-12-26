@@ -87,5 +87,21 @@ if (patcherly_file_context_path_allowed_for_error('err1', $otherPlugin)) {
     fc_fail('different directory must remain denied');
 }
 
+// Other plugin/theme files of the stack trace go with the error, and may be read later. Others may not.
+require_once dirname(__DIR__) . '/includes/monitoring/path_extract.php';
+file_put_contents($secret, "<?php\n// one\n");
+$log = "PHP Fatal error:  Uncaught Error: boom in {$plugin_file}:1\nStack trace:\n"
+    . "#0 {$otherPlugin}(1): demo()\n#1 {$secret}(1): require_once()\n#2 {main}\n  thrown in {$plugin_file} on line 1";
+$ctx = patcherly_build_ingest_file_context($log);
+if (array_column($ctx['related'] ?? [], 'file_path') !== [$otherPlugin]) {
+    fc_fail('related excerpts must be the other plugin files of the stack: ' . json_encode($ctx));
+}
+if (!patcherly_file_context_path_allowed_for_error('err3', $otherPlugin)) {
+    fc_fail('plugin file named in the stack must be allowed');
+}
+if (patcherly_file_context_path_allowed_for_error('err3', $secret)) {
+    fc_fail('wp-config.php must stay denied even when named in the stack');
+}
+
 echo "OK: file-content error-scope helpers\n";
 exit(0);

@@ -94,6 +94,18 @@ if (strpos($uiSrc, 'canRollbackFix') === false) {
 if (strpos($errSrc, 'UI.chooseRejectResolution()') === false || strpos($errSrc, 'UI.chooseMarkFixedResolution()') === false) {
     parity_fail('patcherly-errors.js must ask for the reject / mark-fixed resolution before calling the API.');
 }
+// The API refuses a rollback without `rollback_reason`.
+if (strpos($errSrc, 'rollback_reason: rollback.choice') === false || strpos($pluginSrc, "wp_json_encode(['rollback_reason' => \$reason, 'rollback_comment'") === false) {
+    parity_fail('Rollback in wp-admin must send rollback_reason.');
+}
+if (substr_count($errSrc, '.comment }') !== 3 || substr_count($pluginSrc, '=> $this->posted_comment()]') !== 3) {
+    parity_fail('Reject, mark-fixed and rollback in wp-admin must send the optional comment.');
+}
+foreach (['patch_didnt_fix', 'patch_caused_issues', 'user_decision', 'other'] as $reason) {
+    if (strpos($uiSrc, 'data-resolution="' . $reason . '"') === false) {
+        parity_fail("Rollback dialog is missing the reason {$reason}.");
+    }
+}
 // Dashboard parity (renderDetailActions): Retry Patch → Apply patch → Reject patch → Mark as manually patched.
 $retryApplyPos = strpos($uiSrc, "act('retry_apply'");
 $approvePos = strpos($uiSrc, "act('approve_fix'");

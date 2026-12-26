@@ -202,6 +202,16 @@ $featured_image = get_the_post_thumbnail_url( get_the_ID(), 'thumbnail' );
         self.assertTrue(ok, msg)
         self.assertEqual(target.read_text(encoding='utf-8'), "line1\nnew_a\nmid\nnew_b\ntail\n")
 
+    def test_read_only_file_fails_with_its_own_reason(self) -> None:
+        target = self._write('locked.txt', "a\nold\nb\n")
+        target.chmod(0o444)
+        if os.access(target, os.W_OK):
+            self.skipTest('root can write any file')
+        fp = self.applicator.parse_patch("--- a/locked.txt\n+++ b/locked.txt\n@@ -1,3 +1,3 @@\n a\n-old\n+new\n b\n")[0]
+        for dry_run in (True, False):
+            ok, _msg, _errors, reason = self.applicator.apply_patch(fp, target, dry_run=dry_run)
+            self.assertEqual((ok, reason), (False, 'file_not_writable'))
+
     def test_locate_does_not_move_a_hunk_it_cannot_find(self) -> None:
         from patch_applicator import Hunk
 

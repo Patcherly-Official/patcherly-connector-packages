@@ -165,3 +165,20 @@ test('applyPatch succeeds when multi-site hunk already applied', async () => {
     assert.equal(result.success, true, result.message);
     assert.match(fs.readFileSync(target, 'utf8'), /^line1\nnew_a\nmid\nnew_b\ntail\n/);
 });
+
+test('applyPatch reports a read-only file as file_not_writable', async (t) => {
+    const target = writeFile('app/locked.js', 'a\nold\nb\n');
+    fs.chmodSync(target, 0o444);
+    try {
+        fs.accessSync(target, fs.constants.W_OK);
+        return t.skip('root can write any file');
+    } catch {
+        // read-only for this user, as intended
+    }
+    const [fp] = applicator.parsePatch('--- a/app/locked.js\n+++ b/app/locked.js\n@@ -1,3 +1,3 @@\n a\n-old\n+new\n b\n');
+    for (const dryRun of [true, false]) {
+        const result = await applicator.applyPatch(fp, target, dryRun, false);
+        assert.equal(result.success, false);
+        assert.equal(result.reason, 'file_not_writable');
+    }
+});

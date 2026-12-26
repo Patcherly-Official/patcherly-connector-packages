@@ -25,8 +25,7 @@ if (!defined('ABSPATH') && PHP_SAPI !== 'cli') { exit; }
  * `WP_PLUGIN_DIR` is overridden to a non-default location.
  *
  * The new contract:
- *   - `Patcherly_Connector_Plugin::resolve_patch_target_candidates($rel)`
- *     is a public static helper.
+ *   - The plugin and Rescue both use `patcherly_resolve_patch_target($rel)`.
  *   - It returns paths derived from `WP_CONTENT_DIR`, `WP_PLUGIN_DIR`,
  *     and `get_theme_roots()` - NOT hardcoded `wp-content` literals.
  *   - When `WP_CONTENT_DIR` is set to a non-default location, the
@@ -74,13 +73,12 @@ if (!function_exists('patcherly_debug_log'))        { function patcherly_debug_l
 // No recent file-content cache: the basename fallback in path_resolve.php finds nothing.
 if (!function_exists('get_transient'))              { function get_transient($_k) { return false; } }
 
-// Load the shared resolver (delegated from Patcherly_Connector_Plugin::resolve_patch_target_candidates).
 $pluginSource = file_get_contents(dirname(__DIR__) . '/patcherly.php');
 if ($pluginSource === false) {
     fail('Could not read patcherly.php.');
 }
-if (strpos($pluginSource, 'patcherly_resolve_patch_target_candidates') === false) {
-    fail('Patcherly_Connector_Plugin must delegate to patcherly_resolve_patch_target_candidates().');
+if (strpos($pluginSource, '$filePath = patcherly_resolve_patch_target($filePatch->filePath);') === false) {
+    fail('apply_fix() must find the file with patcherly_resolve_patch_target(), like Rescue.');
 }
 require_once dirname(__DIR__) . '/includes/monitoring/path_resolve.php';
 

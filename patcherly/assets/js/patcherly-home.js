@@ -492,6 +492,7 @@
     var checks = [
       { kind: 'ok', label: t('liveCheckConnected', 'Connected') },
       { kind: logsOk ? 'ok' : 'warn', label: t('liveCheckLogs', 'Logs watched') },
+      { kind: 'ok', label: t('liveCheckFiles', 'PHP files') },
       {
         kind: rescueInstalled ? 'ok' : (rescuePending ? 'warn' : 'neutral'),
         label: rescueInstalled

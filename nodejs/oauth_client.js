@@ -34,8 +34,15 @@ const https = require('https');
 const http = require('http');
 const { URL, URLSearchParams } = require('url');
 
-/** Keep in sync with settings_schema connector_local_refresh_retries default. */
+/** Used until the API has sent a number. Keep in sync with settings_schema connector_local_refresh_retries. */
 const LOCAL_REFRESH_RETRIES = 3;
+const MAX_LOCAL_REFRESH_RETRIES = 5;
+
+/** Tries to renew the token: the number that came with the saved token, else the default. */
+function localRefreshRetries(creds) {
+  const n = Number.parseInt(creds.local_refresh_retries, 10);
+  return n > 0 ? Math.min(n, MAX_LOCAL_REFRESH_RETRIES) : LOCAL_REFRESH_RETRIES;
+}
 
 function _post(apiBase, pathSuffix, formBody) {
   return new Promise((resolve, reject) => {
@@ -361,7 +368,8 @@ async function ensureFreshToken({ apiBase, clientId, store }) {
   }
 
   let lastErr = null;
-  for (let attempt = 1; attempt <= LOCAL_REFRESH_RETRIES; attempt++) {
+  const maxTries = localRefreshRetries(creds);
+  for (let attempt = 1; attempt <= maxTries; attempt++) {
     try {
       const fresh = await refreshToken({
         apiBase,
@@ -384,7 +392,7 @@ async function ensureFreshToken({ apiBase, clientId, store }) {
         });
         throw e;
       }
-      if (attempt < LOCAL_REFRESH_RETRIES) {
+      if (attempt < maxTries) {
         await new Promise((r) => setTimeout(r, 500 * attempt));
       }
     }

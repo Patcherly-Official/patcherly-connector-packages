@@ -239,6 +239,29 @@ if (!function_exists('patcherly_fix_cache_write_signed_response')) {
     }
 }
 
+if (!function_exists('patcherly_fix_cache_mark_write_refused')) {
+    /**
+     * Note on the cached fix that this site refused to write the file in the background.
+     * Some hosts (WP Engine) let PHP files change only while an administrator is logged in.
+     */
+    function patcherly_fix_cache_mark_write_refused(string $error_id): void {
+        $path = patcherly_fix_cache_path_for_error($error_id);
+        $record = is_readable($path) ? json_decode((string) file_get_contents($path), true) : null;
+        if (!is_array($record)) {
+            return;
+        }
+        $record['write_refused'] = true;
+        // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
+        @file_put_contents($path, (string) wp_json_encode($record), LOCK_EX);
+    }
+
+    function patcherly_fix_cache_write_was_refused(string $error_id): bool {
+        $path = patcherly_fix_cache_path_for_error($error_id);
+        $record = is_readable($path) ? json_decode((string) file_get_contents($path), true) : null;
+        return is_array($record) && !empty($record['write_refused']);
+    }
+}
+
 if (!function_exists('patcherly_fix_cache_load_verified')) {
     /**
      * Load and verify a cached fix payload.

@@ -21,7 +21,8 @@ $needles = [
     'OPTION_TENANT_ID',
     'OPTION_TARGET_ID',
     "'code_framework'  => 'wordpress'",
-    "'capture_source'  => 'log_monitor'",
+    "string \$source = 'log_monitor'): ?array",
+    "'capture_source'  => \$source",
     'patcherly_enrich_ingest_payload_with_file_context',
 ];
 foreach ($needles as $needle) {

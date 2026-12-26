@@ -33,6 +33,18 @@ function isSourceStaleCanApplyError(error) {
     return /Context mismatch/i.test(e) || /Hunk starts at line/i.test(e);
 }
 
+const WRITE_DENIED_CODES = new Set(['EACCES', 'EPERM', 'EROFS']);
+
+/** The write failed: a problem with the file on the site, not with the patch. */
+function notWritableResult(filePath) {
+    return {
+        success: false,
+        message: `The site cannot write to ${filePath}. Check the file's permissions or owner, then retry the fix.`,
+        syntaxErrors: null,
+        reason: 'file_not_writable',
+    };
+}
+
 class FileLock {
     /**
      * File locking mechanism using lock files.
@@ -510,6 +522,13 @@ class PatchApplicator {
                 syntaxErrors: null,
             };
         }
+        try {
+            await fs.access(filePath, fssync.constants.W_OK);
+        } catch (error) {
+            if (WRITE_DENIED_CODES.has(error.code)) {
+                return notWritableResult(filePath);
+            }
+        }
 
         if (dryRun) {
             return {
@@ -565,7 +584,7 @@ class PatchApplicator {
                     }
                     return {
                         success: false,
-                        message: 'Syntax validation failed',
+                        message: `Syntax validation failed: ${syntaxOk.errors.join('; ')}`,
                         syntaxErrors: syntaxOk.errors
                     };
                 }
@@ -586,6 +605,9 @@ class PatchApplicator {
                 };
             }
             console.error('Error applying patch:', error);
+            if (WRITE_DENIED_CODES.has(error.code)) {
+                return notWritableResult(filePath);
+            }
             return {
                 success: false,
                 message: `Error applying patch: ${error.message}`,

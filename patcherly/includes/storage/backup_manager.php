@@ -373,6 +373,7 @@ class Patcherly_BackupManager {
             
             $wp_root = ABSPATH;
             
+            $failed = [];
             // Restore each file
             foreach ($files as $originalPath => $fileInfo) {
                 $backupFilePath = $fileInfo['backup_path'];
@@ -395,6 +396,7 @@ class Patcherly_BackupManager {
                 }
                 if (!$inside) {
                     patcherly_debug_log("Target path not within WordPress root, skipping: {$targetPath}");
+                    $failed[] = $targetPath;
                     continue;
                 }
                 
@@ -402,6 +404,7 @@ class Patcherly_BackupManager {
                 $targetDir = dirname($targetPath);
                 if (!wp_mkdir_p($targetDir)) {
                     patcherly_debug_log("Failed to create target directory: {$targetDir}");
+                    $failed[] = $targetPath;
                     continue;
                 }
                 
@@ -410,17 +413,20 @@ class Patcherly_BackupManager {
                     $compressed = @file_get_contents($backupFilePath);
                     if ($compressed === false) {
                         patcherly_debug_log("Failed to read compressed backup: {$backupFilePath}");
+                        $failed[] = $targetPath;
                         continue;
                     }
                     $content = @gzdecode($compressed);
                     if ($content === false) {
                         patcherly_debug_log("Failed to decompress backup: {$backupFilePath}");
+                        $failed[] = $targetPath;
                         continue;
                     }
                 } else {
                     $content = @file_get_contents($backupFilePath);
                     if ($content === false) {
                         patcherly_debug_log("Failed to read backup: {$backupFilePath}");
+                        $failed[] = $targetPath;
                         continue;
                     }
                 }
@@ -428,6 +434,7 @@ class Patcherly_BackupManager {
                 // Write restored file
                 if (!patcherly_write_file_contents($targetPath, $content)) {
                     patcherly_debug_log("Failed to write restored file: {$targetPath}");
+                    $failed[] = $targetPath;
                     continue;
                 }
                 
@@ -447,6 +454,10 @@ class Patcherly_BackupManager {
                 patcherly_debug_log("Restored {$originalPath} -> {$targetPath}");
             }
             
+            if ($failed !== []) {
+                return new WP_Error('restore_incomplete', 'Could not restore: ' . implode(', ', $failed));
+            }
+
             patcherly_debug_log('Backup restore completed successfully');
             return true;
             

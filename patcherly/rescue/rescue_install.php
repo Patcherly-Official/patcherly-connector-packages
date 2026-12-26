@@ -111,7 +111,8 @@ if (!function_exists('patcherly_maybe_refresh_rescue_mu_on_version_change')) {
      * On permission-denied hosts, a failed overwrite must not retry on every
      * ``plugins_loaded`` (that re-emits PHP Warnings into debug.log). Skip further
      * auto-refresh for the current plugin version until an admin reinstalls or
-     * the version bumps again.
+     * the version bumps again. An administrator in wp-admin tries again, at most every
+     * 10 minutes: WP Engine lets files change only in their requests.
      */
     function patcherly_maybe_refresh_rescue_mu_on_version_change(): void {
         if (!patcherly_rescue_mu_needs_refresh()) {
@@ -123,7 +124,11 @@ if (!function_exists('patcherly_maybe_refresh_rescue_mu_on_version_change')) {
         }
         $skip_for = trim((string) get_option(PATCHERLY_RESCUE_OPTION_MU_REFRESH_SKIP_VERSION, ''));
         if ($skip_for !== '' && $skip_for === $current) {
-            return;
+            $retry_key = 'patcherly_rescue_mu_admin_retry';
+            if (!is_admin() || get_transient($retry_key) || !current_user_can('activate_plugins')) {
+                return;
+            }
+            set_transient($retry_key, 1, 10 * MINUTE_IN_SECONDS);
         }
         $result = patcherly_install_rescue_mu_plugin();
         if (!empty($result['ok'])) {
@@ -135,7 +140,7 @@ if (!function_exists('patcherly_maybe_refresh_rescue_mu_on_version_change')) {
             $msg = isset($result['message']) ? (string) $result['message'] : 'unknown';
             patcherly_debug_log(
                 'patcherly_maybe_refresh_rescue_mu_on_version_change: install failed for v'
-                . $current . ' - ' . $msg . ' (auto-refresh skipped until next version or manual reinstall)'
+                . $current . ' - ' . $msg . ' (next try: an administrator in wp-admin, a new version or a manual reinstall)'
             );
         }
     }

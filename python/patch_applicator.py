@@ -7,6 +7,7 @@ import ast
 import logging
 import os
 import re
+import time
 from pathlib import Path
 from typing import List, Optional, Tuple
 
@@ -34,6 +35,19 @@ def is_source_stale_can_apply_error(error: Optional[str]) -> bool:
     return "context mismatch" in e or "hunk starts at line" in e
 
 
+def _not_writable_result(file_path: Path) -> Tuple[bool, str, None, str]:
+    """The write failed: a problem with the file on the site, not with the patch."""
+    return (
+        False,
+        f"The site cannot write to {file_path}. Check the file's permissions or owner, then retry the fix.",
+        None,
+        "file_not_writable",
+    )
+
+
+LOCK_STALE_SECONDS = 300
+
+
 class FileLock:
     """File locking mechanism (cross-platform)."""
     
@@ -44,6 +58,12 @@ class FileLock:
     
     def __enter__(self):
         """Acquire lock."""
+        try:
+            # Left behind by a process that was stopped halfway.
+            if time.time() - self.lock_file.stat().st_mtime > LOCK_STALE_SECONDS:
+                self.lock_file.unlink()
+        except OSError:
+            pass
         # Create lock file
         try:
             self.lock_fd = open(self.lock_file, 'x')
@@ -420,7 +440,8 @@ class PatchApplicator:
         
         Returns:
             Tuple of (success, message, syntax_errors, reason).
-            ``reason`` is ``source_stale`` when canApply failed on context/hunk drift.
+            ``reason`` is ``source_stale`` when canApply failed on context/hunk drift,
+            ``file_not_writable`` when the site may not write the file.
         """
         # Root jail (parity with Node/PHP isPathWithinAllowedRoots). Independent of
         # exclude_paths - empty exclude list must not weaken this check.
@@ -441,6 +462,8 @@ class PatchApplicator:
             return False, f"Cannot apply patch: {error}", None, stale
         if file_patch.is_already_applied():
             return True, f"Patch already applied to {file_path}", None, None
+        if file_path.exists() and not os.access(file_path, os.W_OK):
+            return _not_writable_result(file_path)
         
         if dry_run:
             return True, f"Dry-run: Patch would be applied successfully to {file_path}", None, None
@@ -470,13 +493,16 @@ class PatchApplicator:
                         else:
                             with open(file_path, 'w', encoding='utf-8', newline='') as f:
                                 f.write(original_content)
-                        return False, f"Syntax validation failed", errors, None
+                        return False, f"Syntax validation failed: {'; '.join(errors)}", errors, None
                     syntax_errors = errors if errors else []
                 
                 return True, f"Patch applied successfully to {file_path}", syntax_errors, None
                 
         except PatchApplyError as e:
             return False, str(e), None, getattr(e, "reason", None)
+        except PermissionError:
+            logger.error(f"No permission to write {file_path}", exc_info=True)
+            return _not_writable_result(file_path)
         except Exception as e:
             logger.error(f"Error applying patch: {e}", exc_info=True)
             return False, f"Error applying patch: {e}", None, None

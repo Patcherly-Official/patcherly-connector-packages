@@ -193,3 +193,36 @@ if (!function_exists('patcherly_resolve_patch_target')) {
         return $file_path;
     }
 }
+
+if (!function_exists('patcherly_path_matches_exclude_patterns')) {
+    /**
+     * Whether a path is covered by an exclude pattern: exact path, glob (`*`, `**`, `?`), folder
+     * (ending in `/`, matched on whole folder names) or part of a file path.
+     *
+     * @param array<mixed> $patterns
+     */
+    function patcherly_path_matches_exclude_patterns(string $file_path, array $patterns): bool {
+        $path = str_replace('\\', '/', $file_path);
+        foreach ($patterns as $pattern) {
+            if (!is_string($pattern) || $pattern === '') {
+                continue;
+            }
+            $pattern = str_replace('\\', '/', $pattern);
+            $regex = strtr(preg_quote($pattern, '~'), ['\*\*' => '.*', '\*' => '[^/]*', '\?' => '.']);
+            if (preg_match('~^' . $regex . '$~', $path) === 1) {
+                return true;
+            }
+            $literal = trim($pattern, '/');
+            if ($literal === '') {
+                continue;
+            }
+            $found = substr($pattern, -1) === '/'
+                ? strpos('/' . trim($path, '/') . '/', '/' . $literal . '/') !== false
+                : strpos($path, $literal) !== false;
+            if ($found) {
+                return true;
+            }
+        }
+        return false;
+    }
+}

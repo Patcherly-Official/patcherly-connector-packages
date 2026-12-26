@@ -35,6 +35,7 @@ if (!function_exists('patcherly_boot_manifest_files')) {
             'includes/security/sanitizer.php',
             'includes/monitoring/log_occurrence.php',
             'includes/monitoring/path_extract.php',
+            'includes/monitoring/browser_errors.php',
             'includes/context/file_context_reader.php',
             'includes/security/protection_mode.php',
             'includes/security/wp_update_quiet.php',

@@ -201,11 +201,11 @@
     if (act === 'preview_fix') { panel.open(e, 'analysis'); return; }
     if (act === 'open_prior') return;
     if (act === 'reject_patch') {
-      UI.chooseRejectResolution().then(function (r) { if (r) performAction(id, 'reject_patch_' + r); });
+      UI.chooseRejectResolution().then(function (r) { if (r) performAction(id, 'reject_patch_' + r.choice); });
       return;
     }
     if (act === 'mark_fixed') {
-      UI.chooseMarkFixedResolution().then(function (r) { if (r) performAction(id, 'mark_fixed_' + r); });
+      UI.chooseMarkFixedResolution().then(function (r) { if (r) performAction(id, 'mark_fixed_' + r.choice); });
       return;
     }
     performAction(id, act === 'retry_analysis' ? 'analyze' : act);

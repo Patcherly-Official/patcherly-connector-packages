@@ -121,7 +121,23 @@ if (patcherly_fix_cache_load_verified($error_id, $secret) !== null) {
 }
 
 patcherly_fix_cache_write_signed_response($error_id, 'GET', $sign_path, $body, $sig, $ts, $secret);
+
+// A write refused in the background is noted on the cached fix, which stays usable for wp-admin.
+if (patcherly_fix_cache_write_was_refused($error_id)) {
+    fix_cache_fail('A new cache entry must not be marked as refused.');
+}
+patcherly_fix_cache_mark_write_refused($error_id);
+if (!patcherly_fix_cache_write_was_refused($error_id) || patcherly_fix_cache_load_verified($error_id, $secret) === null) {
+    fix_cache_fail('A refused write must be noted and the fix must still load.');
+}
+patcherly_fix_cache_write_signed_response($error_id, 'GET', $sign_path, $body, $sig, $ts, $secret);
+if (patcherly_fix_cache_write_was_refused($error_id)) {
+    fix_cache_fail('A newly fetched fix must clear the note.');
+}
 patcherly_fix_cache_delete($error_id);
+if (patcherly_fix_cache_write_was_refused($error_id)) {
+    fix_cache_fail('No cache entry means nothing was refused.');
+}
 if (is_file($path)) {
     fix_cache_fail('delete must remove cache file.');
 }
