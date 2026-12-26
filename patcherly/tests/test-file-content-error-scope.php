@@ -103,5 +103,23 @@ if (patcherly_file_context_path_allowed_for_error('err3', $secret)) {
     fc_fail('wp-config.php must stay denied even when named in the stack');
 }
 
+// Local list expired or flushed: the stack trace Patcherly stored allows the same files again, and only those.
+$transients = [];
+if (patcherly_file_context_path_allowed_for_error('err4', $plugin_file)) {
+    fc_fail('an empty list must deny');
+}
+patcherly_allow_stack_files_for_error('err4', $log);
+foreach ([$plugin_file, $otherPlugin] as $stack_file) {
+    if (!patcherly_file_context_path_allowed_for_error('err4', $stack_file)) {
+        fc_fail('plugin file named in the stored stack must be allowed: ' . $stack_file);
+    }
+}
+if (patcherly_file_context_path_allowed_for_error('err4', $secret)) {
+    fc_fail('wp-config.php must stay denied even when the stored stack names it');
+}
+if (patcherly_file_context_path_allowed_for_error('err5', $plugin_file)) {
+    fc_fail('the stored stack must allow files for its own error only');
+}
+
 echo "OK: file-content error-scope helpers\n";
 exit(0);

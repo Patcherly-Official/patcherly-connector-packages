@@ -4,7 +4,7 @@
  * Description: The WordPress connector for <a href="https://patcherly.com" target="_blank">Patcherly</a>: catch PHP and WooCommerce errors on your site and fix them in seconds, with your approval, a backup and one-click rollback.
  * Text Domain: patcherly
  * Domain Path: /languages
- * Version: 2.15.6
+ * Version: 2.15.7
  * Requires at least: 5.3
  * Tested up to: 7.2
  * Requires PHP: 7.4
@@ -9089,16 +9089,9 @@ class Patcherly_Connector_Plugin {
             $backup_path = $json['backup_path'];
         }
         if ($backup_path === '') {
-            $detail_path = '/errors/' . rawurlencode($error_id);
-            $detail_endpoint = $this->build_api_endpoint($server_url, $detail_path);
-            $detail_signing  = $this->get_server_path($server_url, $detail_path);
-            $detail_headers  = $this->sign_request('GET', $detail_signing, '', ['Content-Type' => 'application/json']);
-            $detail_resp = wp_remote_get($detail_endpoint, ['timeout' => 15, 'headers' => $detail_headers]);
-            if (!is_wp_error($detail_resp) && (int) wp_remote_retrieve_response_code($detail_resp) === 200) {
-                $detail_json = json_decode((string) wp_remote_retrieve_body($detail_resp), true);
-                if (is_array($detail_json) && !empty($detail_json['backup_path']) && is_string($detail_json['backup_path'])) {
-                    $backup_path = $detail_json['backup_path'];
-                }
+            $detail = $this->fetch_error_detail($server_url, $error_id);
+            if (!empty($detail['backup_path']) && is_string($detail['backup_path'])) {
+                $backup_path = $detail['backup_path'];
             }
         }
         $restored = false;
@@ -9116,6 +9109,22 @@ class Patcherly_Connector_Plugin {
             'restored'     => $restored,
             'upstream'     => is_array($json) ? $json : null,
         ]);
+    }
+
+    /**
+     * GET /errors/{id}: the error as Patcherly stores it. Empty array when it can't be read.
+     *
+     * @return array<string,mixed>
+     */
+    private function fetch_error_detail(string $server_url, string $error_id, int $timeout = 15): array {
+        $path    = '/errors/' . rawurlencode($error_id);
+        $headers = $this->sign_request('GET', $this->get_server_path($server_url, $path), '', ['Content-Type' => 'application/json']);
+        $resp    = wp_remote_get($this->build_api_endpoint($server_url, $path), ['timeout' => $timeout, 'headers' => $headers]);
+        if (is_wp_error($resp) || (int) wp_remote_retrieve_response_code($resp) !== 200) {
+            return [];
+        }
+        $json = json_decode((string) wp_remote_retrieve_body($resp), true);
+        return is_array($json) ? $json : [];
     }
 
     public function ajax_error_restore() {
@@ -9354,7 +9363,18 @@ class Patcherly_Connector_Plugin {
         if (!function_exists('patcherly_file_context_path_allowed_for_error')) {
             require_once __DIR__ . '/includes/context/file_context_reader.php';
         }
-        if (!patcherly_file_context_path_allowed_for_error($error_id, $file_path)) {
+        $allowed = patcherly_file_context_path_allowed_for_error($error_id, $file_path);
+        if (!$allowed) {
+            // The local list lasts a day and a cache flush empties it. Patcherly still has the
+            // error: allow the plugin and theme files its stack trace names, then check again.
+            $server_url = self::get_configured_server_url();
+            $detail = $server_url !== '' ? $this->fetch_error_detail($server_url, $error_id, 5) : [];
+            if (!empty($detail['log_line']) && is_string($detail['log_line'])) {
+                patcherly_allow_stack_files_for_error($error_id, $detail['log_line']);
+                $allowed = patcherly_file_context_path_allowed_for_error($error_id, $file_path);
+            }
+        }
+        if (!$allowed) {
             wp_send_json_error(['error' => 'File path is not allowed for this error'], 403);
             return;
         }

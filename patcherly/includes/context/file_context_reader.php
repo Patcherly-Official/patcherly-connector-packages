@@ -128,6 +128,18 @@ if (!function_exists('patcherly_register_file_context_allowance')) {
     }
 }
 
+if (!function_exists('patcherly_allow_stack_files_for_error')) {
+    /** Allow the plugin/theme files named in the error's stack trace. Core files and wp-config.php never are. */
+    function patcherly_allow_stack_files_for_error(string $error_id, string $log_line): void {
+        patcherly_ensure_file_context_helpers();
+        foreach (patcherly_collect_stack_locations($log_line) as [$path]) {
+            if (patcherly_path_is_eligible_wp_app($path)) {
+                patcherly_register_file_context_allowance($error_id, $path);
+            }
+        }
+    }
+}
+
 if (!function_exists('patcherly_file_context_path_allowed_for_error')) {
     /**
      * True when $file_path is registered for $error_id or was recently ingested
