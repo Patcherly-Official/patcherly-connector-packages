@@ -106,7 +106,7 @@ DEFAULT_API_URL = "https://api.patcherly.com"
 # Bumped automatically by setup/git-hooks/bump_version_from_branch.py (pre-commit) and the
 # update-release-latest.yml workflow so the value baked into every released tarball matches
 # the connector release version. Reported to the API on every context upload.
-PATCHERLY_CONNECTOR_VERSION = "2.15.6"
+PATCHERLY_CONNECTOR_VERSION = "2.15.8"
 
 
 def _is_explicit_server_url() -> bool:
@@ -1515,7 +1515,7 @@ class PatcherlyAgent:
             from oauth_client import on_hold  # type: ignore
         except ImportError:
             from .oauth_client import on_hold  # type: ignore
-        if on_hold(creds.get('refresh_token')):
+        if on_hold(creds):
             return None
 
         if self._oauth_store.is_expired(creds, skew_seconds=30):
@@ -2655,13 +2655,19 @@ class PatcherlyAgent:
             endpoint = self._build_api_endpoint(list_path + list_query)
             headers = self._sign_request("GET", list_path + list_query, "")
             r = await self.session.get(endpoint, headers=headers)
-            if r.status_code == 401 and "site_disabled" in r.text:
+            if r.status_code == 401 and r.json().get("detail") == "site_disabled":
                 try:
-                    from oauth_client import hold  # type: ignore
+                    from oauth_client import stop_calls  # type: ignore
                 except ImportError:
-                    from .oauth_client import hold  # type: ignore
-                hold((self._oauth_creds or {}).get("refresh_token"))
-                logging.warning("[patcherly] This site is disabled in Patcherly. Checking again in an hour.")
+                    from .oauth_client import stop_calls  # type: ignore
+                resume = r.json().get("resume")
+                stop_calls(self._oauth_store, (self._oauth_creds or {}).get("refresh_token"), resume)
+                logging.warning(
+                    "[patcherly] This site was disconnected from Patcherly. No more calls until you run `patcherly login`."
+                    if resume == "pairing"
+                    else "[patcherly] This site is disabled in Patcherly. Checking again in a day. "
+                    "After you enable it, restart the agent to resume at once."
+                )
                 return
             if r.status_code != 200:
                 return

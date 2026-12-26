@@ -1,21 +1,26 @@
 'use strict';
-// A refused refresh token is not sent again for an hour; a new pairing is used at once.
+// The API says stop: no more calls, also after a restart, until the site is paired again.
 const assert = require('assert');
 const http = require('http');
 const { ensureFreshToken } = require('../oauth_client');
 
+const SITE_DISABLED = { error: 'invalid_grant', error_description: 'site_disabled' };
+let refusal = { ...SITE_DISABLED, resume: 'enable' };
 let tokenCalls = 0;
+let revokeCalls = 0;
 const server = http.createServer((req, res) => {
   if (req.url === '/v1/oauth/token') tokenCalls += 1;
   res.writeHead(400, { 'Content-Type': 'application/json' });
-  res.end('{"error":"invalid_grant","error_description":"site_disabled"}');
+  if (req.url === '/v1/oauth/revoke') revokeCalls += 1;
+  res.end(JSON.stringify(refusal));
 });
 
 server.listen(0, '127.0.0.1', async () => {
   const apiBase = `http://127.0.0.1:${server.address().port}`;
-  let refresh = 'old';
+  let file = { access_token: 'a', refresh_token: 'old' };
   const store = {
-    load: () => ({ access_token: 'a', refresh_token: refresh }),
+    load: () => file,
+    save: (creds) => { file = creds; },
     isExpired: () => true,
   };
   const call = () => ensureFreshToken({ apiBase, clientId: 'c', store });
@@ -23,9 +28,32 @@ server.listen(0, '127.0.0.1', async () => {
     await assert.rejects(call);
     await assert.rejects(call, (e) => e.onHold === true);
     assert.strictEqual(tokenCalls, 1);
-    refresh = 'new';
+    assert.strictEqual(revokeCalls, 0, 'the API already knows');
+    assert.ok(!file.pairing_ended, 'a disabled site is checked again after a restart');
+    file = { access_token: 'a', refresh_token: 'new' };
     await assert.rejects(call);
     assert.strictEqual(tokenCalls, 2);
+
+    // Disconnected: saved with the tokens, so another process does not call either.
+    refusal = { ...SITE_DISABLED, resume: 'pairing' };
+    file = { access_token: 'a', refresh_token: 'gone' };
+    await assert.rejects(call);
+    assert.strictEqual(file.pairing_ended, true);
+    delete require.cache[require.resolve('../oauth_client')];
+    const restarted = require('../oauth_client');
+    await assert.rejects(restarted.ensureFreshToken({ apiBase, clientId: 'c', store: { ...store, isExpired: () => false } }), (e) => e.onHold === true);
+    assert.strictEqual(tokenCalls, 3);
+    assert.strictEqual(revokeCalls, 0);
+
+    // An answer about an older token does not stop a new pairing.
+    file = { access_token: 'a', refresh_token: 'paired-again' };
+    restarted.stopCalls(store, 'gone', 'pairing');
+    assert.ok(!file.pairing_ended);
+
+    // Refused for another reason: the API still hears about it.
+    refusal = { error: 'invalid_grant', resume: 'pairing' };
+    await assert.rejects(call);
+    assert.deepStrictEqual([file.pairing_ended, revokeCalls], [true, 1]);
 
     // The API does not answer: as many tries as came with the saved token, at most 5, else 3.
     const tries = async (sent) => {

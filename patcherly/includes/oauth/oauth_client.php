@@ -283,6 +283,11 @@ if (!function_exists('patcherly_oauth_refresh_token')) {
      */
     function patcherly_oauth_refresh_token(string $apiBase, string $clientId, string $refreshToken): array
     {
+        if (patcherly_oauth_calls_stopped() !== '') {
+            $ex = new RuntimeException(esc_html('Refresh skipped (calls stopped by the API)'));
+            $ex->refreshClass = 'auth_death_throttled';
+            throw $ex;
+        }
         if (function_exists('patcherly_oauth_is_refresh_failed') && patcherly_oauth_is_refresh_failed()) {
             $window = defined('PATCHERLY_OAUTH_REFRESH_FAILED_RETRY_SECONDS')
                 ? (int) PATCHERLY_OAUTH_REFRESH_FAILED_RETRY_SECONDS
@@ -315,6 +320,12 @@ if (!function_exists('patcherly_oauth_refresh_token')) {
         if ($status !== 200) {
             $ex = new RuntimeException(esc_html("Refresh failed (HTTP $status)"));
             $ex->refreshClass = patcherly_oauth_classify_refresh_failure($status, is_array($body) ? $body : null, null);
+            if (isset($body['resume'])) {
+                patcherly_oauth_stop_calls($refreshToken, (string) $body['resume']);
+            }
+            if (($body['error_description'] ?? '') === 'site_disabled') {
+                $ex->refreshClass = 'auth_death_throttled'; // The API already knows: nothing to report.
+            }
             throw $ex;
         }
         if (isset($body['expires_in']) && is_numeric($body['expires_in'])) {
@@ -711,7 +722,108 @@ if (!function_exists('patcherly_oauth_clear_refresh_failed')) {
     {
         delete_option(PATCHERLY_OAUTH_OPTION_PREFIX . 'refresh_failed_at');
         delete_option(PATCHERLY_OAUTH_OPTION_PREFIX . 'refresh_failed_attempt_at');
+        delete_option(PATCHERLY_OAUTH_OPTION_PREFIX . 'stopped');
     }
+}
+
+if (!function_exists('patcherly_oauth_stop_calls')) {
+    /**
+     * The API answered that this site was disconnected, disabled or deleted.
+     *
+     * $resume 'pairing': no more calls until the site is paired again. Otherwise the
+     * site is only disabled: check again in a day, or when Patcherly pings the site.
+     *
+     * @param string $token Access or refresh token that got the answer. An answer about an
+     *                      older token does not stop a new pairing.
+     */
+    function patcherly_oauth_stop_calls(string $token, string $resume): void
+    {
+        $bundle = patcherly_oauth_load_bundle();
+        if ($bundle === null || !in_array($token, [$bundle['access_token'], $bundle['refresh_token']], true)) {
+            return;
+        }
+        update_option(PATCHERLY_OAUTH_OPTION_PREFIX . 'stopped', [
+            'resume' => $resume === 'pairing' ? 'pairing' : 'enable',
+            'until'  => time() + 86400,
+            'token'  => hash('sha256', (string) $bundle['refresh_token']),
+        ], false);
+        if ($resume === 'pairing') {
+            patcherly_oauth_mark_refresh_failed(); // Shows "Reconnect needed" in wp-admin.
+        }
+    }
+}
+
+if (!function_exists('patcherly_oauth_calls_stopped')) {
+    /** @return string What ends the stop: 'pairing' or 'enable'. '' when calls are allowed. */
+    function patcherly_oauth_calls_stopped(): string
+    {
+        $stop = get_option(PATCHERLY_OAUTH_OPTION_PREFIX . 'stopped', '');
+        if (!is_array($stop) || ($stop['resume'] !== 'pairing' && time() >= (int) $stop['until'])) {
+            return '';
+        }
+        $bundle = patcherly_oauth_load_bundle();
+        return $bundle !== null && hash_equals($stop['token'], hash('sha256', (string) $bundle['refresh_token']))
+            ? $stop['resume']
+            : '';
+    }
+}
+
+if (!function_exists('patcherly_oauth_guard_request')) {
+    /**
+     * Hook pre_http_request: block connector calls while they are stopped, and signed calls
+     * that got no token (sign_request() leaves Authorization out). Pairing, sign-out and the
+     * public health check pass.
+     *
+     * @param mixed $pre
+     * @param mixed $args
+     * @param mixed $url
+     * @return mixed
+     */
+    function patcherly_oauth_guard_request($pre, $args, $url)
+    {
+        $headers = is_array($args['headers'] ?? null) ? $args['headers'] : [];
+        if ($pre !== false) {
+            return $pre;
+        }
+        if (isset($headers['Authorization'], $headers['X-Patcherly-Signature'])) {
+            $blocked = patcherly_oauth_calls_stopped() !== '';
+        } else {
+            $blocked = !isset($headers['Authorization'])
+                && ($headers['User-Agent'] ?? '') === patcherly_oauth_user_agent()
+                && strpos((string) $url, '/v1/oauth/') === false;
+        }
+        return $blocked ? new WP_Error('patcherly_calls_stopped', 'Patcherly calls are stopped for this site.') : $pre;
+    }
+}
+
+if (!function_exists('patcherly_oauth_read_stop')) {
+    /**
+     * Hook http_response: note a site_disabled answer to any signed call.
+     *
+     * @param mixed $response
+     * @param mixed $args
+     * @return mixed
+     */
+    function patcherly_oauth_read_stop($response, $args)
+    {
+        $headers = is_array($args['headers'] ?? null) ? $args['headers'] : [];
+        if (isset($headers['Authorization'], $headers['X-Patcherly-Signature'])
+            && (int) wp_remote_retrieve_response_code($response) === 401) {
+            $answer = json_decode((string) wp_remote_retrieve_body($response), true);
+            if (is_array($answer) && ($answer['detail'] ?? '') === 'site_disabled') {
+                patcherly_oauth_stop_calls(
+                    (string) preg_replace('/^Bearer /', '', (string) $headers['Authorization']),
+                    (string) ($answer['resume'] ?? '')
+                );
+            }
+        }
+        return $response;
+    }
+}
+
+if (function_exists('add_filter')) {
+    add_filter('pre_http_request', 'patcherly_oauth_guard_request', 10, 3);
+    add_filter('http_response', 'patcherly_oauth_read_stop', 10, 2);
 }
 
 if (!function_exists('patcherly_oauth_is_refresh_failed')) {

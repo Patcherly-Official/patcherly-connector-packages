@@ -129,10 +129,18 @@ async function getAuthHeaders(method, urlPath, body, extra = {}) {
     return headers;
 }
 
-/** The API said this site is disabled: stop calling it for an hour. */
-function holdCurrentToken() {
-    const creds = _initOnce().store.load();
-    if (creds) oauthClient.hold(creds.refresh_token);
+/** The API answered these request headers with site_disabled: stop calling it (see stopCalls). */
+function stopCalls(headers, resume) {
+    const { store } = _initOnce();
+    const creds = store.load();
+    // Paired again since that request: the answer is about the old token.
+    if (!creds || headers.Authorization !== `Bearer ${creds.access_token}`) return;
+    oauthClient.stopCalls(store, creds.refresh_token, resume);
+    console.warn(
+        resume === 'pairing'
+            ? 'This site was disconnected from Patcherly. No more calls until you run `patcherly login`.'
+            : 'This site is disabled in Patcherly. Checking again in a day. After you enable it, restart the agent to resume at once.',
+    );
 }
 
 /** Force re-read of the credential file on the next request (used by tests). */
@@ -143,7 +151,7 @@ function _resetCacheForTests() {
 
 module.exports = {
     getAuthHeaders,
-    holdCurrentToken,
+    stopCalls,
     nextHmacTimestamp,
     _resetCacheForTests,
 };

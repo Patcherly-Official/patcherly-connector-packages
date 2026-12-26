@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Patcherly Rescue
  * Description: Emergency bootstrap for Patcherly - early logging, ingest, and rollback when the main plugin cannot load.
- * Version: 2.0.8
+ * Version: 2.0.9
  * Author: Patcherly
  */
 
@@ -74,7 +74,7 @@ if (defined('PATCHERLY_RESCUE_BOOTSTRAPPED')) {
     return;
 }
 define('PATCHERLY_RESCUE_BOOTSTRAPPED', true);
-define('PATCHERLY_RESCUE_VERSION', '2.0.8');
+define('PATCHERLY_RESCUE_VERSION', '2.0.9');
 
 final class Patcherly_Rescue_Bootstrap {
     private const OAUTH_PREFIX = 'patcherly_oauth_';
@@ -206,7 +206,7 @@ final class Patcherly_Rescue_Bootstrap {
      * Verifies verify_rescue_hmac() on raw php://input; nopriv intentional for MU-plugin reachability.
      */
     public static function ajax_rescue_poll(): void {
-        if (!self::is_paired()) {
+        if (self::load_oauth_bundle() === null) {
             wp_send_json_error(['error' => 'not_paired'], 403);
         }
         $raw = file_get_contents('php://input');
@@ -216,6 +216,10 @@ final class Patcherly_Rescue_Bootstrap {
         }
         if (!self::verify_rescue_hmac($raw === false ? '' : $raw)) {
             wp_send_json_error(['error' => 'invalid_signature'], 401);
+        }
+        // Patcherly pings only connected, enabled sites, so a stop is over.
+        if (self::calls_stopped()) {
+            patcherly_oauth_clear_refresh_failed();
         }
         $force = !empty($body['force_ingest']);
         $actions = isset($body['actions']) && is_array($body['actions']) ? $body['actions'] : [];
@@ -356,11 +360,6 @@ final class Patcherly_Rescue_Bootstrap {
         if (!self::bootstrap_main_plugin_helpers()) {
             return;
         }
-        $oauth_file = self::main_plugin_path('includes/oauth/oauth_client.php');
-        if (!is_readable($oauth_file)) {
-            return;
-        }
-        require_once $oauth_file;
         if (!function_exists('patcherly_oauth_load_bundle') || !function_exists('patcherly_oauth_refresh_token')) {
             return;
         }
@@ -1129,8 +1128,13 @@ final class Patcherly_Rescue_Bootstrap {
         return ['ok' => $code >= 200 && $code < 300, 'body' => is_array($parsed) ? $parsed : null, 'code' => $code];
     }
 
+    /** Paired, and not told by the API to stop calling. */
     private static function is_paired(): bool {
-        return self::load_oauth_bundle() !== null;
+        return self::load_oauth_bundle() !== null && !self::calls_stopped();
+    }
+
+    private static function calls_stopped(): bool {
+        return function_exists('patcherly_oauth_calls_stopped') && patcherly_oauth_calls_stopped() !== '';
     }
 
     private static function server_url(): string {
@@ -1279,6 +1283,11 @@ final class Patcherly_Rescue_Bootstrap {
     }
 
     private static function load_oauth_bundle(): ?array {
+        // Its hooks stop calls the API no longer wants, and note when it says so.
+        $client = self::main_plugin_path('includes/oauth/oauth_client.php');
+        if ($client !== '' && is_readable($client)) {
+            require_once $client;
+        }
         $access_raw = (string) get_option(self::OAUTH_PREFIX . 'access_token', '');
         if ($access_raw === '') {
             return null;

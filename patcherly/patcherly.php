@@ -4,7 +4,7 @@
  * Description: The WordPress connector for <a href="https://patcherly.com" target="_blank">Patcherly</a>: catch PHP and WooCommerce errors on your site and fix them in seconds, with your approval, a backup and one-click rollback.
  * Text Domain: patcherly
  * Domain Path: /languages
- * Version: 2.15.7
+ * Version: 2.15.8
  * Requires at least: 5.3
  * Tested up to: 7.2
  * Requires PHP: 7.4
@@ -794,6 +794,13 @@ class Patcherly_Connector_Plugin {
         ];
     }
 
+    private static function site_disabled_error(): \WP_Error {
+        return new \WP_Error(
+            'patcherly_site_disabled',
+            __('This site is disabled in Patcherly. Enable it on the Sites page of the dashboard, then refresh the status here.', 'patcherly')
+        );
+    }
+
     /**
      * Signed GET /targets/connector-status with auth-complete gate and cache write.
      *
@@ -818,6 +825,16 @@ class Patcherly_Connector_Plugin {
         }
         $timeout = max(1, $timeout_seconds);
         $resp = wp_remote_get($paths['endpoint'], ['timeout' => $timeout, 'headers' => $headers]);
+        $stopped = patcherly_oauth_calls_stopped();
+        if ($stopped === 'pairing') {
+            return new \WP_Error(
+                'patcherly_auth_failed',
+                __('Connection lost - reconnect required', 'patcherly')
+            );
+        }
+        if ($stopped === 'enable') {
+            return self::site_disabled_error();
+        }
         if (is_wp_error($resp)) {
             return $resp;
         }
@@ -5603,9 +5620,17 @@ class Patcherly_Connector_Plugin {
         // total silence - fixed at the source by the daily heartbeat above
         // but kept as defense-in-depth here).
         $had_bundle_before = patcherly_oauth_is_paired();
+        // "Refresh" clicked: ask again now whether a disabled site was enabled.
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce verified above via check_ajax_referer().
+        if (isset($_POST['probe_health']) && patcherly_oauth_calls_stopped() === 'enable') {
+            patcherly_oauth_clear_refresh_failed();
+        }
         $oauth = $this->maybe_refresh_oauth_bundle();
         if (!is_array($oauth) || empty($oauth['access_token'])) {
             $this->clear_connector_status_cache();
+            if (patcherly_oauth_calls_stopped() === 'enable') {
+                wp_send_json(['success' => false, 'step' => 'connectivity', 'message' => self::site_disabled_error()->get_error_message()]);
+            }
             // v1.49.0: when the operator explicitly clicks Refresh (probe_health=1)
             // on an unpaired site we still owe them an answer to "is the Patcherly
             // API up?". We hit the public /health/summary endpoint with no auth
@@ -5669,6 +5694,9 @@ class Patcherly_Connector_Plugin {
                     'message'    => $data->get_error_message(),
                     'show_oauth' => true,
                 ]);
+            }
+            if ($err_code === 'patcherly_site_disabled') {
+                wp_send_json(['success' => false, 'step' => 'connectivity', 'message' => $data->get_error_message()]);
             }
             $err_data = $data->get_error_data();
             $http_code = is_array($err_data) && isset($err_data['status']) ? (int) $err_data['status'] : 0;

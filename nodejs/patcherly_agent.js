@@ -237,7 +237,7 @@ const { DEFAULT_API_URL, getConfiguredServerUrl, isExplicitApiBaseConfigured } =
  * update-release-latest.yml workflow so the value baked into every released tarball matches
  * the connector release version. Reported to the API on every context upload.
  */
-const PATCHERLY_CONNECTOR_VERSION = '2.15.6';
+const PATCHERLY_CONNECTOR_VERSION = '2.15.8';
 // So auth_provider User-Agent matches the agent version anchor (not only package.json).
 if (!process.env.PATCHERLY_CONNECTOR_VERSION) {
     process.env.PATCHERLY_CONNECTOR_VERSION = PATCHERLY_CONNECTOR_VERSION;
@@ -2633,9 +2633,9 @@ async function processApplyLifecyclePoll() {
         const headers = await signRequest('GET', listPath + listQuery, '');
         const endpoint = buildApiEndpoint(listPath + listQuery);
         const r = await fetch(endpoint, { method: 'GET', headers });
-        if (r.status === 401 && (await r.text()).includes('site_disabled')) {
-            authProvider.holdCurrentToken();
-            console.warn('This site is disabled in Patcherly. Checking again in an hour.');
+        if (r.status === 401) {
+            const answer = await r.json().catch(() => null);
+            if (answer && answer.detail === 'site_disabled') authProvider.stopCalls(headers, answer.resume);
             return;
         }
         if (!r.ok) return;

@@ -40,32 +40,50 @@ LOCAL_REFRESH_RETRIES = 3
 MAX_LOCAL_REFRESH_RETRIES = 5
 
 
-HOLD_SECONDS = 3600
+HOLD_SECONDS = 24 * 3600
 _held: Dict[str, float] = {}
 
 
-def hold(refresh_tok: Optional[str]) -> None:
-    """Stop calling the API with this refresh token for an hour.
+def stop_calls(store, refresh_tok: Optional[str], resume: Optional[str] = None) -> None:
+    """The API refused this refresh token, or said that the site is disconnected or disabled.
 
-    The API refused it (revoked, expired) or the site is disabled. Pairing again
-    writes a new token, so it ends the hold at once. In memory, per process.
+    ``resume="pairing"``: no more calls until the site is paired again. Saved next to the
+    tokens, so it survives a restart; a new pairing writes a new file.
+    Anything else (``enable``): check again in a day, or after a restart.
     """
-    if refresh_tok:
-        _held.clear()
-        _held[refresh_tok] = time.monotonic() + HOLD_SECONDS
+    if not refresh_tok:
+        return
+    _held.clear()
+    _held[refresh_tok] = time.monotonic() + HOLD_SECONDS
+    if resume != "pairing":
+        return
+    try:
+        creds = store.load()
+        if creds and creds.get("refresh_token") == refresh_tok:
+            store.save({**creds, "pairing_ended": True})
+    except Exception:
+        pass  # File not writable: the hold in memory stays.
 
 
-def on_hold(refresh_tok: Optional[str]) -> bool:
-    return time.monotonic() < _held.get(refresh_tok or "", 0.0)
+def on_hold(creds: Dict[str, Any]) -> bool:
+    return creds.get("pairing_ended") is True or time.monotonic() < _held.get(creds.get("refresh_token") or "", 0.0)
 
 
 class RefreshError(RuntimeError):
     """Refresh failure with ``refresh_class`` of transient | auth_death."""
 
-    def __init__(self, message: str, *, refresh_class: str = "transient", http_status: Optional[int] = None):
+    def __init__(
+        self,
+        message: str,
+        *,
+        refresh_class: str = "transient",
+        http_status: Optional[int] = None,
+        body: Optional[Dict[str, Any]] = None,
+    ):
         super().__init__(message)
         self.refresh_class = refresh_class
         self.http_status = http_status
+        self.body = body or {}
 
 
 def classify_refresh_failure(status: Optional[int] = None, body: Any = None, exc: Any = None) -> str:
@@ -200,6 +218,7 @@ def refresh_token(api_base: str, client_id: str, refresh_token_value: str) -> Di
             f"Refresh failed (HTTP {status}): {body}",
             refresh_class=classify_refresh_failure(status, body),
             http_status=status,
+            body=body,
         )
     return _add_expires_at(body)
 
@@ -330,6 +349,9 @@ def ensure_fresh_token(api_base: str, client_id: str, store) -> Dict[str, Any]:
         raise RuntimeError(
             "No credentials. Run `patcherly login` to authorize this connector."
         )
+    if on_hold(creds):
+        why = "the site was disconnected" if creds.get("pairing_ended") else "the last sign-in was refused or the site is disabled"
+        raise RuntimeError(f"Patcherly calls are stopped: {why}.")
     if not store.is_expired(creds):
         return creds
     refresh = creds.get("refresh_token")
@@ -353,21 +375,22 @@ def ensure_fresh_token(api_base: str, client_id: str, store) -> Dict[str, Any]:
         except RefreshError as e:
             last_err = e
             if e.refresh_class == "auth_death":
-                hold(refresh)
-                signal_disconnect_best_effort(
-                    api_base,
-                    client_id,
-                    refresh,
-                    creds.get("access_token") if isinstance(creds.get("access_token"), str) else None,
-                    trigger="auth_failure",
-                )
+                stop_calls(store, refresh, e.body.get("resume"))
+                if e.body.get("error_description") != "site_disabled":
+                    signal_disconnect_best_effort(
+                        api_base,
+                        client_id,
+                        refresh,
+                        creds.get("access_token") if isinstance(creds.get("access_token"), str) else None,
+                        trigger="auth_failure",
+                    )
                 raise
             if attempt < max_tries:
                 time.sleep(0.5 * attempt)
         except Exception as e:
             last_err = e
             if classify_refresh_failure(exc=e) == "auth_death":
-                hold(refresh)
+                stop_calls(store, refresh)
                 signal_disconnect_best_effort(
                     api_base,
                     client_id,
