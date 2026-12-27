@@ -135,6 +135,21 @@ function patcherly_browser_error_to_log_line(array $report): ?array {
 }
 
 /**
+ * True when the file changed since its first report and the browser still ran the old copy.
+ *
+ * The address carries the file time after a change. One with no version at all comes from a
+ * page cached earlier, or from a site that removes versions: there it counts as old for as
+ * long as a cached page can report.
+ */
+function patcherly_browser_error_from_old_copy(string $url, int $first_mtime, int $mtime): bool {
+    if ($first_mtime === $mtime || strpos($url, (string) $mtime) !== false) {
+        return false;
+    }
+    return strpos($url, 'ver=') !== false
+        || time() - $mtime < PATCHERLY_BROWSER_ERROR_TOKEN_DAYS * DAY_IN_SECONDS;
+}
+
+/**
  * Count an accepted error: once per file and line per hour, with a cap for one
  * visitor and for the site. Only accepted errors are written to the database.
  */

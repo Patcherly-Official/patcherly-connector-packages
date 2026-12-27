@@ -4,7 +4,7 @@
  * Description: The WordPress connector for <a href="https://patcherly.com" target="_blank">Patcherly</a>: catch PHP and WooCommerce errors on your site and fix them in seconds, with your approval, a backup and one-click rollback.
  * Text Domain: patcherly
  * Domain Path: /languages
- * Version: 2.15.9
+ * Version: 2.15.10
  * Requires at least: 5.3
  * Tested up to: 7.2
  * Requires PHP: 7.4
@@ -313,8 +313,11 @@ class Patcherly_Connector_Plugin {
         add_action('admin_enqueue_scripts', [$this, 'enqueue_browser_errors'], 0);
         add_action('wp_ajax_patcherly_browser_error', [$this, 'ajax_browser_error_nopriv']);
         add_action('wp_ajax_nopriv_patcherly_browser_error', [$this, 'ajax_browser_error_nopriv']);
-        add_filter('script_loader_src', [$this, 'refresh_reported_script_url']);
-        add_filter('script_module_loader_src', [$this, 'refresh_reported_script_url']);
+        // Twice: before a CDN plugin changes the address, and after a speed plugin removes ?ver.
+        foreach ([10, PHP_INT_MAX] as $priority) {
+            add_filter('script_loader_src', [$this, 'refresh_reported_script_url'], $priority);
+            add_filter('script_module_loader_src', [$this, 'refresh_reported_script_url'], $priority);
+        }
         add_action('admin_post_patcherly_save_settings', [$this, 'handle_save_settings']);
         add_action('admin_post_patcherly_test_connection', [$this, 'handle_test_connection']);
         add_action('admin_post_patcherly_reset_config', [$this, 'handle_reset_config']);
@@ -1870,9 +1873,7 @@ class Patcherly_Connector_Plugin {
         $file = $error['file'];
         $mtime = (int) @filemtime($file);
         $files = (array) get_option(self::OPTION_BROWSER_ERROR_FILES, []);
-        // The file changed since its first report: skip errors from a browser that still runs the old copy.
-        if (isset($files[$file]) && $files[$file] !== $mtime
-            && strpos($error['url'], 'ver=') !== false && strpos($error['url'], (string) $mtime) === false) {
+        if (isset($files[$file]) && patcherly_browser_error_from_old_copy($error['url'], (int) $files[$file], $mtime)) {
             return;
         }
         $visitor = isset($_SERVER['REMOTE_ADDR']) ? sanitize_text_field(wp_unslash($_SERVER['REMOTE_ADDR'])) : '';
@@ -1903,7 +1904,11 @@ class Patcherly_Connector_Plugin {
             return $src;
         }
         wp_parse_str((string) wp_parse_url($src, PHP_URL_QUERY), $query);
-        return add_query_arg('ver', ltrim(rawurlencode((string) ($query['ver'] ?? '')) . '.' . (int) @filemtime($file), '.'), $src);
+        $version = (string) ($query['ver'] ?? '');
+        $mtime = (string) (int) @filemtime($file);
+        return substr($version, -strlen($mtime)) === $mtime
+            ? $src
+            : add_query_arg('ver', ltrim(rawurlencode($version) . '.' . $mtime, '.'), $src);
     }
 
     /** Enqueue admin-bar shield styles on every screen where the bar is visible. */

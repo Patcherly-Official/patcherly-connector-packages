@@ -136,6 +136,17 @@ check('the site is capped', $accepted === PATCHERLY_BROWSER_ERRORS_PER_HOUR);
 $transients['patcherly_browser_errors']['until'] = time() - 1;
 check('the next hour starts fresh', patcherly_browser_error_within_limits('a.js:1', '1.1.1.1'));
 
+// After a fix: reports from browsers that still run the old file.
+$now = time();
+$old = static function (string $query, int $first, int $changed) use ($js): bool {
+    return patcherly_browser_error_from_old_copy($js . $query, $first, $changed);
+};
+check('unchanged file: reports count', !$old('?ver=1.2', $now - 99, $now - 99) && !$old('', $now - 99, $now - 99));
+check('the new copy counts', !$old('?ver=1.2.' . ($now - 60), $now - 99, $now - 60));
+check('an old version is an old copy', $old('?ver=1.2', $now - 99, $now - 60));
+check('no version: an old copy just after the change', $old('', $now - 99, $now - 60));
+check('no version: counts again once cached pages are gone', !$old('', $now - 9 * DAY_IN_SECONDS, $now - 8 * DAY_IN_SECONDS));
+
 // Wiring in the plugin.
 $plugin = (string) file_get_contents(dirname(__DIR__) . '/patcherly.php');
 check('on by default', (bool) preg_match("/OPTION_BROWSER_ERRORS,[^;]*'default'\s*=>\s*'1'/", $plugin)
