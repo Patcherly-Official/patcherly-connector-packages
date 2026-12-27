@@ -4,7 +4,7 @@
  * Description: The WordPress connector for <a href="https://patcherly.com" target="_blank">Patcherly</a>: catch PHP and WooCommerce errors on your site and fix them in seconds, with your approval, a backup and one-click rollback.
  * Text Domain: patcherly
  * Domain Path: /languages
- * Version: 2.15.8
+ * Version: 2.15.9
  * Requires at least: 5.3
  * Tested up to: 7.2
  * Requires PHP: 7.4
@@ -125,6 +125,7 @@ if (is_multisite() && !is_main_site()) {
 }
 
 require_once __DIR__ . '/includes/api_paths.php';
+require_once __DIR__ . '/includes/admin/api_messages.php';
 
 $patcherly_boot_ok = true;
 require_once __DIR__ . '/includes/boot/severity_helpers.php';
@@ -965,6 +966,23 @@ class Patcherly_Connector_Plugin {
     }
 
     /**
+     * Enqueue a wp-admin script together with its translations (languages/*.json).
+     *
+     * @param string   $relative_path Path under the plugin folder.
+     * @param string[] $deps          Script handles it needs, besides wp-i18n.
+     */
+    public static function enqueue_admin_script(string $handle, string $relative_path, array $deps = []): void {
+        wp_enqueue_script(
+            $handle,
+            plugin_dir_url(__FILE__) . $relative_path,
+            array_merge(['wp-i18n'], $deps),
+            self::asset_version($relative_path),
+            true
+        );
+        wp_set_script_translations($handle, 'patcherly', PATCHERLY_PLUGIN_DIR . 'languages');
+    }
+
+    /**
      * Shared localize payload for OAuth/pairing UI (PATCHERLY_OAUTH on Home;
      * PATCHERLY_OAUTH + PATCHERLY_SETTINGS on Settings).
      *
@@ -1110,6 +1128,10 @@ class Patcherly_Connector_Plugin {
             'kind_error'         => __('Error', 'patcherly'),
             'kind_fatal'         => __('Fatal error', 'patcherly'),
             'severity_unknown'   => __('Unknown', 'patcherly'),
+            'severity_critical'  => __('Critical', 'patcherly'),
+            'severity_high'      => __('High', 'patcherly'),
+            'severity_medium'    => __('Medium', 'patcherly'),
+            'severity_low'       => __('Low', 'patcherly'),
             'severity_suffix'    => __('severity', 'patcherly'),
             'event'              => __('event', 'patcherly'),
             'events'             => __('events', 'patcherly'),
@@ -1444,14 +1466,14 @@ class Patcherly_Connector_Plugin {
         // Single shared admin-AJAX nonce, sent as `_ajax_nonce` and verified via check_ajax_referer().
         $admin_nonce = wp_create_nonce('patcherly_admin_ajax');
         if ($page === 'patcherly') {
-            wp_enqueue_script('patcherly-status', $base . 'assets/js/patcherly-status.js', [], self::asset_version('assets/js/patcherly-status.js'), true);
-            wp_enqueue_script('patcherly-audit-format', $base . 'assets/js/patcherly-audit-format.js', [], self::asset_version('assets/js/patcherly-audit-format.js'), true);
-            wp_enqueue_script('patcherly-format', $base . 'assets/js/patcherly-format.js', [], self::asset_version('assets/js/patcherly-format.js'), true);
+            self::enqueue_admin_script('patcherly-status', 'assets/js/patcherly-status.js');
+            self::enqueue_admin_script('patcherly-audit-format', 'assets/js/patcherly-audit-format.js');
+            self::enqueue_admin_script('patcherly-format', 'assets/js/patcherly-format.js');
             wp_localize_script('patcherly-format', 'PATCHERLY_FORMAT', self::build_format_i18n());
             // Recent errors reuse the Errors list kind label and status cell.
-            wp_enqueue_script('patcherly-errors-ui', $base . 'assets/js/patcherly-errors-ui.js', ['patcherly-format'], self::asset_version('assets/js/patcherly-errors-ui.js'), true);
-            wp_enqueue_script('patcherly-home', $base . 'assets/js/patcherly-home.js', ['patcherly-audit-format', 'patcherly-errors-ui'], self::asset_version('assets/js/patcherly-home.js'), true);
-            wp_enqueue_script('patcherly-oauth', $base . 'assets/js/patcherly-oauth.js', ['patcherly-status', 'patcherly-home'], self::asset_version('assets/js/patcherly-oauth.js'), true);
+            self::enqueue_admin_script('patcherly-errors-ui', 'assets/js/patcherly-errors-ui.js', ['patcherly-format']);
+            self::enqueue_admin_script('patcherly-home', 'assets/js/patcherly-home.js', ['patcherly-audit-format', 'patcherly-errors-ui']);
+            self::enqueue_admin_script('patcherly-oauth', 'assets/js/patcherly-oauth.js', ['patcherly-status', 'patcherly-home']);
             $localized = $this->build_patcherly_settings_localize($server_url, $is_oauth_connected, $oauth, $admin_nonce);
             wp_localize_script('patcherly-oauth', 'PATCHERLY_OAUTH', $localized);
             $target_id = get_option(self::OPTION_TARGET_ID, '');
@@ -1552,19 +1574,19 @@ class Patcherly_Connector_Plugin {
             }
             wp_localize_script('patcherly-home', 'PATCHERLY_HOME', $home_localize);
         } elseif ($page === 'patcherly-settings') {
-            wp_enqueue_script('patcherly-status', $base . 'assets/js/patcherly-status.js', [], self::asset_version('assets/js/patcherly-status.js'), true);
-            wp_enqueue_script('patcherly-oauth', $base . 'assets/js/patcherly-oauth.js', ['patcherly-status'], self::asset_version('assets/js/patcherly-oauth.js'), true);
-            wp_enqueue_script('patcherly-settings', $base . 'assets/js/patcherly-settings.js', ['patcherly-status', 'patcherly-oauth'], self::asset_version('assets/js/patcherly-settings.js'), true);
+            self::enqueue_admin_script('patcherly-status', 'assets/js/patcherly-status.js');
+            self::enqueue_admin_script('patcherly-oauth', 'assets/js/patcherly-oauth.js', ['patcherly-status']);
+            self::enqueue_admin_script('patcherly-settings', 'assets/js/patcherly-settings.js', ['patcherly-status', 'patcherly-oauth']);
             $localized = $this->build_patcherly_settings_localize($server_url, $is_oauth_connected, $oauth, $admin_nonce);
             wp_localize_script('patcherly-oauth', 'PATCHERLY_OAUTH', $localized);
             wp_localize_script('patcherly-settings', 'PATCHERLY_SETTINGS', $localized);
         } elseif ($page === 'patcherly-connector-errors') {
             // patcherly-format carries the shared status-label helper used by both Errors
             // and Demo pages so the demo cannot drift away from the live list.
-            wp_enqueue_script('patcherly-format', $base . 'assets/js/patcherly-format.js', [], self::asset_version('assets/js/patcherly-format.js'), true);
+            self::enqueue_admin_script('patcherly-format', 'assets/js/patcherly-format.js');
             wp_localize_script('patcherly-format', 'PATCHERLY_FORMAT', self::build_format_i18n());
-            wp_enqueue_script('patcherly-errors-ui', $base . 'assets/js/patcherly-errors-ui.js', ['patcherly-format'], self::asset_version('assets/js/patcherly-errors-ui.js'), true);
-            wp_enqueue_script('patcherly-errors', $base . 'assets/js/patcherly-errors.js', ['patcherly-errors-ui'], self::asset_version('assets/js/patcherly-errors.js'), true);
+            self::enqueue_admin_script('patcherly-errors-ui', 'assets/js/patcherly-errors-ui.js', ['patcherly-format']);
+            self::enqueue_admin_script('patcherly-errors', 'assets/js/patcherly-errors.js', ['patcherly-errors-ui']);
             wp_localize_script('patcherly-errors', 'PATCHERLY_ERRORS', array_merge([
                 'url'            => $server_url,
                 'ttl'            => intval(get_option(self::OPTION_CACHE_TTL, 60)),
@@ -1597,13 +1619,7 @@ class Patcherly_Connector_Plugin {
                 ['patcherly'],
                 self::asset_version('assets/css/patcherly-debug.css')
             );
-            wp_enqueue_script(
-                'patcherly-debug',
-                $base . 'assets/js/patcherly-debug.js',
-                [],
-                self::asset_version('assets/js/patcherly-debug.js'),
-                true
-            );
+            self::enqueue_admin_script('patcherly-debug', 'assets/js/patcherly-debug.js');
             $debug_loader = __DIR__ . '/includes/admin/debug.php';
             if (is_readable($debug_loader)) {
                 require_once $debug_loader;
@@ -2068,7 +2084,7 @@ class Patcherly_Connector_Plugin {
                 $items[$idx]['fix_cached_on_connector'] = true;
             }
         }
-        return $items;
+        return patcherly_translate_api_payload($items);
     }
 
     /**
@@ -3550,7 +3566,7 @@ class Patcherly_Connector_Plugin {
             'source' => $source,
         ]);
         if (!is_string($body)) {
-            $out['warning'] = 'Could not encode ensure-wp-custom request.';
+            $out['warning'] = __('Could not register the custom log path.', 'patcherly');
             return $out;
         }
         try {
@@ -3583,12 +3599,16 @@ class Patcherly_Connector_Plugin {
                     }
                 }
                 patcherly_debug_log(__METHOD__ . ' HTTP 422: ' . $detail);
-                $out['warning'] = $detail !== '' ? $detail : 'Custom log path was rejected (plan cap or policy).';
+                $out['warning'] = $detail !== '' ? patcherly_translate_api_message($detail) : __('The custom log path was rejected (plan limit or path rule).', 'patcherly');
                 return $out;
             }
             if ($code < 200 || $code >= 300) {
                 patcherly_debug_log(__METHOD__ . ' HTTP ' . $code);
-                $out['warning'] = 'ensure-wp-custom returned HTTP ' . $code;
+                $out['warning'] = sprintf(
+                    /* translators: %d: HTTP status code returned by the server */
+                    __('Could not register the custom log path (HTTP %d).', 'patcherly'),
+                    $code
+                );
                 return $out;
             }
             if (!is_array($decoded)) {
@@ -3598,7 +3618,7 @@ class Patcherly_Connector_Plugin {
             $out['registered'] = !empty($decoded['registered']);
             $out['plan_denied'] = !$out['entitled'];
             if (!$out['entitled'] && isset($decoded['message']) && is_string($decoded['message'])) {
-                $out['warning'] = $decoded['message'];
+                $out['warning'] = patcherly_translate_api_message($decoded['message']);
             }
             return $out;
         } catch (\Throwable $e) {
@@ -4306,7 +4326,7 @@ class Patcherly_Connector_Plugin {
                 $install = patcherly_install_rescue_mu_plugin();
                 if (empty($install['ok'])) {
                     wp_send_json_error([
-                        'error' => isset($install['message']) ? (string) $install['message'] : __('Emergency Rescue install failed - check file permissions.', 'patcherly'),
+                        'error' => isset($install['message']) ? patcherly_translate_api_message((string) $install['message']) : __('Emergency Rescue install failed - check file permissions.', 'patcherly'),
                         'rescue' => function_exists('patcherly_rescue_local_status') ? patcherly_rescue_local_status() : [],
                     ], 502);
                 }
@@ -4331,7 +4351,7 @@ class Patcherly_Connector_Plugin {
             $written = patcherly_rescue_try_wpconfig_autowrite();
             if (empty($written['ok'])) {
                 $wpconfig_warning = isset($written['message'])
-                    ? (string) $written['message']
+                    ? patcherly_translate_api_message((string) $written['message'])
                     : __('Could not write the wp-config snippet. Apply it later in Settings → Advanced.', 'patcherly');
                 patcherly_debug_log(__METHOD__ . ' wp-config autowrite: ' . $wpconfig_warning);
             } else {
@@ -5850,30 +5870,6 @@ class Patcherly_Connector_Plugin {
         wp_send_json($json, 200);
     }
 
-    private function test_basic_connectivity($server_url) {
-        $endpoint = $this->build_api_endpoint($server_url, '/health/summary');
-        $resp = wp_remote_get($endpoint, ['timeout' => 10]);
-        
-        if (is_wp_error($resp)) {
-            return [
-                'success' => false,
-                'message' => 'Cannot connect to Patcherly server',
-                'error' => $resp->get_error_message()
-            ];
-        }
-        
-        $code = wp_remote_retrieve_response_code($resp);
-        if ($code !== 200) {
-            return [
-                'success' => false,
-                'message' => 'Patcherly server returned error: ' . $code,
-                'error' => 'HTTP ' . $code
-            ];
-        }
-
-        return ['success' => true, 'message' => 'Basic connectivity OK'];
-    }
-
     /** @return string[] */
     private function api_path_segments(string $path): array {
         $clean = ltrim($path, '/');
@@ -6103,7 +6099,7 @@ class Patcherly_Connector_Plugin {
             return [
                 'label'   => __('Stored on Patcherly', 'patcherly'),
                 'empty'   => true,
-                'message' => (string) $decoded['message'],
+                'message' => patcherly_translate_api_message((string) $decoded['message']),
             ];
         }
         return [
@@ -8241,7 +8237,7 @@ class Patcherly_Connector_Plugin {
         $error_id = isset($input['error_id']) ? sanitize_text_field($input['error_id']) : '';
         $apply_success = isset($input['apply_success']) ? (bool) $input['apply_success'] : false;
         if ($error_id === '') {
-            wp_send_json_error(['error' => 'Missing error_id'], 400);
+            wp_send_json_error(['error' => __('Missing error_id', 'patcherly')], 400);
         }
         $ok = $this->report_test_results($error_id, $apply_success);
         wp_send_json_success(['reported' => $ok]);
@@ -8612,19 +8608,19 @@ class Patcherly_Connector_Plugin {
         }
         if ($body === []) {
             wp_send_json_error(
-                ['error' => 'Provide dry_run=0 and/or ingest_test_enabled=0 and/or pause_site'],
+                ['error' => __('Invalid request body', 'patcherly')],
                 400
             );
         }
         $api_base = self::get_configured_server_url();
         if (!$api_base) {
-            wp_send_json_error(['error' => 'API URL not configured'], 400);
+            wp_send_json_error(['error' => __('Missing Patcherly Server URL', 'patcherly')], 400);
         }
         $path = PatcherlyApiPaths::NAMED_TARGETS_CONNECTOR_MODES;
         $json = wp_json_encode($body);
         $headers = $this->sign_request('POST', $path, $json);
         if (empty($headers['Authorization']) || empty($headers['X-Patcherly-Signature'])) {
-            wp_send_json_error(['error' => 'Not connected'], 401);
+            wp_send_json_error(['error' => __('Not connected', 'patcherly')], 401);
         }
         $headers['Content-Type'] = 'application/json';
         $resp = wp_remote_post($api_base . $path, [
@@ -8640,10 +8636,7 @@ class Patcherly_Connector_Plugin {
         $raw  = (string) wp_remote_retrieve_body($resp);
         $data = json_decode($raw, true);
         if ($code >= 400) {
-            $msg = is_array($data) && isset($data['detail'])
-                ? (is_string($data['detail']) ? $data['detail'] : wp_json_encode($data['detail']))
-                : ('HTTP ' . $code);
-            wp_send_json_error(['error' => $msg], $code);
+            wp_send_json_error(['error' => $this->upstream_json_error_message(is_array($data) ? $data : null, $code)], $code);
         }
         $this->clear_connector_status_cache();
         if (is_array($data) && !empty($data['pause_site_active'])) {
@@ -8723,7 +8716,7 @@ class Patcherly_Connector_Plugin {
         // Nonce already verified via check_ajax_referer() at top of handler.
         // phpcs:ignore WordPress.Security.NonceVerification.Missing
         $error_id = isset($_POST['error_id']) ? sanitize_text_field(wp_unslash($_POST['error_id'])) : '';
-        if (!$error_id) { wp_send_json_error(['error' => 'Missing error_id'], 400); }
+        if (!$error_id) { wp_send_json_error(['error' => __('Missing error_id', 'patcherly')], 400); }
         $server_url = self::get_configured_server_url();
         $path = '/errors/' . rawurlencode($error_id);
         $endpoint = $this->build_api_endpoint($server_url, $path);
@@ -8732,7 +8725,10 @@ class Patcherly_Connector_Plugin {
         $resp = wp_remote_request($endpoint, ['method' => 'DELETE', 'timeout' => 15, 'headers' => $headers]);
         if (is_wp_error($resp)) { wp_send_json_error(['error' => $resp->get_error_message()], 502); }
         $code = (int) wp_remote_retrieve_response_code($resp);
-        if ($code >= 400) { wp_send_json_error(['error' => 'HTTP ' . $code], $code); }
+        if ($code >= 400) {
+            $json = json_decode((string) wp_remote_retrieve_body($resp), true);
+            $this->send_upstream_json_error(is_array($json) ? $json : null, $code);
+        }
         if (function_exists('patcherly_fix_cache_delete')) {
             patcherly_fix_cache_delete($error_id);
         }
@@ -8755,22 +8751,22 @@ class Patcherly_Connector_Plugin {
         }
         // phpcs:ignore WordPress.Security.NonceVerification.Missing
         $error_id = isset($_POST['error_id']) ? sanitize_text_field(wp_unslash($_POST['error_id'])) : '';
-        if (!$error_id) { wp_send_json_error(['error' => 'Missing error_id'], 400); }
+        if (!$error_id) { wp_send_json_error(['error' => __('Missing error_id', 'patcherly')], 400); }
         // phpcs:ignore WordPress.Security.NonceVerification.Missing
         $resolution = isset($_POST['resolution']) ? sanitize_text_field(wp_unslash($_POST['resolution'])) : '';
         $allowed = ['manual_suggestion', 'manual_own', 'not_needed', 'patch_wrong', 'analysis_wrong', 'both_wrong'];
         if (!in_array($resolution, $allowed, true)) {
-            wp_send_json_error(['error' => 'resolution must be manual_suggestion, manual_own, not_needed, patch_wrong, analysis_wrong, or both_wrong'], 400);
+            wp_send_json_error(['error' => __('Choose one of the listed reasons.', 'patcherly')], 400);
         }
         $body = wp_json_encode(['resolution' => $resolution, 'comment' => $this->posted_comment()]);
         if (!is_string($body)) {
-            wp_send_json_error(['error' => 'Invalid request body'], 400);
+            wp_send_json_error(['error' => __('Invalid request body', 'patcherly')], 400);
         }
         $this->proxy_error_action('POST', '/errors/' . rawurlencode($error_id) . '/reject-patch', $body, 'reject_patch', $error_id);
     }
 
     /**
-     * Extract a human-readable message from a Patcherly API JSON error body.
+     * Extract a human-readable message, in the admin's language, from a Patcherly API JSON error body.
      */
     private function upstream_json_error_message(?array $json, int $code): string {
         if (!is_array($json)) {
@@ -8783,12 +8779,12 @@ class Patcherly_Connector_Plugin {
         if (isset($json['detail'])) {
             $detail = $json['detail'];
             if (is_string($detail) && $detail !== '') {
-                return $detail;
+                return patcherly_translate_api_message($detail);
             }
             if (is_array($detail)) {
                 $msg = (string) ($detail['message'] ?? $detail['error'] ?? '');
                 if ($msg !== '') {
-                    return $msg;
+                    return patcherly_translate_api_message($msg);
                 }
                 $detail_code = (string) ($detail['code'] ?? '');
                 if ($detail_code !== '') {
@@ -8797,7 +8793,7 @@ class Patcherly_Connector_Plugin {
             }
         }
         if (isset($json['message']) && is_string($json['message']) && $json['message'] !== '') {
-            return $json['message'];
+            return patcherly_translate_api_message($json['message']);
         }
         return sprintf(
             /* translators: %d: HTTP status code returned by the server */
@@ -8857,9 +8853,10 @@ class Patcherly_Connector_Plugin {
             patcherly_fix_cache_delete($clear_fix_cache_id);
         }
         $this->invalidate_menu_badge_count_cache();
-        wp_send_json_success([$success_key => true, 'upstream' => is_array($json) ? $json : null]);
+        wp_send_json_success([$success_key => true, 'upstream' => is_array($json) ? patcherly_translate_api_payload($json) : null]);
     }
 
+    /** `analyze_intent=manual`: a person clicked, so the site's auto-analysis setting does not apply. */
     public function ajax_error_analyze() {
         if (!current_user_can(patcherly_admin_capability())) {
             wp_send_json_error(['error' => __('Unauthorized', 'patcherly')], 401);
@@ -8869,8 +8866,8 @@ class Patcherly_Connector_Plugin {
         }
         // phpcs:ignore WordPress.Security.NonceVerification.Missing
         $error_id = isset($_POST['error_id']) ? sanitize_text_field(wp_unslash($_POST['error_id'])) : '';
-        if (!$error_id) { wp_send_json_error(['error' => 'Missing error_id'], 400); }
-        $this->proxy_error_action('POST', '/errors/' . rawurlencode($error_id) . '/analyze-async', '{}', 'queued', $error_id);
+        if (!$error_id) { wp_send_json_error(['error' => __('Missing error_id', 'patcherly')], 400); }
+        $this->proxy_error_action('POST', '/errors/' . rawurlencode($error_id) . '/analyze-async?analyze_intent=manual', '{}', 'queued', $error_id);
     }
 
     /** Manual retry after permanent analysis_failed - resets retry budget via analyze-async. */
@@ -8883,8 +8880,8 @@ class Patcherly_Connector_Plugin {
         }
         // phpcs:ignore WordPress.Security.NonceVerification.Missing
         $error_id = isset($_POST['error_id']) ? sanitize_text_field(wp_unslash($_POST['error_id'])) : '';
-        if (!$error_id) { wp_send_json_error(['error' => 'Missing error_id'], 400); }
-        $this->proxy_error_action('POST', '/errors/' . rawurlencode($error_id) . '/analyze-async', '{}', 'queued', $error_id);
+        if (!$error_id) { wp_send_json_error(['error' => __('Missing error_id', 'patcherly')], 400); }
+        $this->proxy_error_action('POST', '/errors/' . rawurlencode($error_id) . '/analyze-async?analyze_intent=manual', '{}', 'queued', $error_id);
     }
 
     /** Preview the proposed fix without applying - passes the upstream payload as-is to JS. */
@@ -8897,7 +8894,7 @@ class Patcherly_Connector_Plugin {
         }
         // phpcs:ignore WordPress.Security.NonceVerification.Missing
         $error_id = isset($_POST['error_id']) ? sanitize_text_field(wp_unslash($_POST['error_id'])) : '';
-        if (!$error_id) { wp_send_json_error(['error' => 'Missing error_id'], 400); }
+        if (!$error_id) { wp_send_json_error(['error' => __('Missing error_id', 'patcherly')], 400); }
         $server_url = self::get_configured_server_url();
         if (!$server_url) {
             wp_send_json_error(['error' => __('Missing Patcherly Server URL', 'patcherly')], 400);
@@ -8927,7 +8924,7 @@ class Patcherly_Connector_Plugin {
             $this->report_rescue_status_to_api((string) $target_id, $server_url);
         }
         wp_send_json_success([
-            'fix' => is_array($json) ? $json : null,
+            'fix' => is_array($json) ? patcherly_translate_api_payload($json) : null,
             'fix_cached_on_connector' => $this->error_has_warm_local_fix_cache($error_id),
         ]);
     }
@@ -8943,7 +8940,7 @@ class Patcherly_Connector_Plugin {
         }
         // phpcs:ignore WordPress.Security.NonceVerification.Missing
         $error_id = isset($_POST['error_id']) ? sanitize_text_field(wp_unslash($_POST['error_id'])) : '';
-        if (!$error_id) { wp_send_json_error(['error' => 'Missing error_id'], 400); }
+        if (!$error_id) { wp_send_json_error(['error' => __('Missing error_id', 'patcherly')], 400); }
         $server_url = self::get_configured_server_url();
         if (!$server_url) {
             wp_send_json_error(['error' => __('Missing Patcherly Server URL', 'patcherly')], 400);
@@ -8968,13 +8965,14 @@ class Patcherly_Connector_Plugin {
         }
         $this->invalidate_menu_badge_count_cache();
         $local_apply = $this->apply_in_this_request_if_needed($error_id, $server_url, is_array($json) ? $json : []);
+        $local_apply['message'] = patcherly_translate_api_message($local_apply['message']);
         if (is_array($json) && $this->error_has_warm_local_fix_cache($error_id)) {
             $json['fix_cached_on_connector'] = true;
         }
         wp_send_json_success([
             'approved' => true,
             'local_cache_apply' => $local_apply,
-            'upstream' => is_array($json) ? $json : null,
+            'upstream' => is_array($json) ? patcherly_translate_api_payload($json) : null,
         ]);
     }
 
@@ -8988,7 +8986,7 @@ class Patcherly_Connector_Plugin {
         }
         // phpcs:ignore WordPress.Security.NonceVerification.Missing
         $error_id = isset($_POST['error_id']) ? sanitize_text_field(wp_unslash($_POST['error_id'])) : '';
-        if (!$error_id) { wp_send_json_error(['error' => 'Missing error_id'], 400); }
+        if (!$error_id) { wp_send_json_error(['error' => __('Missing error_id', 'patcherly')], 400); }
         $server_url = self::get_configured_server_url();
         if (!$server_url) {
             wp_send_json_error(['error' => __('Missing Patcherly Server URL', 'patcherly')], 400);
@@ -9013,13 +9011,14 @@ class Patcherly_Connector_Plugin {
             $this->maybe_process_rolling_back_errors('retry_apply', null, true);
         }
         $local_apply = $this->apply_in_this_request_if_needed($error_id, $server_url, is_array($json) ? $json : []);
+        $local_apply['message'] = patcherly_translate_api_message($local_apply['message']);
         if (is_array($json) && $this->error_has_warm_local_fix_cache($error_id)) {
             $json['fix_cached_on_connector'] = true;
         }
         wp_send_json_success([
             'retry_apply' => true,
             'local_cache_apply' => $local_apply,
-            'upstream' => is_array($json) ? $json : null,
+            'upstream' => is_array($json) ? patcherly_translate_api_payload($json) : null,
         ]);
     }
 
@@ -9033,16 +9032,16 @@ class Patcherly_Connector_Plugin {
         }
         // phpcs:ignore WordPress.Security.NonceVerification.Missing
         $error_id = isset($_POST['error_id']) ? sanitize_text_field(wp_unslash($_POST['error_id'])) : '';
-        if (!$error_id) { wp_send_json_error(['error' => 'Missing error_id'], 400); }
+        if (!$error_id) { wp_send_json_error(['error' => __('Missing error_id', 'patcherly')], 400); }
         // phpcs:ignore WordPress.Security.NonceVerification.Missing
         $resolution = isset($_POST['resolution']) ? sanitize_text_field(wp_unslash($_POST['resolution'])) : '';
         $allowed = ['manual_suggestion', 'manual_own'];
         if (!in_array($resolution, $allowed, true)) {
-            wp_send_json_error(['error' => 'resolution must be manual_suggestion or manual_own'], 400);
+            wp_send_json_error(['error' => __('Choose one of the listed reasons.', 'patcherly')], 400);
         }
         $body = wp_json_encode(['resolution' => $resolution, 'comment' => $this->posted_comment()]);
         if (!is_string($body)) {
-            wp_send_json_error(['error' => 'Invalid request body'], 400);
+            wp_send_json_error(['error' => __('Invalid request body', 'patcherly')], 400);
         }
         $this->proxy_error_action('POST', '/errors/' . rawurlencode($error_id) . '/mark-fixed', $body, 'marked_fixed', $error_id);
     }
@@ -9056,12 +9055,12 @@ class Patcherly_Connector_Plugin {
         }
         // phpcs:ignore WordPress.Security.NonceVerification.Missing
         $error_id = isset($_POST['error_id']) ? sanitize_text_field(wp_unslash($_POST['error_id'])) : '';
-        if (!$error_id) { wp_send_json_error(['error' => 'Missing error_id'], 400); }
+        if (!$error_id) { wp_send_json_error(['error' => __('Missing error_id', 'patcherly')], 400); }
         // phpcs:ignore WordPress.Security.NonceVerification.Missing
         $reason = isset($_POST['rollback_reason']) ? sanitize_text_field(wp_unslash($_POST['rollback_reason'])) : '';
         $body = wp_json_encode(['rollback_reason' => $reason, 'rollback_comment' => $this->posted_comment()]);
         if (!is_string($body)) {
-            wp_send_json_error(['error' => 'Invalid request body'], 400);
+            wp_send_json_error(['error' => __('Invalid request body', 'patcherly')], 400);
         }
 
         $server_url = self::get_configured_server_url();
@@ -9091,21 +9090,7 @@ class Patcherly_Connector_Plugin {
         $raw  = (string) wp_remote_retrieve_body($resp);
         $json = json_decode($raw, true);
         if ($code >= 400) {
-            $detail_msg = '';
-            if (is_array($json)) {
-                if (isset($json['detail'])) {
-                    if (is_string($json['detail'])) {
-                        $detail_msg = $json['detail'];
-                    } elseif (is_array($json['detail'])) {
-                        $detail_msg = (string) ($json['detail']['message'] ?? $json['detail']['error'] ?? '');
-                    }
-                }
-            }
-            wp_send_json_error([
-                'status'  => $code,
-                'error'   => 'HTTP ' . $code,
-                'message' => $detail_msg !== '' ? $detail_msg : ('HTTP ' . $code),
-            ], $code);
+            $this->send_upstream_json_error(is_array($json) ? $json : null, $code);
         }
 
         if (function_exists('patcherly_rolling_back_poll_reset_aggressive')) {
@@ -9135,7 +9120,7 @@ class Patcherly_Connector_Plugin {
         wp_send_json_success([
             'rolling_back' => true,
             'restored'     => $restored,
-            'upstream'     => is_array($json) ? $json : null,
+            'upstream'     => is_array($json) ? patcherly_translate_api_payload($json) : null,
         ]);
     }
 
@@ -9164,7 +9149,7 @@ class Patcherly_Connector_Plugin {
         }
         // phpcs:ignore WordPress.Security.NonceVerification.Missing
         $error_id = isset($_POST['error_id']) ? sanitize_text_field(wp_unslash($_POST['error_id'])) : '';
-        if (!$error_id) { wp_send_json_error(['error' => 'Missing error_id'], 400); }
+        if (!$error_id) { wp_send_json_error(['error' => __('Missing error_id', 'patcherly')], 400); }
         $this->proxy_error_action('POST', '/errors/' . rawurlencode($error_id) . '/unignore', '{}', 'pending');
     }
 
@@ -9177,7 +9162,7 @@ class Patcherly_Connector_Plugin {
         }
         // phpcs:ignore WordPress.Security.NonceVerification.Missing
         $error_id = isset($_POST['error_id']) ? sanitize_text_field(wp_unslash($_POST['error_id'])) : '';
-        if (!$error_id) { wp_send_json_error(['error' => 'Missing error_id'], 400); }
+        if (!$error_id) { wp_send_json_error(['error' => __('Missing error_id', 'patcherly')], 400); }
         $this->proxy_error_action('POST', '/errors/' . rawurlencode($error_id) . '/ignore', '{}', 'ignored');
     }
 
@@ -9193,7 +9178,7 @@ class Patcherly_Connector_Plugin {
         $ids_raw = isset($_POST['ids']) ? sanitize_text_field(wp_unslash($_POST['ids'])) : '';
         $ids = json_decode($ids_raw, true) ?: [];
         $ids = is_array($ids) ? array_filter(array_map('sanitize_text_field', $ids)) : [];
-        if (!$ids) { wp_send_json_error(['error' => 'Missing ids'], 400); }
+        if (!$ids) { wp_send_json_error(['error' => __('No errors selected.', 'patcherly')], 400); }
         $server_url = self::get_configured_server_url();
         $path = '/errors/bulk-delete';
         $endpoint = $this->build_api_endpoint($server_url, $path);
@@ -9203,7 +9188,10 @@ class Patcherly_Connector_Plugin {
         $resp = wp_remote_post($endpoint, ['timeout' => 20, 'headers' => $headers, 'body' => $body]);
         if (is_wp_error($resp)) { wp_send_json_error(['error' => $resp->get_error_message()], 502); }
         $code = (int) wp_remote_retrieve_response_code($resp);
-        if ($code >= 400) { wp_send_json_error(['error' => 'HTTP ' . $code], $code); }
+        if ($code >= 400) {
+            $json = json_decode((string) wp_remote_retrieve_body($resp), true);
+            $this->send_upstream_json_error(is_array($json) ? $json : null, $code);
+        }
         $this->invalidate_menu_badge_count_cache();
         wp_send_json_success(['deleted' => true]);
     }
@@ -9292,7 +9280,8 @@ class Patcherly_Connector_Plugin {
         });
         
         wp_send_json_success([
-            'message' => "Processed {$processed} queue item(s)",
+            /* translators: %d: number of errors sent from the local queue */
+            'message' => sprintf(_n('%d queued error sent.', '%d queued errors sent.', $processed, 'patcherly'), $processed),
             'processed' => $processed
         ]);
     }

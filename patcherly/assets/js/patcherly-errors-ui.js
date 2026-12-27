@@ -16,6 +16,8 @@
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
+  var __ = wp.i18n.__;
+
   /** Localized copy (PATCHERLY_FORMAT.errorsUi, then disposition) with an English fallback. */
   function t(key, fallback) {
     var cfg = global.PATCHERLY_FORMAT || {};
@@ -35,8 +37,7 @@
   var IGNORED_STATUSES = { ignored: 1, excluded: 1 };
 
   function groupLabel(group) {
-    var fallback = { needs: 'Needs action', resolved: 'Resolved', ignored: 'Ignored & excluded', all: 'All' };
-    return t('group_' + group, fallback[group] || group);
+    return t('group_' + group, group);
   }
   /** Group of one row's status (legacy dismissed/manual count as resolved). */
   function statusGroup(status) {
@@ -79,8 +80,12 @@
     var s = String(sev || '').trim().toLowerCase();
     return (s === 'critical' || s === 'high' || s === 'medium' || s === 'low') ? s : 'neutral';
   }
+  function severityLabel(sev) {
+    var raw = String(sev || '').trim();
+    return raw && t('severity_' + severityKind(raw), raw);
+  }
   function severityDotHtml(sev) {
-    var label = String(sev || '').trim() || t('severity_unknown', 'Unknown');
+    var label = severityLabel(sev) || t('severity_unknown', 'Unknown');
     return '<span class="patcherly-sev-dot patcherly-sev-dot--' + severityKind(sev) + '" title="'
       + esc(label + ' ' + t('severity_suffix', 'severity')) + '"></span>';
   }
@@ -257,12 +262,12 @@
 
   // ── Columns (dashboard v2 Errors defaults, minus Site/Workspace) ──
   var COLUMNS = [
-    { id: 'message', key: 'col_error', label: 'Error', required: true },
-    { id: 'language', key: 'col_language', label: 'Language' },
-    { id: 'last_seen', key: 'col_last_seen', label: 'Last seen' },
-    { id: 'created', key: 'col_detected', label: 'Detected' },
-    { id: 'status', key: 'col_status', label: 'Status' },
-    { id: 'actions', key: 'col_action', label: 'Action', required: true }
+    { id: 'message', key: 'col_error', label: __('Error', 'patcherly'), required: true },
+    { id: 'language', key: 'col_language', label: __('Language', 'patcherly') },
+    { id: 'last_seen', key: 'col_last_seen', label: __('Last seen', 'patcherly') },
+    { id: 'created', key: 'col_detected', label: __('Detected', 'patcherly') },
+    { id: 'status', key: 'col_status', label: __('Status', 'patcherly') },
+    { id: 'actions', key: 'col_action', label: __('Action', 'patcherly'), required: true }
   ];
   var COLUMNS_DEFAULT = ['message', 'last_seen', 'status', 'actions'];
 
@@ -446,7 +451,7 @@
     var f = F();
     opts = opts || {};
     if (!fix || typeof fix !== 'object') {
-      return '<p class="patcherly-muted">' + esc(f.fixPreviewEmptyStateMessage ? f.fixPreviewEmptyStateMessage(row) : 'No proposed fix payload was returned.') + '</p>';
+      return '<p class="patcherly-muted">' + esc(f.fixPreviewEmptyStateMessage ? f.fixPreviewEmptyStateMessage(row) : __('No proposed fix payload was returned.', 'patcherly')) + '</p>';
     }
     var html = '';
     var showConfidence = !(f.hasConcludedNoDraftDisposition ? f.hasConcludedNoDraftDisposition(row) : false);
@@ -494,10 +499,10 @@
         + (rows ? '<dl class="patcherly-facts">' + rows + '</dl>' : ''));
     }
     if (!html) {
-      return '<p class="patcherly-muted">' + esc(f.fixPreviewEmptyStateMessage ? f.fixPreviewEmptyStateMessage(row) : 'No proposed fix payload was returned.') + '</p>';
+      return '<p class="patcherly-muted">' + esc(f.fixPreviewEmptyStateMessage ? f.fixPreviewEmptyStateMessage(row) : __('No proposed fix payload was returned.', 'patcherly')) + '</p>';
     }
     if (opts.termsUrl && f.canShowApproveFixAction && f.canShowApproveFixAction(row)) {
-      html += '<p class="patcherly-muted patcherly-panel__terms">' + esc(opts.termsNote || 'AI fixes can be wrong. Applying this patch is your decision, so review it first.')
+      html += '<p class="patcherly-muted patcherly-panel__terms">' + esc(opts.termsNote || __('AI fixes can be wrong. Applying this patch is your decision, so review it first.', 'patcherly'))
         + ' <a href="' + esc(opts.termsUrl) + '" target="_blank" rel="noopener noreferrer">' + esc(opts.termsLabel || 'Terms') + '</a></p>';
     }
     return html;
@@ -513,7 +518,6 @@
     var kind = f.statusBadgeKind ? f.statusBadgeKind(st, it) : 'neutral';
     var text = (st === 'excluded' && f.excludedPathRuleLine && f.excludedPathRuleLine(it))
       || (f.formatStatusTooltip ? f.formatStatusTooltip(st, it) : '');
-    text = String(text || '').replace('click Approve patch in the row actions', 'click Apply patch below');
     var primary = busyState(it) ? null : primaryAction(it, ctx);
     var callout = '<div class="patcherly-callout patcherly-callout--' + (CALLOUT_TONE[kind] || 'neutral') + '">'
       + '<div class="patcherly-callout__body"><strong>' + esc(label) + '</strong><span>' + esc(text) + '</span></div>'
@@ -525,7 +529,7 @@
       [t('last_seen', 'Last seen'), opts.fmtDate(it.last_seen_at || it.created_at)],
       [t('events_label', 'Events'), eventsLabel(occurrences(it))],
       [t('error_type', 'Error type'), it.error_type || ' - '],
-      [t('severity', 'Severity'), it.severity || ' - '],
+      [t('severity', 'Severity'), severityLabel(it.severity) || ' - '],
       [t('language', 'Language'), [lang, it.code_framework || it.framework].filter(Boolean).join(' / ') || ' - '],
       [t('detected_in', 'Detected in'), filePath(it) || ' - ']
     ];
@@ -587,7 +591,7 @@
           + esc(t('open_in_dashboard', 'Detail & history on the dashboard')) + ' ↗</a>'
         : '';
       return '<div class="patcherly-panel__pretitle">' + statusCellHtml(item)
-        + (item.severity ? '<span class="patcherly-panel__sev">' + severityDotHtml(item.severity) + esc(item.severity) + '</span>' : '')
+        + (item.severity ? '<span class="patcherly-panel__sev">' + severityDotHtml(item.severity) + esc(severityLabel(item.severity)) + '</span>' : '')
         + '<span class="patcherly-muted">· ' + esc(eventsLabel(occurrences(item))) + '</span>'
         + '<button type="button" class="patcherly-panel__close" data-close="1" aria-label="' + esc(t('close', 'Close')) + '">' + icon('x') + '</button></div>'
         + '<h2 id="patcherly-panel-title">' + esc(kindLabel(item)) + '</h2>'
@@ -676,8 +680,8 @@
       + '<span class="patcherly-choice__label">' + esc(t(labelKey, label)) + '</span>'
       + (descKey ? '<span class="patcherly-choice__desc">' + esc(t(descKey, desc)) + '</span>' : '') + '</button>';
   }
-  var MANUAL_CHOICES = choiceHtml('data-resolution="manual_suggestion"', 'reject_manual_suggestion', 'Used Patcherly fix suggestion', 'reject_manual_suggestion_desc', 'You applied or recreated the suggested fix yourself.')
-    + choiceHtml('data-resolution="manual_own"', 'reject_manual_own', 'My own code', 'reject_manual_own_desc', 'You patched it with your own approach, not the AI suggestion.');
+  var MANUAL_CHOICES = choiceHtml('data-resolution="manual_suggestion"', 'reject_manual_suggestion', __('Used Patcherly fix suggestion', 'patcherly'), 'reject_manual_suggestion_desc', __('You applied or recreated the suggested fix yourself.', 'patcherly'))
+    + choiceHtml('data-resolution="manual_own"', 'reject_manual_own', __('My own code', 'patcherly'), 'reject_manual_own_desc', __('You patched it with your own approach, not the AI suggestion.', 'patcherly'));
 
   function dialog(id, title, lead, stepsHtml) {
     var el = document.getElementById(id);
@@ -729,11 +733,11 @@
     var el = dialog('patcherly-reject-dialog', t('reject_title', 'Reject patch'),
       t('reject_lead', 'How did you want to close this error? Your choice is recorded for metrics.'),
       '<div data-step="root">'
-      + choiceHtml('data-choice="manual"', 'reject_fixed_myself', 'I fixed it myself', 'reject_fixed_myself_desc', 'You resolved this without applying the AI patch through Patcherly.')
-      + choiceHtml('data-resolution="patch_wrong"', 'reject_patch_wrong', 'The patch is wrong', 'reject_patch_wrong_desc', 'Keep on the Errors list as Analyzed with a Bad patch badge. Approve stays hidden until you Re-analyze.')
-      + choiceHtml('data-resolution="analysis_wrong"', 'reject_analysis_wrong', 'The analysis is wrong', 'reject_analysis_wrong_desc', 'Root cause looks wrong. Keep as Analyzed with Bad patch; Re-analyze when ready.')
-      + choiceHtml('data-resolution="both_wrong"', 'reject_both_wrong', 'Both are wrong', 'reject_both_wrong_desc', 'Both the diagnosis and the patch are wrong. Keep as Analyzed with Bad patch; Re-analyze when ready.')
-      + choiceHtml('data-resolution="not_needed"', 'reject_not_needed', 'I don’t want or need to fix this', 'reject_not_needed_desc', 'Close without fixing - moved to the ignored list with a Patch not needed badge.')
+      + choiceHtml('data-choice="manual"', 'reject_fixed_myself', __('I fixed it myself', 'patcherly'), 'reject_fixed_myself_desc', __('You resolved this without applying the AI patch through Patcherly.', 'patcherly'))
+      + choiceHtml('data-resolution="patch_wrong"', 'reject_patch_wrong', __('The patch is wrong', 'patcherly'), 'reject_patch_wrong_desc', __('Keep on the Errors list as Analyzed with a Bad patch badge. Approve stays hidden until you Re-analyze.', 'patcherly'))
+      + choiceHtml('data-resolution="analysis_wrong"', 'reject_analysis_wrong', __('The analysis is wrong', 'patcherly'), 'reject_analysis_wrong_desc', __('Root cause looks wrong. Keep as Analyzed with Bad patch; Re-analyze when ready.', 'patcherly'))
+      + choiceHtml('data-resolution="both_wrong"', 'reject_both_wrong', __('Both are wrong', 'patcherly'), 'reject_both_wrong_desc', __('Both the diagnosis and the patch are wrong. Keep as Analyzed with Bad patch; Re-analyze when ready.', 'patcherly'))
+      + choiceHtml('data-resolution="not_needed"', 'reject_not_needed', __('I don’t want or need to fix this', 'patcherly'), 'reject_not_needed_desc', __('Close without fixing - moved to the ignored list with a Patch not needed badge.', 'patcherly'))
       + '</div><div data-step="manual" hidden><p class="patcherly-dialog__sub">' + esc(t('reject_manual_sublead', 'How did you fix it?')) + '</p>'
       + MANUAL_CHOICES + '<button type="button" class="button-link" data-back="1">' + esc(t('reject_back', 'Back')) + '</button></div>');
     function step(name) {
@@ -763,10 +767,10 @@
   function chooseRollbackReason() {
     return pickResolution(dialog('patcherly-rollback-dialog', t('rollback_title', 'Rollback patch'),
       t('rollback_lead', 'Choose a reason for rolling back this fix. This will restore the previous file state.'),
-      choiceHtml('data-resolution="patch_didnt_fix"', 'rollback_didnt_fix', 'Patch didn’t fix the issue')
-      + choiceHtml('data-resolution="patch_caused_issues"', 'rollback_caused_issues', 'Patch caused new problems')
-      + choiceHtml('data-resolution="user_decision"', 'rollback_user_decision', 'Personal or operational decision')
-      + choiceHtml('data-resolution="other"', 'rollback_other', 'Other')));
+      choiceHtml('data-resolution="patch_didnt_fix"', 'rollback_didnt_fix', __('Patch didn’t fix the issue', 'patcherly'))
+      + choiceHtml('data-resolution="patch_caused_issues"', 'rollback_caused_issues', __('Patch caused new problems', 'patcherly'))
+      + choiceHtml('data-resolution="user_decision"', 'rollback_user_decision', __('Personal or operational decision', 'patcherly'))
+      + choiceHtml('data-resolution="other"', 'rollback_other', __('Other', 'patcherly'))));
   }
 
   // ── Toasts (bottom-right, stacked) ──

@@ -66,5 +66,13 @@ if (strpos($manualSlice, "sign_request('POST', \$signing") === false) {
     fail('manual UI approve must HMAC-sign the path with query');
 }
 
+// The API refuses automatic calls when auto-analysis is off for the site; a click is not one of them.
+if (substr_count($src, "'/analyze-async?analyze_intent=manual', '{}'") !== 2) {
+    fail('Analyze and Retry analysis must send analyze_intent=manual');
+}
+if (strpos($waitBody, 'analyze_intent') !== false) {
+    fail('the automatic pipeline must not pose as a click');
+}
+
 echo "OK test-analyze-async-hmac-empty-body.php\n";
 exit(0);

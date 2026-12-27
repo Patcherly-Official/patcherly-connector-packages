@@ -2,6 +2,8 @@
  * Debug page - copy captured entries as JSON or export as CSV (payload from wp_localize_script).
  */
 (function () {
+	var __ = wp.i18n.__;
+
 	function onReady(fn) {
 		if (document.readyState === 'loading') {
 			document.addEventListener('DOMContentLoaded', fn);
@@ -70,7 +72,7 @@
 	}
 
 	function buildCsv(rows) {
-		var header = ['When', 'Purpose', 'Method', 'URL', 'HTTP', 'Duration', 'Response'];
+		var header = [__('When', 'patcherly'), __('Purpose', 'patcherly'), __('Method', 'patcherly'), 'URL', 'HTTP', __('Duration', 'patcherly'), __('Response', 'patcherly')];
 		var lines = [header.map(csvCell).join(',')];
 		for (var i = 0; i < rows.length; i++) {
 			var row = rows[i] || {};
@@ -111,7 +113,7 @@
 			copyBtn.addEventListener('click', function () {
 				var payload = getPayload();
 				var txt = JSON.stringify(payload, null, 2);
-				copyText(txt, out, 'Copied.', 'Copy failed - select the JSON below manually.');
+				copyText(txt, out, __('Copied.', 'patcherly'), __('Copy failed - select the JSON below manually.', 'patcherly'));
 			});
 		}
 
@@ -119,11 +121,11 @@
 			csvBtn.addEventListener('click', function () {
 				var payload = getPayload();
 				if (!payload.length) {
-					flashResult(out, 'No entries to export.');
+					flashResult(out, __('No entries to export.', 'patcherly'));
 					return;
 				}
 				downloadCsv(buildCsv(payload));
-				flashResult(out, 'CSV downloaded.');
+				flashResult(out, __('CSV downloaded.', 'patcherly'));
 			});
 		}
 	});

@@ -35,4 +35,17 @@ if (strpos($main, 'patcherly_bootstrap_verify_manifest') === false) {
     manifest_fail('Activation must call patcherly_bootstrap_verify_manifest()');
 }
 
+// After a zip upload WordPress offers "Activate" for the first header by name, up to one folder deep
+// (Plugin_Upgrader::plugin_info()). Any other file first ends in "The plugin does not have a valid header".
+$names = [];
+foreach (array_merge(glob($root . '/*.php'), glob($root . '/*/*.php')) as $path) {
+    if (preg_match('/^(?:[ \t]*<\?php)?[ \t\/*#@]*Plugin Name:(.*)$/mi', (string) file_get_contents($path, false, null, 0, 8192), $m)) {
+        $names[substr($path, strlen($root) + 1)] = trim($m[1]);
+    }
+}
+uasort($names, 'strnatcasecmp');
+if (key($names) !== 'patcherly.php') {
+    manifest_fail('WordPress would activate ' . key($names) . ' after a zip upload; its Plugin Name must sort after the one in patcherly.php');
+}
+
 echo "test-plugin-package-manifest.php: OK\n";

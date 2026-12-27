@@ -1,4 +1,5 @@
 (function(){
+  var __ = wp.i18n.__, sprintf = wp.i18n.sprintf;
   var cfg = window.PATCHERLY_OAUTH || window.PATCHERLY_SETTINGS || window.PATCHERLY_HOME || {};
   function $(id){ return document.getElementById(id); }
   function setText(el, text){ if (el) el.textContent = text; }
@@ -146,16 +147,16 @@
   }
 
   var FRIENDLY_OAUTH_ERROR = {
-    invalid_client: 'Patcherly doesn\'t recognise this site yet. Make sure it\'s added as a Site on your Patcherly dashboard, then try again.',
-    invalid_request: 'Patcherly couldn\'t accept the connection request. Refresh the page and try again.',
-    invalid_scope: 'The Patcherly API needs an update before this plugin version can connect. Try again in a few minutes - if it keeps failing, contact support.',
-    unauthorized_client: 'This site isn\'t authorised to connect to Patcherly. Contact support if this looks wrong.',
-    unsupported_grant_type: 'Patcherly couldn\'t process this connection method. Update the plugin and try again.',
-    access_denied: 'Connection was declined at the Patcherly dashboard. Click Connect with Patcherly again to retry.',
-    expired_token: 'The connection code expired before it was approved. Click Connect with Patcherly again to get a new code.',
-    authorization_pending: 'Waiting for you to approve this site at the Patcherly dashboard…',
-    slow_down: 'Slowing the connection check - your site will keep trying automatically.',
-    target_not_registered: 'This site isn\'t on Patcherly yet. Sign up (or sign in), add it as a Site, then click Connect with Patcherly again.'
+    invalid_client: __('Patcherly doesn\'t recognise this site yet. Make sure it\'s added as a Site on your Patcherly dashboard, then try again.', 'patcherly'),
+    invalid_request: __('Patcherly couldn\'t accept the connection request. Refresh the page and try again.', 'patcherly'),
+    invalid_scope: __('The Patcherly API needs an update before this plugin version can connect. Try again in a few minutes - if it keeps failing, contact support.', 'patcherly'),
+    unauthorized_client: __('This site isn\'t authorised to connect to Patcherly. Contact support if this looks wrong.', 'patcherly'),
+    unsupported_grant_type: __('Patcherly couldn\'t process this connection method. Update the plugin and try again.', 'patcherly'),
+    access_denied: __('Connection was declined at the Patcherly dashboard. Click Connect with Patcherly again to retry.', 'patcherly'),
+    expired_token: __('The connection code expired before it was approved. Click Connect with Patcherly again to get a new code.', 'patcherly'),
+    authorization_pending: __('Waiting for you to approve this site at the Patcherly dashboard…', 'patcherly'),
+    slow_down: __('Slowing the connection check - your site will keep trying automatically.', 'patcherly'),
+    target_not_registered: __('This site isn\'t on Patcherly yet. Sign up (or sign in), add it as a Site, then click Connect with Patcherly again.', 'patcherly')
   };
 
   function prettifyErrorCode(code) {
@@ -387,7 +388,7 @@
   async function pollOAuth(deviceCode) {
     if (oauthPollDeadline && Date.now() > oauthPollDeadline) {
       stopOAuthPoll();
-      setStep('approve', 'error', copy('pairing_timeout', 'Connection code expired before it was approved. Click Connect with Patcherly again to start over.'));
+      setStep('approve', 'error', __('Connection code expired before it was approved. Click Connect with Patcherly again to start over.', 'patcherly'));
       var timeoutButton = $('patcherly-btn-connect-oauth');
       if (timeoutButton) timeoutButton.disabled = false;
       return;
@@ -465,7 +466,7 @@
     var button = event && event.currentTarget ? event.currentTarget : $('patcherly-btn-refresh-context');
     var status = refreshStatusElForButton(button);
     if (button) button.disabled = true;
-    setText(status, 'Refreshing site context…');
+    setText(status, __('Refreshing site context…', 'patcherly'));
     try {
       var form = new FormData();
       form.set('action', 'patcherly_refresh_context');
@@ -476,11 +477,12 @@
         throw new Error(parsed.message);
       }
       var json = await response.json().catch(function(){ return {}; });
-      if (!json.success) throw new Error((json.data && (json.data.message || json.data.error)) || 'Refresh failed');
-      setText(status, 'Site context refreshed.');
+      if (!json.success) throw new Error((json.data && (json.data.message || json.data.error)) || __('Refresh failed', 'patcherly'));
+      setText(status, __('Site context refreshed.', 'patcherly'));
       updateLastCollectedLabel(Math.floor(Date.now() / 1000));
     } catch (error) {
-      setText(status, 'Refresh failed: ' + (error.message || 'Unknown'));
+      /* translators: %s: error message */
+      setText(status, sprintf(__('Refresh failed: %s', 'patcherly'), error.message || __('Unknown error', 'patcherly')));
     } finally {
       if (button) button.disabled = false;
     }
@@ -494,8 +496,8 @@
       /re-?connect/i.test(btn.textContent || '')
     ));
     var confirmMsg = reconnect
-      ? (copy('reconnect_confirm', 'Clear this site\'s connection and start Connect with Patcherly again? You will need to approve the site at the Patcherly dashboard.'))
-      : 'Disconnect Patcherly? Errors won\'t sync until you connect again.';
+      ? (__('Clear this site\'s connection and start Connect with Patcherly again? You will need to approve the site at the Patcherly dashboard.', 'patcherly'))
+      : __('Disconnect Patcherly? Errors won\'t sync until you connect again.', 'patcherly');
     if (!confirm(confirmMsg)) return;
     try {
       var form = new FormData();
@@ -514,15 +516,16 @@
       }
       setTimeout(function(){ location.reload(); }, 600);
     } catch (error) {
-      alert((reconnect ? 'Re-Connect failed: ' : 'Disconnect failed: ') + (error.message || 'Unknown'));
+      /* translators: %s: error message */
+      alert(sprintf(reconnect ? __('Re-Connect failed: %s', 'patcherly') : __('Disconnect failed: %s', 'patcherly'), error.message || __('Unknown error', 'patcherly')));
     }
   }
 
   var CONTEXT_CONSENT_META = {
-    full: { label: 'Full', tooltip: 'Active plugins, theme, ACF, WooCommerce, CPTs, taxonomies, server limits and DB engine are shared with Patcherly.', kind: 'full' },
-    minimal: { label: 'Minimal', tooltip: 'Only WordPress, PHP and DB engine versions are shared with Patcherly.', kind: 'minimal' },
-    off: { label: 'Off', tooltip: 'No site context is collected or uploaded. Patcherly sees only the error log line.', kind: 'off' },
-    pending: { label: 'Not set', tooltip: 'You haven\'t picked a context-sharing tier yet. Use the banner above or the Advanced setting.', kind: 'pending' }
+    full: { label: __('Full', 'patcherly'), tooltip: __('Active plugins, theme, ACF, WooCommerce, CPTs, taxonomies, server limits and DB engine are shared with Patcherly.', 'patcherly'), kind: 'full' },
+    minimal: { label: __('Minimal', 'patcherly'), tooltip: __('Only WordPress, PHP and DB engine versions are shared with Patcherly.', 'patcherly'), kind: 'minimal' },
+    off: { label: __('Off', 'patcherly'), tooltip: __('No site context is collected or uploaded. Patcherly sees only the error log line.', 'patcherly'), kind: 'off' },
+    pending: { label: __('Not set', 'patcherly'), tooltip: __('You haven\'t picked a context-sharing tier yet. Use the banner above or the Advanced setting.', 'patcherly'), kind: 'pending' }
   };
 
   function updateContextSharingRow(consent) {
@@ -584,7 +587,7 @@
         }
         var json = await response.json();
         if (!json || json.success === false) {
-          throw new Error((json && json.data && json.data.error) || 'Could not save your choices.');
+          throw new Error((json && json.data && json.data.error) || __('Could not save your choices.', 'patcherly'));
         }
         updateContextSharingRow((json.data && json.data.consent) || selectedTier);
         var warnings = json.data && Array.isArray(json.data.warnings)
@@ -600,7 +603,7 @@
         }
         refreshAllStatus();
       } catch (error) {
-        if (message) message.textContent = error && error.message ? error.message : 'Could not save your choices.';
+        if (message) message.textContent = error && error.message ? error.message : __('Could not save your choices.', 'patcherly');
         getStarted.disabled = false;
         tierButtons.forEach(function(button){ button.disabled = false; });
       }
@@ -665,7 +668,7 @@
       var connectBtn = $('patcherly-btn-connect-oauth');
       if (connectBtn) {
         var ok = window.confirm(
-          copy('reconnect_confirm', 'Clear this site\'s connection and start Connect with Patcherly again? You will need to approve the site at the Patcherly dashboard.')
+          __('Clear this site\'s connection and start Connect with Patcherly again? You will need to approve the site at the Patcherly dashboard.', 'patcherly')
         );
         if (ok) startOAuth();
       }

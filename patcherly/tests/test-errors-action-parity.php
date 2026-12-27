@@ -33,9 +33,14 @@ foreach ([$plugin, $errJs, $fmtJs, $uiJs, $cssFile] as $f) {
     if (!is_file($f)) { parity_fail("Missing file: {$f}"); }
 }
 $pluginSrc = file_get_contents($plugin);
-$errSrc    = file_get_contents($errJs);
-$fmtSrc    = file_get_contents($fmtJs);
-$uiSrc     = file_get_contents($uiJs);
+/** JS source with `__('text', 'patcherly')` reduced to 'text', so the checks below read the copy itself. */
+function js_source_without_i18n(string $path): string {
+    return (string) preg_replace("/\\b__\\(((['\"])(?:(?!\\2)[^\\\\]|\\\\.)*\\2), 'patcherly'\\)/", '$1', (string) file_get_contents($path));
+}
+
+$errSrc    = js_source_without_i18n($errJs);
+$fmtSrc    = js_source_without_i18n($fmtJs);
+$uiSrc     = js_source_without_i18n($uiJs);
 $cssSrc    = file_get_contents($cssFile);
 
 $proxies = ['ajax_error_analyze', 'ajax_error_preview_fix', 'ajax_error_apply_fix', 'ajax_error_rollback', 'ajax_error_restore', 'ajax_error_ignore', 'ajax_error_mark_fixed', 'ajax_error_reject_patch'];

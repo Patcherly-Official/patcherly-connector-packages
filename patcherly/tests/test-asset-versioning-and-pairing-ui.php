@@ -56,6 +56,10 @@ if (strpos($pluginSrc, 'filemtime') === false) {
     asset_pairing_fail('asset_version() must use filemtime() so in-place edits bust the browser cache.');
 }
 
+if (!preg_match('#function enqueue_admin_script\([^{]*\{.*?self::asset_version\(\$relative_path\).*?wp_set_script_translations\(#s', $pluginSrc)) {
+    asset_pairing_fail('enqueue_admin_script() must version the file via asset_version() and load its translations.');
+}
+
 /* ── 2. enqueue_assets() routes every CSS/JS through asset_version() ── */
 // Locate enqueue_assets() and check that NO enqueue inside its body
 // still calls patcherly_plugin_header_data()['version'] for ver-strings.
@@ -90,7 +94,8 @@ foreach (['patcherly-connector.css', 'patcherly-status.js', 'patcherly-oauth.js'
         $stmt_end   = strpos($enqueue_block, ');', $pos);
         if ($stmt_end === false) { $stmt_end = $pos + 600; }
         $statement  = substr($enqueue_block, $stmt_start, $stmt_end - $stmt_start);
-        if (strpos($statement, 'wp_enqueue_') !== false && strpos($statement, 'asset_version(') !== false) {
+        if (strpos($statement, 'enqueue_admin_script(') !== false
+            || (strpos($statement, 'wp_enqueue_') !== false && strpos($statement, 'asset_version(') !== false)) {
             $matched = true;
             break;
         }

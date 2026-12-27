@@ -304,14 +304,14 @@ if ($pos_home_page === false || $pos_settings_page === false || $pos_settings_pa
     home_split_fail('enqueue_assets() must branch Home (patcherly) before Settings (patcherly-settings).');
 }
 $home_enqueue = substr($src, $pos_home_page, $pos_settings_page - $pos_home_page);
-if (strpos($home_enqueue, "wp_enqueue_script('patcherly-settings'") !== false) {
+if (strpos($home_enqueue, "self::enqueue_admin_script('patcherly-settings'") !== false) {
     home_split_fail('Home page must not enqueue patcherly-settings.js (critical path lives in status/oauth/home).');
 }
-if (strpos($home_enqueue, "wp_enqueue_script('patcherly-oauth'") === false) {
+if (strpos($home_enqueue, "self::enqueue_admin_script('patcherly-oauth'") === false) {
     home_split_fail('Home page must enqueue patcherly-oauth.js for Connect / Get started / Refresh context.');
 }
-if (strpos($home_enqueue, "wp_enqueue_script('patcherly-format'") === false
-    || strpos($home_enqueue, "wp_enqueue_script('patcherly-errors-ui'") === false
+if (strpos($home_enqueue, "self::enqueue_admin_script('patcherly-format'") === false
+    || strpos($home_enqueue, "self::enqueue_admin_script('patcherly-errors-ui'") === false
     || strpos($home_enqueue, "'patcherly-audit-format', 'patcherly-errors-ui'") === false) {
     home_split_fail('Home page must enqueue patcherly-format.js and patcherly-errors-ui.js as dependencies of patcherly-home.');
 }

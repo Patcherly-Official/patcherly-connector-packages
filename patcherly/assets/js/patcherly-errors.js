@@ -8,6 +8,7 @@
   var UI = window.PatcherlyErrorsUi;
   var F = window.PatcherlyFormat || {};
   if (!UI) return;
+  var __ = wp.i18n.__, _n = wp.i18n._n, sprintf = wp.i18n.sprintf;
   var P = 'patcherly-errors';
   function $(id) { return document.getElementById(id); }
   function setText(el, text) { if (el) el.textContent = text; }
@@ -97,7 +98,7 @@
   }
   function showToast(message, type, ms) { UI.toast(message, type, ms); }
   function failureMessage(json, err) {
-    return (err && err.message) || (json && json.data && (json.data.message || json.data.error)) || 'Action failed';
+    return (err && err.message) || (json && json.data && (json.data.message || json.data.error)) || __('Action failed', 'patcherly');
   }
   function allItems() {
     return Object.keys(errorsById).map(function (k) { return errorsById[k]; });
@@ -167,7 +168,7 @@
     } else {
       localDiskApplyPendingSync[id] = true;
       errorsById[id].local_disk_apply_pending_sync = true;
-      showToast(F.localCacheStatusRefreshHint ? F.localCacheStatusRefreshHint() : 'The fix was applied on this site. Error status will refresh in a few moments.', 'info');
+      showToast(F.localCacheStatusRefreshHint ? F.localCacheStatusRefreshHint() : __('The fix was applied on this site. Error status will refresh in a few moments.', 'patcherly'), 'info');
     }
     refreshErrorRow(id);
   }
@@ -181,7 +182,7 @@
     if (!tbody) return;
     errorsById = {};
     if (!items.length) {
-      tbody.innerHTML = UI.emptyRowHtml('No matching errors');
+      tbody.innerHTML = UI.emptyRowHtml(__('No matching errors', 'patcherly'));
     } else {
       var opts = rowOpts();
       tbody.innerHTML = items.map(function (raw) {
@@ -279,9 +280,9 @@
       updateEdgeRescueNotice([]);
       return;
     }
-    if (!cfg.url) { setText(msg, 'Missing Patcherly URL'); return; }
+    if (!cfg.url) { setText(msg, __('Missing Patcherly URL', 'patcherly')); return; }
     if (!silent) {
-      setText(msg, 'Loading…');
+      setText(msg, __('Loading…', 'patcherly'));
       renderLoadingRows();
     }
     try {
@@ -319,7 +320,7 @@
         return loadErrors(opts);
       }
     } catch (e) {
-      var text = (e && e.message) || 'Failed to load errors';
+      var text = (e && e.message) || __('Failed to load errors', 'patcherly');
       if (tbody) tbody.innerHTML = UI.emptyRowHtml(text, true);
       listMeta.total = 0;
       UI.renderPager(P, { total: 0, offset: 0, limit: listMeta.limit });
@@ -329,7 +330,7 @@
       // any other cause (stale nonce, WAF) gets an inline message instead.
       if (text.indexOf('401') !== -1 || text.indexOf('403') !== -1) {
         maybeShowStaleTokenNotice().then(function (shown) {
-          setText(msg, shown ? '' : 'Patcherly rejected the request - reload this page and try again.');
+          setText(msg, shown ? '' : __('Patcherly rejected the request - reload this page and try again.', 'patcherly'));
         });
         return;
       }
@@ -338,7 +339,8 @@
         setText(msg, apiDownMessage());
         return;
       }
-      setText(msg, 'Failed: ' + text);
+      /* translators: %s: error message */
+      setText(msg, sprintf(__('Failed: %s', 'patcherly'), text));
     }
   }
   function reload() { return loadErrors({ silent: true }); }
@@ -382,9 +384,10 @@
   }
   function toastLocalApply(local) {
     if (local.success) {
-      showToast(local.cache_warmed ? 'Fix fetched and applied on this site.' : 'Patch applied from local cache on this site.', 'success');
+      showToast(local.cache_warmed ? __('Fix fetched and applied on this site.', 'patcherly') : __('Patch applied from local cache on this site.', 'patcherly'), 'success');
     } else {
-      showToast(local.message ? ('Local cache apply failed: ' + local.message) : 'Local cache apply failed.', 'warning');
+      /* translators: %s: error message */
+      showToast(local.message ? sprintf(__('Local cache apply failed: %s', 'patcherly'), local.message) : __('Local cache apply failed.', 'patcherly'), 'warning');
     }
   }
   function toastType(level) {
@@ -392,7 +395,7 @@
   }
   function toastActionResult(act, id, data) {
     if (act === 'analyze' || act === 'retry_analysis') {
-      var m = data.user_message || (data.retry_scheduled ? 'Retry scheduled' : null) || (data.queued === false ? null : 'Analysis queued');
+      var m = data.user_message || (data.retry_scheduled ? __('Retry scheduled', 'patcherly') : null) || (data.queued === false ? null : __('Analysis queued', 'patcherly'));
       if (m) showToast(m, 'ai');
       return;
     }
@@ -405,19 +408,18 @@
     }
     var upstream = data.upstream || null;
     if (act === 'approve_fix') {
-      var fb = upstream && F.formatApproveDispatchFeedback ? F.formatApproveDispatchFeedback(upstream) : { level: 'success', message: 'Patch approved.' };
+      var fb = upstream && F.formatApproveDispatchFeedback ? F.formatApproveDispatchFeedback(upstream) : { level: 'success', message: __('Patch approved.', 'patcherly') };
       showToast(fb.message, toastType(fb.level), upstream ? edgeRescueToastDuration(upstream) : undefined);
       return;
     }
     if (upstream && upstream.apply_dispatch_ok === false) {
       var short = F.formatApplyDispatchFailureMessage ? F.formatApplyDispatchFailureMessage(upstream) : null;
       var hint = F.localCacheApplyFallbackHint ? F.localCacheApplyFallbackHint(upstream) : null;
-      var why = String(upstream.apply_dispatch_error || '').trim();
-      showToast(short || (why ? ('Retry Patch failed to dispatch: ' + why) : 'Retry Patch failed to dispatch.'),
+      showToast(short || __('Retry Patch failed to dispatch.', 'patcherly'),
         hint ? 'info' : 'warning', hint ? edgeRescueToastDuration(upstream) : undefined);
       return;
     }
-    var rf = upstream && F.formatRetryDispatchFeedback ? F.formatRetryDispatchFeedback(upstream) : { level: 'success', message: 'Apply re-dispatched - waiting for the connector.' };
+    var rf = upstream && F.formatRetryDispatchFeedback ? F.formatRetryDispatchFeedback(upstream) : { level: 'success', message: __('Apply re-dispatched - waiting for the connector.', 'patcherly') };
     showToast(rf.message, toastType(rf.level));
   }
   function removeRows(ids) {
@@ -447,7 +449,7 @@
     }
     if (act === 'reject_patch') {
       if (F.canShowRejectPatchAction && !F.canShowRejectPatchAction(it.status)) {
-        showToast('Reject patch is only available after analysis. Use Hide Error & Ignore or Delete.', 'error');
+        showToast(__('Reject patch is only available after analysis. Use Hide Error & Ignore or Delete.', 'patcherly'), 'error');
         return;
       }
       var rejected = await UI.chooseRejectResolution();
@@ -480,14 +482,14 @@
     }
     if (act === 'delete') {
       if (F.canDeleteError && !F.canDeleteError(it)) {
-        showToast((F.errorDeleteBlockedReason && F.errorDeleteBlockedReason(it)) || 'Delete is not allowed for this error.', 'error');
+        showToast((F.errorDeleteBlockedReason && F.errorDeleteBlockedReason(it)) || __('Delete is not allowed for this error.', 'patcherly'), 'error');
         return;
       }
       await runAction(btn, async function () {
         var jD = await doErrorAction('patcherly_error_delete', id);
         if (jD && jD.success === false) { showToast(failureMessage(jD), 'error'); return; }
         removeRows([id]);
-        showToast('Error deleted.', 'success');
+        showToast(__('Error deleted.', 'patcherly'), 'success');
       });
       return;
     }
@@ -498,7 +500,7 @@
       var confirmsWarning = act === 'approve_fix' && it.status === 'manual_review_required' && it.safety_warning;
       var jX = await doErrorAction(handler, id, confirmsWarning ? { acknowledge_safety_warning: '1' } : null);
       if (jX && jX.success === false) {
-        if (act === 'ignore') showToast((jX.data && jX.data.message) || 'Hide Error & Ignore failed.', 'warning');
+        if (act === 'ignore') showToast((jX.data && jX.data.message) || __('Hide Error & Ignore failed.', 'patcherly'), 'warning');
         else showToast(failureMessage(jX), 'error');
         return;
       }
@@ -520,7 +522,7 @@
       await new Promise(function (resolve) { window.setTimeout(resolve, reduce ? 100 : 1000); });
       tr.classList.remove('patcherly-error-row-focus-pulse');
     } else {
-      showToast('Prior error is not on this page - opening its fix preview.', 'info');
+      showToast(__('Prior error is not on this page - opening its fix preview.', 'patcherly'), 'info');
     }
     panel.open(errorsById[priorId] || { id: priorId }, 'analysis');
   }
@@ -534,7 +536,7 @@
       errorsById[it.id].fix_cached_on_connector = true;
       updateEdgeRescueNotice(allItems());
       refreshErrorRow(it.id);
-      showToast('Fix saved on this site.', 'info');
+      showToast(__('Fix saved on this site.', 'patcherly'), 'info');
     }
     return data.fix && typeof data.fix === 'object' ? data.fix : null;
   }
@@ -543,11 +545,14 @@
     if (!ids.length) return;
     var deletable = ids.filter(function (id) { return F.canDeleteError ? F.canDeleteError(errorsById[id]) : true; });
     if (!deletable.length) {
-      showToast('Selected errors cannot be deleted after apply. Use Hide Error & Ignore instead.', 'error');
+      showToast(__('Selected errors cannot be deleted after apply. Use Hide Error & Ignore instead.', 'patcherly'), 'error');
       return;
     }
-    if (deletable.length < ids.length && !window.confirm('Delete ' + deletable.length + ' of ' + ids.length + ' selected error(s)? '
-      + (ids.length - deletable.length) + ' cannot be deleted after apply - use Hide Error & Ignore for those.')) {
+    if (deletable.length < ids.length && !window.confirm(sprintf(
+      /* translators: 1: errors that can be deleted, 2: selected errors, 3: errors that cannot be deleted */
+      __('Delete %1$d of %2$d selected errors? %3$d cannot be deleted after apply - use Hide Error & Ignore for those.', 'patcherly'),
+      deletable.length, ids.length, ids.length - deletable.length
+    ))) {
       return;
     }
     try {
@@ -557,15 +562,17 @@
       fd.set('_ajax_nonce', cfg.adminNonce || '');
       var j = await parseAjaxResponse(await fetch(ajaxUrl(), { method: 'POST', body: fd }));
       if (j && j.success === false) {
-        showToast((j.data && (j.data.message || j.data.error)) || 'Delete failed.', 'error');
+        showToast((j.data && (j.data.message || j.data.error)) || __('Delete failed.', 'patcherly'), 'error');
         return;
       }
       removeRows(deletable);
       try { await flushErrorsCache(); } catch (_) { /* the list reload bypasses the cache anyway */ }
       reload();
-      showToast(deletable.length === 1 ? '1 error deleted.' : (deletable.length + ' errors deleted.'), 'success');
+      showToast(/* translators: %d: number of errors */
+        sprintf(_n('%d error deleted.', '%d errors deleted.', deletable.length, 'patcherly'), deletable.length), 'success');
     } catch (err) {
-      showToast('Delete failed: ' + ((err && err.message) || 'unknown error'), 'error');
+      /* translators: %s: error message */
+      showToast(sprintf(__('Delete failed: %s', 'patcherly'), (err && err.message) || __('Unknown error', 'patcherly')), 'error');
     }
   }
 
@@ -594,7 +601,7 @@
     if (refresh) {
       refresh.addEventListener('click', function (e) {
         e.preventDefault();
-        setText($(P + '-list-msg'), 'Refreshing…');
+        setText($(P + '-list-msg'), __('Refreshing…', 'patcherly'));
         flushErrorsCache().finally(function () { loadErrors(); });
       });
     }

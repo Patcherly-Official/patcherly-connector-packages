@@ -4,6 +4,7 @@
  */
 (function () {
   if (window.PatcherlyHome) return;
+  var __ = wp.i18n.__;
 
   var cfg = window.PATCHERLY_HOME || {};
   var DEMO = cfg.demoMetrics || {};
@@ -234,8 +235,8 @@
       a.rel = 'noopener noreferrer';
       a.textContent = String(planName);
       a.title = planCanUpgradeFromName(planName, data && data.tenant_plan_can_upgrade)
-        ? 'View billing and upgrade your plan'
-        : 'View billing and manage your subscription';
+        ? __('View billing and upgrade your plan', 'patcherly')
+        : __('View billing and manage your subscription', 'patcherly');
       planEl.appendChild(a);
     } else {
       planEl.appendChild(document.createTextNode(String(planName)));
@@ -325,12 +326,10 @@
         resetEl.textContent = (cfg.i18n && cfg.i18n.usageFixesUnlimited) || 'Fixes used: unlimited on your plan';
       } else if (isLifetime && exhausted) {
         resetEl.textContent =
-          (cfg.i18n && cfg.i18n.usagePersonalExhausted) ||
-          'Complimentary AI fix used — upgrade on the Patcherly dashboard for more fixes.';
+          __('Complimentary AI fix used - upgrade on the Patcherly dashboard for more fixes.', 'patcherly');
       } else if (isLifetime) {
         resetEl.textContent =
-          (cfg.i18n && cfg.i18n.usagePersonalLifetime) ||
-          'Personal plan: one complimentary AI fix (no monthly reset).';
+          __('Personal plan: one complimentary AI fix (no monthly reset).', 'patcherly');
       } else {
         resetEl.textContent = '';
       }
@@ -566,9 +565,7 @@
     var grid = $('patcherly-metrics-grid');
     if (grid) grid.setAttribute('data-state', 'incomplete');
     setOverviewPeriod(defaultMetricsPeriod());
-    var msg = cfg.i18n && cfg.i18n.metricsStatusIncomplete
-      ? cfg.i18n.metricsStatusIncomplete
-      : 'Refresh status on Home to load metrics.';
+    var msg = __('Refresh status on Home to load metrics.', 'patcherly');
     setCard('patcherly-metric-pending', msg);
     setCard('patcherly-metric-found', '');
     setCard('patcherly-metric-analyzed', '');
@@ -749,7 +746,7 @@
     list.innerHTML = rows.slice(0, 3).map(function (row) {
       row = row || {};
       var msg = String(row.message || '').trim() || ' - ';
-      var kind = ui ? ui.kindLabel(row) : 'Error';
+      var kind = ui ? ui.kindLabel(row) : __('Error', 'patcherly');
       var status = ui ? ui.statusCellHtml(row) : (fmt && fmt.statusBadgeHtml ? fmt.statusBadgeHtml(row.status, row) : escHtml(row.status || ''));
       return '<li class="patcherly-recent-list__row"><a class="patcherly-recent-list__open" href="' + href + '">'
         + '<span class="patcherly-err-line">' + (ui ? ui.severityDotHtml(row.severity) : '')
@@ -852,8 +849,8 @@
     wrap.hidden = !(dryOn || testOn);
     dryBtn.disabled = !dryOn;
     testBtn.disabled = !testOn;
-    if (dryOn) dryBtn.textContent = 'Turn Dry-run off';
-    if (testOn) testBtn.textContent = 'Turn Test Mode off';
+    if (dryOn) dryBtn.textContent = __('Turn Dry-run off', 'patcherly');
+    if (testOn) testBtn.textContent = __('Turn Test Mode off', 'patcherly');
   }
 
   function applyStatusModes(data) {
@@ -891,7 +888,7 @@
           var data = (res.j && (res.j.data || res.j)) || {};
           if (!res.ok || (res.j && res.j.success === false)) {
             dryBtn.disabled = false;
-            window.alert((data && data.error) || 'Could not turn Dry-run off');
+            window.alert((data && data.error) || __('Could not turn Dry-run off', 'patcherly'));
             return;
           }
           applyStatusModes({
@@ -917,7 +914,7 @@
           var data = (res.j && (res.j.data || res.j)) || {};
           if (!res.ok || (res.j && res.j.success === false)) {
             testBtn.disabled = false;
-            window.alert((data && data.error) || 'Could not turn Test Mode off');
+            window.alert((data && data.error) || __('Could not turn Test Mode off', 'patcherly'));
             return;
           }
           applyStatusModes({

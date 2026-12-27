@@ -1,4 +1,5 @@
 (function(){
+  var __ = wp.i18n.__, sprintf = wp.i18n.sprintf;
   var cfg = window.PATCHERLY_SETTINGS || {
     url: '', dashboardUrl: '', oauthConnected: false, oauthExpiresAt: '', oauthScope: '',
     ajaxNonce: '', adminNonce: '', clientId: '', siteHost: '',
@@ -29,16 +30,16 @@
   }
 
   var FRIENDLY_OAUTH_ERROR = {
-    invalid_client: 'Patcherly doesn\'t recognise this site yet. Make sure it\'s added as a Site on your Patcherly dashboard, then try again.',
-    invalid_request: 'Patcherly couldn\'t accept the connection request. Refresh the page and try again.',
-    invalid_scope: 'The Patcherly API needs an update before this plugin version can connect. Try again in a few minutes - if it keeps failing, contact support.',
-    unauthorized_client: 'This site isn\'t authorised to connect to Patcherly. Contact support if this looks wrong.',
-    unsupported_grant_type: 'Patcherly couldn\'t process this connection method. Update the plugin and try again.',
-    access_denied: 'Connection was declined at the Patcherly dashboard. Click Connect with Patcherly again to retry.',
-    expired_token: 'The connection code expired before it was approved. Click Connect with Patcherly again to get a new code.',
-    authorization_pending: 'Waiting for you to approve this site at the Patcherly dashboard…',
-    slow_down: 'Slowing the connection check - your site will keep trying automatically.',
-    target_not_registered: 'This site isn\'t on Patcherly yet. Sign up (or sign in), add it as a Site, then click Connect with Patcherly again.'
+    invalid_client: __('Patcherly doesn\'t recognise this site yet. Make sure it\'s added as a Site on your Patcherly dashboard, then try again.', 'patcherly'),
+    invalid_request: __('Patcherly couldn\'t accept the connection request. Refresh the page and try again.', 'patcherly'),
+    invalid_scope: __('The Patcherly API needs an update before this plugin version can connect. Try again in a few minutes - if it keeps failing, contact support.', 'patcherly'),
+    unauthorized_client: __('This site isn\'t authorised to connect to Patcherly. Contact support if this looks wrong.', 'patcherly'),
+    unsupported_grant_type: __('Patcherly couldn\'t process this connection method. Update the plugin and try again.', 'patcherly'),
+    access_denied: __('Connection was declined at the Patcherly dashboard. Click Connect with Patcherly again to retry.', 'patcherly'),
+    expired_token: __('The connection code expired before it was approved. Click Connect with Patcherly again to get a new code.', 'patcherly'),
+    authorization_pending: __('Waiting for you to approve this site at the Patcherly dashboard…', 'patcherly'),
+    slow_down: __('Slowing the connection check - your site will keep trying automatically.', 'patcherly'),
+    target_not_registered: __('This site isn\'t on Patcherly yet. Sign up (or sign in), add it as a Site, then click Connect with Patcherly again.', 'patcherly')
   };
   function prettifyErrorCode(code) {
     if (!code || typeof code !== 'string') return '';
@@ -135,7 +136,7 @@
       d.href = String(opts.dashboardUrl);
       d.target = '_blank';
       d.rel = 'noopener noreferrer';
-      d.textContent = (opts && opts.dashboardLabel) || copy('open_dashboard_cta', 'Open Patcherly dashboard →');
+      d.textContent = (opts && opts.dashboardLabel) || __('Open Patcherly dashboard →', 'patcherly');
       body.appendChild(d);
     }
     el.appendChild(body);
@@ -143,8 +144,8 @@
 
   async function testConnection(e){
     if(e) e.preventDefault();
-    if(!cfg.url){ showDiagResult('test', 'fail', 'Missing Patcherly URL'); return false; }
-    showDiagResult('test', 'info', 'Testing…');
+    if(!cfg.url){ showDiagResult('test', 'fail', __('Missing Patcherly URL', 'patcherly')); return false; }
+    showDiagResult('test', 'info', __('Testing…', 'patcherly'));
     try {
       var r = await fetch(withAdminNonce(ajaxurl + '?action=patcherly_test_connection'), {
         method: 'POST',
@@ -175,7 +176,7 @@
       var down = (err && err.isApiDown) || isFetchTransportError(err);
       var msg = down
         ? copy('err_api_down', 'We couldn\'t reach the Patcherly API. The service may be temporarily down - please try again in a few minutes.')
-        : (err && err.message ? err.message : 'error');
+        : ((err && err.message) || __('Unknown error', 'patcherly'));
       showDiagResult('test', 'fail', msg, { contact: down });
     }
     return false;
@@ -224,34 +225,44 @@
 
   var siteContextLoadToken = 0;
 
+  var CONSENT_LABELS = {
+    full: __('Full', 'patcherly'),
+    minimal: __('Minimal', 'patcherly'),
+    off: __('Off', 'patcherly'),
+    pending: __('Not set', 'patcherly')
+  };
+
   function formatContextSnapshot(data) {
     var lines = [];
-    lines.push('Consent tier: ' + (data.consent || 'unknown'));
+    lines.push(/* translators: %s: site context sharing level */
+      sprintf(__('Consent tier: %s', 'patcherly'), CONSENT_LABELS[data.consent] || __('Unknown', 'patcherly')));
     if (data.last_upload_at) {
-      lines.push('Last successful upload: ' + data.last_upload_at);
+      lines.push(/* translators: %s: date and time */
+        sprintf(__('Last successful upload: %s', 'patcherly'), data.last_upload_at));
     }
     lines.push('');
     if (data.consent === 'off') {
-      lines.push('Site context collection is Off - nothing is collected or uploaded.');
+      lines.push(__('Site context collection is Off - nothing is collected or uploaded.', 'patcherly'));
       return lines.join('\n');
     }
     if (data.consent === 'pending') {
-      lines.push('No consent tier selected yet - choose Full, Minimal, or Off in Advanced settings.');
+      lines.push(__('No consent tier selected yet - choose Full, Minimal, or Off in Advanced settings.', 'patcherly'));
       return lines.join('\n');
     }
     if (data.site && data.site.context) {
-      lines.push('=== ' + (data.site.label || 'On this site') + ' ===');
+      lines.push('=== ' + (data.site.label || __('On this site', 'patcherly')) + ' ===');
       lines.push(JSON.stringify(data.site.context, null, 2));
       lines.push('');
     }
     if (data.patcherly) {
       if (data.patcherly.empty) {
-        lines.push('=== ' + (data.patcherly.label || 'Stored on Patcherly') + ' ===');
-        lines.push(data.patcherly.message || 'No context uploaded yet.');
+        lines.push('=== ' + (data.patcherly.label || __('Stored on Patcherly', 'patcherly')) + ' ===');
+        lines.push(data.patcherly.message || __('No context uploaded yet.', 'patcherly'));
       } else {
-        lines.push('=== ' + (data.patcherly.label || 'Stored on Patcherly') + ' ===');
+        lines.push('=== ' + (data.patcherly.label || __('Stored on Patcherly', 'patcherly')) + ' ===');
         if (data.patcherly.updated_at) {
-          lines.push('Updated: ' + data.patcherly.updated_at);
+          lines.push(/* translators: %s: date and time */
+            sprintf(__('Updated: %s', 'patcherly'), data.patcherly.updated_at));
         }
         lines.push(JSON.stringify({
           context_type: data.patcherly.context_type,
@@ -262,9 +273,10 @@
         }, null, 2));
       }
     } else if (data.patcherly_error) {
-      lines.push('Could not read stored copy from Patcherly: ' + data.patcherly_error);
+      lines.push(/* translators: %s: error message */
+        sprintf(__('Could not read stored copy from Patcherly: %s', 'patcherly'), data.patcherly_error));
     } else if (!patcherly_oauth_is_paired_guess()) {
-      lines.push('Pair this site to also see the last copy stored on Patcherly.');
+      lines.push(__('Pair this site to also see the last copy stored on Patcherly.', 'patcherly'));
     }
     return lines.join('\n');
   }
@@ -280,7 +292,7 @@
     var bodyEl = $('patcherly-site-context-body');
     if (!panel || !statusEl || !bodyEl) return;
     var token = ++siteContextLoadToken;
-    statusEl.textContent = 'Loading…';
+    statusEl.textContent = __('Loading…', 'patcherly');
     bodyEl.hidden = true;
     bodyEl.textContent = '';
     try {
@@ -292,10 +304,11 @@
       var j = await r.json();
       if (token !== siteContextLoadToken) return;
       if (j.success === false) {
-        throw new Error(j.data && (j.data.error || j.data.message) ? (j.data.error || j.data.message) : 'Request failed');
+        throw new Error(j.data && (j.data.error || j.data.message) ? (j.data.error || j.data.message) : __('Request failed', 'patcherly'));
       }
       var data = j.data || j;
-      statusEl.textContent = 'Snapshot loaded at ' + (new Date()).toLocaleString() + '.';
+      statusEl.textContent = /* translators: %s: date and time */
+        sprintf(__('Snapshot loaded at %s.', 'patcherly'), (new Date()).toLocaleString());
       bodyEl.textContent = formatContextSnapshot(data);
       bodyEl.hidden = false;
       if (opts && opts.scroll) {
@@ -303,7 +316,8 @@
       }
     } catch (err) {
       if (token !== siteContextLoadToken) return;
-      statusEl.textContent = 'Could not load context snapshot: ' + (err && err.message ? err.message : 'error');
+      statusEl.textContent = /* translators: %s: error message */
+        sprintf(__('Could not load context snapshot: %s', 'patcherly'), (err && err.message) || __('Unknown error', 'patcherly'));
       bodyEl.hidden = true;
     }
   }
@@ -419,7 +433,7 @@
     if (resyncBtn) {
       resyncBtn.addEventListener('click', async function(e) {
         e.preventDefault();
-        showDiagResult('resync', 'info', 'Resyncing…');
+        showDiagResult('resync', 'info', __('Resyncing…', 'patcherly'));
         try {
           var r = await fetch(withAdminNonce(ajaxurl + '?action=patcherly_force_resync'), {
             method: 'POST',
@@ -431,16 +445,16 @@
           }
           var j = await r.json();
           if (j.success === false) {
-            showDiagResult('resync', 'fail', j.message || 'Unknown error');
+            showDiagResult('resync', 'fail', j.message || __('Unknown error', 'patcherly'));
           } else {
-            showDiagResult('resync', 'ok', 'Resync completed successfully');
+            showDiagResult('resync', 'ok', __('Resync completed successfully', 'patcherly'));
             if (window.PatcherlyStatus) refreshAllStatus();
           }
         } catch(err) {
           var down = (err && err.isApiDown) || isFetchTransportError(err);
           var msg = down
             ? copy('err_api_down', 'We couldn\'t reach the Patcherly API. The service may be temporarily down - please try again in a few minutes.')
-            : (err && err.message ? err.message : 'error');
+            : ((err && err.message) || __('Unknown error', 'patcherly'));
           showDiagResult('resync', 'fail', msg, { contact: down });
         }
       });
@@ -450,7 +464,7 @@
     if (debugBtn) {
       debugBtn.addEventListener('click', async function(e) {
         e.preventDefault();
-        showDiagResult('endpoints', 'info', 'Fetching…');
+        showDiagResult('endpoints', 'info', __('Fetching…', 'patcherly'));
         try {
           var r = await fetch(withAdminNonce(ajaxurl + '?action=patcherly_debug_endpoints'), {
             method: 'POST',
@@ -466,7 +480,7 @@
           var down = (err && err.isApiDown) || isFetchTransportError(err);
           var msg = down
             ? copy('err_api_down', 'We couldn\'t reach the Patcherly API. The service may be temporarily down - please try again in a few minutes.')
-            : (err && err.message ? err.message : 'error');
+            : ((err && err.message) || __('Unknown error', 'patcherly'));
           showDiagResult('endpoints', 'fail', msg, { contact: down });
         }
       });
@@ -528,10 +542,7 @@
     if (!oauthOk) {
       toggle.checked = false;
       toggle.disabled = true;
-      status.textContent = copy(
-        'pause_need_connect',
-        'Connect with Patcherly on Home before you can Pause this site.'
-      );
+      status.textContent = __('Connect with Patcherly on Home before you can Pause this site.', 'patcherly');
       return;
     }
     var pmActive = data && data.protection_mode_active === true;
@@ -540,23 +551,17 @@
     if (pmActive && !pauseOn) {
       toggle.checked = true;
       toggle.disabled = true;
-      status.textContent = copy(
-        'pause_security_active',
-        'Protection mode is active from the dashboard. Release it on Sites - this toggle only controls Pause site.'
-      );
+      status.textContent = __('Protection mode is active from the dashboard. Release it on Sites - this toggle only controls Pause site.', 'patcherly');
       return;
     }
     toggle.disabled = false;
     toggle.checked = !!pauseOn;
     if (pauseOn) {
       status.textContent = until
-        ? copy('pause_until', 'Paused until %s. Uncheck to resume early.').replace('%s', formatPauseUntil(until))
-        : copy('pause_on', 'Paused. Uncheck to resume early.');
+        ? __('Paused until %s. Uncheck to resume early.', 'patcherly').replace('%s', formatPauseUntil(until))
+        : __('Paused. Uncheck to resume early.', 'patcherly');
     } else {
-      status.textContent = copy(
-        'pause_off',
-        'Off. Turn on before a deploy so Patcherly skips detection and fixes for 4 hours.'
-      );
+      status.textContent = __('Off. Turn on before a deploy so Patcherly skips detection and fixes for 4 hours.', 'patcherly');
     }
   }
 
@@ -595,10 +600,7 @@
       if (!res.ok || (res.j && res.j.success === false && payload.pause_site_active === undefined)) {
         paintPauseSiteCard(null);
         if (cfg.oauthConnected) {
-          status.textContent = copy(
-            'pause_status_fail',
-            'Could not load Pause status. Refresh the page and try again.'
-          );
+          status.textContent = __('Could not load Pause status. Refresh the page and try again.', 'patcherly');
         }
         return;
       }
@@ -606,10 +608,7 @@
     }).catch(function () {
       paintPauseSiteCard(null);
       if (cfg.oauthConnected) {
-        status.textContent = copy(
-          'pause_status_fail',
-          'Could not load Pause status. Refresh the page and try again.'
-        );
+        status.textContent = __('Could not load Pause status. Refresh the page and try again.', 'patcherly');
       }
     });
 
@@ -619,14 +618,14 @@
       var wantOn = !!toggle.checked;
       toggle.disabled = true;
       status.textContent = wantOn
-        ? copy('pause_arming', 'Pausing site…')
-        : copy('pause_resuming', 'Resuming…');
+        ? __('Pausing site…', 'patcherly')
+        : __('Resuming…', 'patcherly');
       postPauseSite(wantOn).then(function (res) {
         var data = (res.j && (res.j.data || res.j)) || {};
         if (!res.ok || (res.j && res.j.success === false)) {
           toggle.checked = !wantOn;
           toggle.disabled = false;
-          var err = (data && data.error) || copy('pause_fail', 'Could not update Pause site');
+          var err = (data && data.error) || __('Could not update Pause site', 'patcherly');
           status.textContent = typeof err === 'string' ? err : JSON.stringify(err);
           return;
         }
@@ -637,7 +636,7 @@
       }).catch(function () {
         toggle.checked = !wantOn;
         toggle.disabled = false;
-        status.textContent = copy('pause_fail', 'Could not update Pause site');
+        status.textContent = __('Could not update Pause site', 'patcherly');
       });
     });
   }

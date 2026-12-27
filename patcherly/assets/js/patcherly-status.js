@@ -1,5 +1,6 @@
 (function(){
   if (window.PatcherlyStatus) return;
+  var __ = wp.i18n.__, _n = wp.i18n._n, sprintf = wp.i18n.sprintf;
   function setText(el, text){ if(el) el.textContent = text; }
   function setHTML(el, html){ if(el) el.innerHTML = html; }
   // Pull the shared admin AJAX nonce from whichever page-level localized
@@ -35,63 +36,73 @@
       // new one ('expiring' = within the 30 s rotation window). We never want to
       // signal "you must reconnect" here.
       return expiresIso
-        ? 'Active (auto-renews before ' + formatDate(expiresIso) + ')'
-        : 'Active (auto-renews on the next signed call to Patcherly)';
+        /* translators: %s: date and time */
+        ? sprintf(__('Active (auto-renews before %s)', 'patcherly'), formatDate(expiresIso))
+        : __('Active (auto-renews on the next signed call to Patcherly)', 'patcherly');
     }
-    if (status === 'expired')  return 'Expired - use Re-Connect Account to pair again';
+    if (status === 'expired')  return __('Expired - use Re-Connect Account to pair again', 'patcherly');
     // 'unknown' means the server didn't see or accept a bearer. Pre-fix this
     // rendered as the misleading 'Not paired', which lied to operators whose
     // local bundle was intact but whose bearer had been revoked / expired
     // server-side between the WP-side auto-refresh and the verify call.
     // The new copy makes the distinction the operator can actually act on.
-    if (status === 'unknown')  return 'Connection unverified - click Refresh, or disconnect and Connect again';
+    if (status === 'unknown')  return __('Connection unverified - click Refresh, or disconnect and Connect again', 'patcherly');
     return status || ' - ';
   }
   function formatTargetStatus(status) {
     if (status === 'active')   return ''; // success - no badge needed beyond the name
-    if (status === 'removed')  return ' (removed on Patcherly)';
+    if (status === 'removed')  return ' ' + __('(removed on Patcherly)', 'patcherly');
     return '';
   }
   function formatPluginVersion(cur, latest, outdated) {
     if (!cur) return ' - ';
     var curS = String(cur).trim();
     var latestS = latest ? String(latest).trim() : '';
+    /* translators: %s: installed version */
+    var upToDate = sprintf(__('%s - up to date', 'patcherly'), curS);
     // Live plugin version (stamped by PHP) can be newer than the API's stale
     // last_reported row used to compute plugin_outdated - never claim an
     // update is available when installed already matches latest.
-    if (latestS && curS === latestS) return curS + ' - up to date';
-    if (latestS && outdated === true)  return curS + ' - update available (latest ' + latestS + ')';
-    if (latestS && outdated === false) return curS + ' - up to date';
+    if (latestS && curS === latestS) return upToDate;
+    if (latestS && outdated === true)  {
+      /* translators: 1: installed version, 2: latest version */
+      return sprintf(__('%1$s - update available (latest %2$s)', 'patcherly'), curS, latestS);
+    }
+    if (latestS && outdated === false) return upToDate;
     return curS;
   }
   function formatRescue(rescue) {
     if (!rescue || typeof rescue !== 'object') return ' - ';
     var parts = [];
-    if (rescue.mu_installed) parts.push('MU-plugin installed');
-    else if (rescue.mu_install_failed) parts.push('MU-plugin install failed');
-    else parts.push('MU-plugin not installed');
+    if (rescue.mu_installed) parts.push(__('MU-plugin installed', 'patcherly'));
+    else if (rescue.mu_install_failed) parts.push(__('MU-plugin install failed', 'patcherly'));
+    else parts.push(__('MU-plugin not installed', 'patcherly'));
     // present = Patcherly snippet; manual = site already logs — both mean logging is ready.
     var boot = String(rescue.wp_config_bootstrap || '').trim().toLowerCase();
-    if (boot === 'present' || boot === 'manual') parts.push('Error logging ready');
-    else if (boot === 'unreadable') parts.push('wp-config unreadable');
-    else if (boot === 'missing') parts.push('Error logging not set up');
-    else if (boot) parts.push('Error logging not set up');
-    if (rescue.emergency_log_writable) parts.push('Emergency log writable');
-    else parts.push('Emergency log not writable');
-    if (rescue.last_rescue_poll_at) parts.push('last poll ' + formatDate(rescue.last_rescue_poll_at));
+    if (boot === 'present' || boot === 'manual') parts.push(__('Error logging ready', 'patcherly'));
+    else if (boot === 'unreadable') parts.push(__('wp-config unreadable', 'patcherly'));
+    else if (boot) parts.push(__('Error logging not set up', 'patcherly'));
+    if (rescue.emergency_log_writable) parts.push(__('Emergency log writable', 'patcherly'));
+    else parts.push(__('Emergency log not writable', 'patcherly'));
+    if (rescue.last_rescue_poll_at) {
+      /* translators: %s: date and time */
+      parts.push(sprintf(__('last poll %s', 'patcherly'), formatDate(rescue.last_rescue_poll_at)));
+    }
     return parts.join(' · ');
   }
   function formatTestMode(enabled, expiresIso) {
     if (enabled === true) {
       return expiresIso
-        ? 'On - window closes ' + formatDate(expiresIso)
-        : 'On';
+        /* translators: %s: date and time */
+        ? sprintf(__('On - window closes %s', 'patcherly'), formatDate(expiresIso))
+        : __('On', 'patcherly');
     }
     // 'Off' state is rendered separately (renderTestModeOff) so the
     // "Patcherly dashboard" portion can be wrapped in a real <a> tag
     // that opens /targets in a new tab. This function only returns the
     // 'On' label; the 'Off' caller handles its own HTML.
-    return 'Off - open from Patcherly dashboard to send a sample event.';
+    /* translators: %s: "Patcherly dashboard", shown as a link */
+    return sprintf(__('Off - open from %s to send a sample event.', 'patcherly'), __('Patcherly dashboard', 'patcherly'));
   }
   // Renders the Test Mode 'Off' cell with the "Patcherly dashboard" words
   // wrapped in a real anchor that deep-links to /targets in a new tab.
@@ -105,23 +116,28 @@
       return;
     }
     cell.textContent = '';
-    cell.appendChild(document.createTextNode('Off - open from '));
+    /* translators: %s: "Patcherly dashboard", shown as a link */
+    var prose = __('Off - open from %s to send a sample event.', 'patcherly').split('%s');
+    cell.appendChild(document.createTextNode(prose[0]));
     var a = document.createElement('a');
     a.href = dashboardUrl.replace(/\/+$/, '') + '/targets';
     a.target = '_blank';
     a.rel = 'noopener noreferrer';
-    a.textContent = 'Patcherly dashboard';
+    a.textContent = __('Patcherly dashboard', 'patcherly');
     cell.appendChild(a);
-    cell.appendChild(document.createTextNode(' to send a sample event.'));
+    cell.appendChild(document.createTextNode(prose[1] || ''));
   }
   function formatDate(iso) {
     if (!iso) return '';
     try { return (new Date(iso)).toLocaleString(); }
     catch (_) { return iso; }
   }
-  function badge(html, kind) {
+  function badge(text, kind) {
     var cls = 'patcherly-status-badge patcherly-status-badge--' + (kind || 'neutral');
-    return '<span class="' + cls + '">' + html + '</span>';
+    var el = document.createElement('span');
+    el.className = cls;
+    el.textContent = text;
+    return el.outerHTML;
   }
 
   var ZAP_SVG = '<span class="patcherly-entitlement-zap" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg></span>';
@@ -144,12 +160,13 @@
 
   function formatPathSummary(paths, maxShow) {
     var list = Array.isArray(paths) ? paths.filter(function(p){ return String(p || '').trim() !== ''; }) : [];
-    if (!list.length) return 'None';
+    if (!list.length) return __('None', 'patcherly');
     var limit = typeof maxShow === 'number' ? maxShow : 3;
     var shown = list.slice(0, limit);
     var text = shown.join(', ');
     if (list.length > shown.length) {
-      text += ' (+' + (list.length - shown.length) + ' more)';
+      /* translators: %d: how many more paths there are */
+      text += ' ' + sprintf(__('(+%d more)', 'patcherly'), list.length - shown.length);
     }
     return text;
   }
@@ -159,13 +176,14 @@
     if (!list.length) {
       var empty = document.createElement('span');
       empty.className = 'patcherly-status-path-empty';
-      empty.textContent = 'None';
+      empty.textContent = __('None', 'patcherly');
       parent.appendChild(empty);
       return;
     }
     var ul = document.createElement('ul');
     ul.className = 'patcherly-status-path-list';
-    ul.setAttribute('title', list.length + ' path' + (list.length === 1 ? '' : 's'));
+    /* translators: %d: number of paths */
+    ul.setAttribute('title', sprintf(_n('%d path', '%d paths', list.length, 'patcherly'), list.length));
     for (var i = 0; i < list.length; i++) {
       var li = document.createElement('li');
       li.textContent = String(list[i]);
@@ -186,9 +204,9 @@
     a.target = '_blank';
     a.rel = 'noopener noreferrer';
     a.title = entitled
-      ? ((opts && opts.customizeTitle) || 'Customize in Patcherly dashboard')
-      : ((opts && opts.upgradeTitle) || 'Upgrade to unlock');
-    a.appendChild(document.createTextNode('Customize'));
+      ? ((opts && opts.customizeTitle) || __('Customize in Patcherly dashboard', 'patcherly'))
+      : ((opts && opts.upgradeTitle) || __('Upgrade to unlock', 'patcherly'));
+    a.appendChild(document.createTextNode(__('Customize', 'patcherly')));
     if (!entitled) {
       a.insertAdjacentHTML('beforeend', ZAP_SVG);
     }
@@ -242,6 +260,11 @@
     return rank < maxRank;
   }
 
+  function currentPlanText(planName) {
+    /* translators: %s: plan name */
+    return sprintf(__('Current Plan: %s', 'patcherly'), String(planName)) + ' - ';
+  }
+
   function renderPlanCell(cell, planName, billingUrl, canUpgrade) {
     if (!cell) return;
     cell.textContent = '';
@@ -250,22 +273,22 @@
       return;
     }
     canUpgrade = planCanUpgradeFromName(planName, canUpgrade);
-    cell.appendChild(document.createTextNode('Current Plan: ' + String(planName) + ' - '));
+    cell.appendChild(document.createTextNode(currentPlanText(planName)));
     if (billingUrl) {
       var a = document.createElement('a');
       a.href = billingUrl;
       a.target = '_blank';
       a.rel = 'noopener noreferrer';
-      a.textContent = 'Billing';
+      a.textContent = __('Billing', 'patcherly');
       a.title = canUpgrade
-        ? 'View billing and upgrade for more limits and features'
-        : 'View billing and manage your subscription';
+        ? __('View billing and upgrade for more limits and features', 'patcherly')
+        : __('View billing and manage your subscription', 'patcherly');
       cell.appendChild(a);
       if (canUpgrade) {
-        cell.appendChild(document.createTextNode(' (upgrade for more limits & features)'));
+        cell.appendChild(document.createTextNode(' ' + __('(upgrade for more limits & features)', 'patcherly')));
       }
     } else if (canUpgrade) {
-      cell.appendChild(document.createTextNode('(upgrade for more limits & features)'));
+      cell.appendChild(document.createTextNode(__('(upgrade for more limits & features)', 'patcherly')));
     }
   }
 
@@ -280,19 +303,19 @@
     canUpgrade = planCanUpgradeFromName(planName, canUpgrade);
     el.hidden = false;
     el.textContent = '';
-    el.appendChild(document.createTextNode('Current Plan: ' + String(planName) + ' - '));
+    el.appendChild(document.createTextNode(currentPlanText(planName)));
     if (billingUrl) {
       var a = document.createElement('a');
       a.href = billingUrl;
       a.target = '_blank';
       a.rel = 'noopener noreferrer';
-      a.textContent = 'Billing';
+      a.textContent = __('Billing', 'patcherly');
       a.title = canUpgrade
-        ? 'View billing and upgrade for more limits and features'
-        : 'View billing and manage your subscription';
+        ? __('View billing and upgrade for more limits and features', 'patcherly')
+        : __('View billing and manage your subscription', 'patcherly');
       el.appendChild(a);
       if (canUpgrade) {
-        el.appendChild(document.createTextNode(' (upgrade for more limits & features)'));
+        el.appendChild(document.createTextNode(' ' + __('(upgrade for more limits & features)', 'patcherly')));
       }
     }
   }
@@ -301,7 +324,7 @@
   // Last connected / Test Mode rows when the site is unpaired (see
   // ``render_status_module``). Kept in sync by the connector-status-shape
   // test so a copy drift on one side fails CI immediately.
-  var UNPAIRED_PLACEHOLDER = 'Not connected yet. Connect on Home to load status.';
+  var UNPAIRED_PLACEHOLDER = __('Not connected yet. Connect on Home to load status.', 'patcherly');
 
   window.PatcherlyStatus = {
     init: function(prefix, serverUrl){
@@ -364,7 +387,7 @@
         setText(els.monitoredPaths, ' - ');
         setText(els.excludedPaths, ' - ');
         setText(els.patchExclusions, ' - ');
-        setText(els.meta, message || 'Not checked yet.');
+        setText(els.meta, message || __('Not checked yet.', 'patcherly'));
       }
 
       // Refresh the unpaired panel without trashing the server-rendered
@@ -378,10 +401,10 @@
         //   - 'soft_hold'      : transient refresh exhaustion (bundle kept)
         var reason = (payload && payload.reason) || 'never_paired';
         var oauthLabel = (reason === 'refresh_failed')
-          ? 'Connection lost - please reconnect'
+          ? __('Connection lost - please reconnect', 'patcherly')
           : (reason === 'soft_hold')
-            ? 'Reconnecting…'
-            : 'Not connected';
+            ? __('Reconnecting…', 'patcherly')
+            : __('Not connected', 'patcherly');
         setHTML(els.oauth, badge(oauthLabel, reason === 'soft_hold' ? 'info' : 'warn'));
         // Don't overwrite Plugin version: PHP rendered the real version from
         // the plugin header and we want that visible regardless of pairing.
@@ -403,18 +426,18 @@
         // unpaired site, but only when the user clicked Refresh (server
         // gates the probe on POST['probe_health']=1 - see ajax_smart_connect).
         if (payload && typeof payload.api_ok === 'boolean') {
-          setHTML(els.api, payload.api_ok ? badge('Reachable', 'ok') : badge('Unavailable', 'err'));
-          var cacheNote = payload.api_cache_hit ? ' (cached)' : '';
-          var when = payload.api_probed_at ? (' at ' + formatDate(payload.api_probed_at)) : '';
-          var detail = payload.api_ok ? ('Patcherly API reachable' + when + cacheNote)
-                                      : ('Patcherly API unavailable' + when + (payload.api_error ? ' - ' + payload.api_error : ''));
-          setText(els.meta, detail + '. ' + (payload.message || 'Pair this site to run the full diagnostics.'));
+          setHTML(els.api, payload.api_ok ? badge(__('Reachable', 'patcherly'), 'ok') : badge(__('Unavailable', 'patcherly'), 'err'));
+          var cacheNote = payload.api_cache_hit ? ' ' + __('(cached)', 'patcherly') : '';
+          var when = payload.api_probed_at ? (' (' + formatDate(payload.api_probed_at) + ')') : '';
+          var detail = payload.api_ok ? (__('Patcherly API reachable', 'patcherly') + when + cacheNote)
+                                      : (__('Patcherly API unavailable', 'patcherly') + when + (payload.api_error ? ' - ' + payload.api_error : ''));
+          setText(els.meta, detail + '. ' + (payload.message || __('Pair this site to run the full diagnostics.', 'patcherly')));
         } else {
           // No probe was requested this round (auto-load) - leave API as the
           // server-rendered " - " and surface the helpful "click Refresh" hint
           // in the meta line.
           setText(els.api, ' - ');
-          setText(els.meta, payload && payload.message ? payload.message : 'Not connected. Use Connect with Patcherly on Home.');
+          setText(els.meta, payload && payload.message ? payload.message : __('Not connected. Use Connect with Patcherly on Home.', 'patcherly'));
         }
       }
 
@@ -422,11 +445,11 @@
         if (isRefreshing) return;
         isRefreshing = true;
         var isManual = !!(opts && opts.manual);
-        if (!serverUrl){ setText(els.meta, 'No Patcherly Server URL configured.'); isRefreshing = false; return; }
+        if (!serverUrl){ setText(els.meta, __('No Patcherly Server URL configured.', 'patcherly')); isRefreshing = false; return; }
         // Every check goes through admin-ajax → ajax_smart_connect; never directly to the Patcherly
         // host. Pinned by tests/test-no-phone-home-before-pairing.php.
         if (typeof ajaxurl === 'undefined') {
-          setText(els.meta, 'WordPress admin-ajax not available.');
+          setText(els.meta, __('WordPress admin-ajax not available.', 'patcherly'));
           isRefreshing = false;
           return;
         }
@@ -434,7 +457,7 @@
         // site - the PHP-rendered "Not connected. Use the Connect button…"
         // hint is more useful than a transient "Connecting…" flicker.
         if (initialPaired || isManual) {
-          setText(els.meta, 'Connecting…');
+          setText(els.meta, __('Connecting…', 'patcherly'));
         }
         try{
           // Manual click opts in to a public /health/summary probe so the
@@ -452,8 +475,8 @@
 
           if (j.success === false) {
             if (j.step === 'auth_incomplete') {
-              setHTML(els.oauth, badge('Connection unverified', 'warn'));
-              setText(els.meta, j.message || 'Refresh status on Home.');
+              setHTML(els.oauth, badge(__('Connection unverified', 'patcherly'), 'warn'));
+              setText(els.meta, j.message || __('Refresh status on Home.', 'patcherly'));
               if (window.PatcherlyHome) {
                 if (window.PatcherlyHome.renderMetricsStatusIncomplete) {
                   window.PatcherlyHome.renderMetricsStatusIncomplete();
@@ -479,14 +502,14 @@
               }
               return;
             }
-            throw new Error(j.message || 'Connection failed');
+            throw new Error(j.message || __('Connection failed', 'patcherly'));
           }
 
           var data = j.data || j;
 
           if (!data.tenant_id && initialPaired) {
-            setHTML(els.oauth, badge('Connection unverified', 'warn'));
-            setText(els.meta, 'Refresh status on Home.');
+            setHTML(els.oauth, badge(__('Connection unverified', 'patcherly'), 'warn'));
+            setText(els.meta, __('Refresh status on Home.', 'patcherly'));
             if (window.PatcherlyHome) {
               if (window.PatcherlyHome.renderMetricsStatusIncomplete) {
                 window.PatcherlyHome.renderMetricsStatusIncomplete();
@@ -502,7 +525,7 @@
           }
 
           // API reachability - single boolean from the server.
-          setHTML(els.api, data.api_ok ? badge('Reachable', 'ok') : badge('Unavailable', 'err'));
+          setHTML(els.api, data.api_ok ? badge(__('Reachable', 'patcherly'), 'ok') : badge(__('Unavailable', 'patcherly'), 'err'));
 
           // Plugin version vs latest released. data.plugin_version is
           // injected server-side in ajax_smart_connect (the API itself
@@ -531,8 +554,8 @@
           // HMAC signing - always on; we keep the row as a
           // visible reassurance to operators auditing the security posture.
           setHTML(els.hmac, data.hmac_enabled === false
-            ? badge('Disabled', 'err')
-            : badge('Enabled', 'ok'));
+            ? badge(__('Disabled', 'patcherly'), 'err')
+            : badge(__('Enabled', 'patcherly'), 'ok'));
 
           // Workspace + Target. Workspace mirrors the Target cell's badge
           // treatment for visual parity (operators were asking "is this
@@ -563,7 +586,7 @@
 
           var targetLabel;
           if (data.target_status === 'removed') {
-            targetLabel = (data.target_name ? String(data.target_name) + ' ' : '') + '(removed on Patcherly)';
+            targetLabel = (data.target_name ? String(data.target_name) + ' ' : '') + __('(removed on Patcherly)', 'patcherly');
             setHTML(els.target, badge(targetLabel, 'err'));
           } else if (data.target_name) {
             targetLabel = String(data.target_name);
@@ -622,7 +645,7 @@
           // Dry-run: red Enabled badge only when ON; OFF shows em dash (no green Disabled).
           if (els.dryRun) {
             if (data.dry_run === true) {
-              setHTML(els.dryRun, badge('Enabled', 'err'));
+              setHTML(els.dryRun, badge(__('Enabled', 'patcherly'), 'err'));
             } else if (initialPaired || data.target_id != null) {
               setText(els.dryRun, ' - ');
             }
@@ -640,8 +663,8 @@
             entitled: data.entitlement_advanced_error_monitoring === true,
             customizeUrl: buildFocusActionUrl(focusUrl, 'log-paths'),
             upgradeUrl: upgradeUrl,
-            customizeTitle: 'Customize monitored logs for this site',
-            upgradeTitle: 'Requires advanced_error_monitoring (Core, Pro). Upgrade to customize monitored logs.'
+            customizeTitle: __('Customize monitored logs for this site', 'patcherly'),
+            upgradeTitle: __('Requires advanced_error_monitoring (Core, Pro). Upgrade to customize monitored logs.', 'patcherly')
           });
 
           var excluded = Array.isArray(data.exclude_paths) ? data.exclude_paths : [];
@@ -649,8 +672,8 @@
             entitled: true,
             customizeUrl: buildFocusActionUrl(focusUrl, 'monitoring-exclusions'),
             upgradeUrl: upgradeUrl,
-            customizeTitle: 'Customize monitoring exclusion paths for this site',
-            upgradeTitle: 'Upgrade to unlock'
+            customizeTitle: __('Customize monitoring exclusion paths for this site', 'patcherly'),
+            upgradeTitle: __('Upgrade to unlock', 'patcherly')
           });
 
           var patchPaths = mergeUniquePaths(data.patch_exclude_defaults, data.patch_exclude_paths);
@@ -658,8 +681,8 @@
             entitled: data.entitlement_advanced_fixes === true,
             customizeUrl: buildFocusActionUrl(focusUrl, 'patch-exclusions'),
             upgradeUrl: upgradeUrl,
-            customizeTitle: 'Customize patch-only exclusion paths for this site',
-            upgradeTitle: 'Requires advanced_fixes (Core, Pro). Upgrade to customize patch exclusion paths.'
+            customizeTitle: __('Customize patch-only exclusion paths for this site', 'patcherly'),
+            upgradeTitle: __('Requires advanced_fixes (Core, Pro). Upgrade to customize patch exclusion paths.', 'patcherly')
           });
 
           window.__PATCHERLY_TENANT_ID__ = (data.tenant_id != null ? String(data.tenant_id) : (window.__PATCHERLY_TENANT_ID__ || null));
@@ -691,16 +714,17 @@
             }
           }
 
-          var successMsg = 'Connected successfully';
+          var successMsg = __('Connected successfully', 'patcherly');
           if (j.step === 'connected' && j.message) successMsg = j.message;
-          setText(els.meta, successMsg + ' at ' + (new Date()).toLocaleString());
+          /* translators: 1: status message, 2: date and time */
+          setText(els.meta, sprintf(__('%1$s at %2$s', 'patcherly'), successMsg, (new Date()).toLocaleString()));
         }catch(e){
-          var errorMsg = 'Check failed';
+          var errorMsg = __('Check failed', 'patcherly');
           if (e && e.message) {
-            if (e.message.indexOf('503') !== -1) errorMsg = 'Service unavailable';
-            else if (e.message.indexOf('502') !== -1) errorMsg = 'Bad gateway';
-            else if (e.message.indexOf('504') !== -1) errorMsg = 'Gateway timeout';
-            else if (e.message.indexOf('Failed to fetch') !== -1 || e.message.indexOf('NetworkError') !== -1) errorMsg = 'Connection failed';
+            if (e.message.indexOf('503') !== -1) errorMsg = __('Service unavailable', 'patcherly');
+            else if (e.message.indexOf('502') !== -1) errorMsg = __('Bad gateway', 'patcherly');
+            else if (e.message.indexOf('504') !== -1) errorMsg = __('Gateway timeout', 'patcherly');
+            else if (e.message.indexOf('Failed to fetch') !== -1 || e.message.indexOf('NetworkError') !== -1) errorMsg = __('Connection failed', 'patcherly');
             else errorMsg = e.message;
           }
           // Preserve the unpaired-state placeholders on transport failure -
@@ -709,8 +733,9 @@
           if (initialPaired) {
             clearTable();
           }
-          setHTML(els.api, badge('Unavailable', 'err'));
-          setText(els.meta, 'Check failed at ' + (new Date()).toLocaleString() + ': ' + errorMsg);
+          setHTML(els.api, badge(__('Unavailable', 'patcherly'), 'err'));
+          /* translators: 1: date and time, 2: error message */
+          setText(els.meta, sprintf(__('Check failed at %1$s: %2$s', 'patcherly'), (new Date()).toLocaleString(), errorMsg));
         } finally { isRefreshing = false; }
       }
 

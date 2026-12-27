@@ -147,29 +147,11 @@ if (!function_exists('patcherly_demo_enqueue_assets')) {
             $ver('demo/assets/css/patcherly-demo.css')
         );
         // Shared PatcherlyFormat helper - same status labels/badges as the real Errors page.
-        wp_enqueue_script(
-            'patcherly-format',
-            $base . 'assets/js/patcherly-format.js',
-            [],
-            $ver('assets/js/patcherly-format.js'),
-            true
-        );
+        Patcherly_Connector_Plugin::enqueue_admin_script('patcherly-format', 'assets/js/patcherly-format.js');
         wp_localize_script('patcherly-format', 'PATCHERLY_FORMAT', Patcherly_Connector_Plugin::build_format_i18n());
         // Same list UI module as the real Errors page (rows, panel, dialogs, toasts).
-        wp_enqueue_script(
-            'patcherly-errors-ui',
-            $base . 'assets/js/patcherly-errors-ui.js',
-            ['patcherly-format'],
-            $ver('assets/js/patcherly-errors-ui.js'),
-            true
-        );
-        wp_enqueue_script(
-            'patcherly-demo',
-            $base . 'demo/assets/js/patcherly-demo.js',
-            ['patcherly-errors-ui'],
-            $ver('demo/assets/js/patcherly-demo.js'),
-            true
-        );
+        Patcherly_Connector_Plugin::enqueue_admin_script('patcherly-errors-ui', 'assets/js/patcherly-errors-ui.js', ['patcherly-format']);
+        Patcherly_Connector_Plugin::enqueue_admin_script('patcherly-demo', 'demo/assets/js/patcherly-demo.js', ['patcherly-errors-ui']);
         $server_url = (string) get_option('patcherly_server_url', '');
         $dashboard_url = class_exists('Patcherly_Connector_Plugin')
             ? Patcherly_Connector_Plugin::derive_dashboard_url($server_url)

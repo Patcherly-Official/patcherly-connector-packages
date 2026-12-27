@@ -40,9 +40,14 @@ foreach ([$plugin, $errJs, $fmtJs, $css, $demoPhp, $demoJs, $demoCss, $uiJs] as 
     if (!is_file($f)) { errors_demo_ui_fail("Missing file: {$f}"); }
 }
 $pluginSrc  = file_get_contents($plugin);
-$errSrc     = file_get_contents($errJs);
-$fmtSrc     = file_get_contents($fmtJs);
-$uiSrc      = file_get_contents($uiJs);
+/** JS source with `__('text', 'patcherly')` reduced to 'text', so the checks below read the copy itself. */
+function js_source_without_i18n(string $path): string {
+    return (string) preg_replace("/\\b__\\(((['\"])(?:(?!\\2)[^\\\\]|\\\\.)*\\2), 'patcherly'\\)/", '$1', (string) file_get_contents($path));
+}
+
+$errSrc     = js_source_without_i18n($errJs);
+$fmtSrc     = js_source_without_i18n($fmtJs);
+$uiSrc      = js_source_without_i18n($uiJs);
 $cssSrc     = file_get_contents($css);
 
 /* ── 0. Connector CSS must parse (balanced braces) ─────────────────── */
@@ -63,7 +68,7 @@ if (strpos($cssSrc, '.patcherly-info-tip') === false || strpos($cssSrc, '.patche
 }
 
 $demoPhpSrc = file_get_contents($demoPhp);
-$demoJsSrc  = file_get_contents($demoJs);
+$demoJsSrc  = js_source_without_i18n($demoJs);
 
 /* ── 1. Status badge tooltips ───────────────────────────────────────── */
 if (strpos($fmtSrc, 'STATUS_TOOLTIPS') === false) {
@@ -314,10 +319,13 @@ if (strpos($demoJsSrc, "storage: window.sessionStorage, key: 'patcherly_demo_col
     errors_demo_ui_fail('patcherly-demo.js must persist column prefs in sessionStorage (the demo contract forbids localStorage).');
 }
 // Status tabs mirror dashboard lib/errors/errorStatus.ts ErrorStatusGroup.
-foreach (["needs: 'Needs action'", "resolved: 'Resolved'", "ignored: 'Ignored & excluded'", "all: 'All'"] as $label) {
-    if (strpos($uiSrc, $label) === false) {
-        errors_demo_ui_fail("patcherly-errors-ui.js status tabs must include {$label}.");
+foreach (['needs' => 'Needs action', 'resolved' => 'Resolved', 'ignored' => 'Ignored & excluded', 'all' => 'All'] as $group => $label) {
+    if (!preg_match("/'group_{$group}'\\s*=> __\\('" . preg_quote($label, '/') . "', 'patcherly'\\)/", $pluginSrc)) {
+        errors_demo_ui_fail("build_errors_ui_i18n() must label the {$group} status tab '{$label}'.");
     }
+}
+if (strpos($uiSrc, "STATUS_GROUPS = ['needs', 'resolved', 'ignored', 'all']") === false || strpos($uiSrc, "t('group_' + group") === false) {
+    errors_demo_ui_fail('patcherly-errors-ui.js status tabs must use the group_* labels from PHP.');
 }
 if (strpos($uiSrc, 'RESOLVED_STATUSES = { fixed: 1, dismissed: 1, manual: 1 }') === false
     || strpos($uiSrc, 'IGNORED_STATUSES = { ignored: 1, excluded: 1 }') === false) {
@@ -475,7 +483,7 @@ if (strpos($fmtSrc, 'legendCopy') === false || strpos($fmtSrc, 'PATCHERLY_FORMAT
 if (strpos($errSrc, "showToast('Error deleted.', 'success')") === false) {
     errors_demo_ui_fail('Single-row delete must call showToast() with a success message after the row is removed.');
 }
-if (!preg_match('/errors deleted\.[\'"]\s*\)?\s*,\s*[\'"]success[\'"]/', $errSrc)) {
+if (!preg_match('/errors deleted\.[^;]*, \'success\'\);/', $errSrc)) {
     errors_demo_ui_fail('Bulk delete must call showToast() with a success message reporting how many errors were deleted.');
 }
 if (!preg_match("/showToast\([^)]*,\s*'error'\)/", $errSrc)) {

@@ -19,48 +19,49 @@
  */
 (function (global) {
   if (global.PatcherlyFormat) return;
+  var __ = wp.i18n.__, _n = wp.i18n._n, sprintf = wp.i18n.sprintf;
 
   // Pretty labels for every canonical status the server can emit. Keep the
   // copy short - these render inside table cells alongside the message.
   var STATUS_LABELS = {
-    pending:                 'Pending',
-    pending_analysis:        'Pending analysis',
-    analysis_failed:         'Analysis failed',
-    analyzed:                'Analyzed',
-    awaiting_approval:       'Ready to Patch',
-    manual_review_required:  'Manual review',
-    approved:                'Approved',
-    applying:                'Applying',
-    fixed:                   'Patched',
-    failed:                  'Apply failed',
-    rolling_back:            'Rolling back',
-    rolled_back:             'Rolled back',
-    rollback_failed:         'Rollback failed',
-    dismissed:               'Dismissed',
-    ignored:                 'Ignored',
-    excluded:                'Excluded',
-    manual:                  'Manual'
+    pending:                 __('Pending', 'patcherly'),
+    pending_analysis:        __('Pending analysis', 'patcherly'),
+    analysis_failed:         __('Analysis failed', 'patcherly'),
+    analyzed:                __('Analyzed', 'patcherly'),
+    awaiting_approval:       __('Ready to Patch', 'patcherly'),
+    manual_review_required:  __('Manual review', 'patcherly'),
+    approved:                __('Approved', 'patcherly'),
+    applying:                __('Applying', 'patcherly'),
+    fixed:                   __('Patched', 'patcherly'),
+    failed:                  __('Apply failed', 'patcherly'),
+    rolling_back:            __('Rolling back', 'patcherly'),
+    rolled_back:             __('Rolled back', 'patcherly'),
+    rollback_failed:         __('Rollback failed', 'patcherly'),
+    dismissed:               __('Dismissed', 'patcherly'),
+    ignored:                 __('Ignored', 'patcherly'),
+    excluded:                __('Excluded', 'patcherly'),
+    manual:                  __('Manual', 'patcherly')
   };
 
   // One-sentence tooltip per status - rendered via the badge `title` attribute.
   var STATUS_TOOLTIPS = {
-    pending:                 'Detected by Patcherly - waiting to be analysed by the AI.',
-    pending_analysis:        'Queued for AI analysis: Patcherly will analyse this shortly.',
-    analysis_failed:         "The AI couldn't analyse this one after automatic retries - click Retry analysis to try again.",
-    analyzed:                'Analysis finished. Check disposition badges for Insufficient context, Not patchable, Bad patch, or Source changed.',
-    awaiting_approval:       'A draft patch is ready - review it, then click Approve patch in the row actions to apply.',
-    manual_review_required:  'Patcherly wants a human eye on this one before applying any patch.',
-    approved:                'Approved: Patcherly will apply this patch on the next pass.',
-    applying:                'The drafted patch is being written to your code right now.',
-    fixed:                   'Patch applied successfully. A pre-apply backup stays on your server for rollback.',
-    failed:                  "Applying the patch failed - your code wasn't changed.",
-    rolling_back:            'Patcherly is restoring the pre-apply backup right now.',
-    rolled_back:             'Backup restored - your code is back to its pre-patch state.',
-    rollback_failed:         "Rollback didn't complete - your code wasn't reverted.",
-    dismissed:               'Read-only status - use Hide or Reject patch on new errors.',
-    ignored:                 'Hidden from the default view (Hide or reject-not-needed). Unignore to restore to pending.',
-    excluded:                'Excluded by a path rule or memory/OOM policy: Patcherly skips this one.',
-    manual:                  'Read-only status: Mark as manually patched writes Patched.'
+    pending:                 __('Detected by Patcherly - waiting to be analysed by the AI.', 'patcherly'),
+    pending_analysis:        __('Queued for AI analysis: Patcherly will analyse this shortly.', 'patcherly'),
+    analysis_failed:         __("The AI couldn't analyse this one after automatic retries - click Retry analysis to try again.", 'patcherly'),
+    analyzed:                __('Analysis finished. Check disposition badges for Insufficient context, Not patchable, Bad patch, or Source changed.', 'patcherly'),
+    awaiting_approval:       __('A draft patch is ready - review it, then click Apply patch to apply it.', 'patcherly'),
+    manual_review_required:  __('Patcherly wants a human eye on this one before applying any patch.', 'patcherly'),
+    approved:                __('Approved: Patcherly will apply this patch on the next pass.', 'patcherly'),
+    applying:                __('The drafted patch is being written to your code right now.', 'patcherly'),
+    fixed:                   __('Patch applied successfully. A pre-apply backup stays on your server for rollback.', 'patcherly'),
+    failed:                  __("Applying the patch failed - your code wasn't changed.", 'patcherly'),
+    rolling_back:            __('Patcherly is restoring the pre-apply backup right now.', 'patcherly'),
+    rolled_back:             __('Backup restored - your code is back to its pre-patch state.', 'patcherly'),
+    rollback_failed:         __("Rollback didn't complete - your code wasn't reverted.", 'patcherly'),
+    dismissed:               __('Read-only status - use Hide or Reject patch on new errors.', 'patcherly'),
+    ignored:                 __('Hidden from the default view (Hide or reject-not-needed). Unignore to restore to pending.', 'patcherly'),
+    excluded:                __('Excluded by a path rule or memory/OOM policy: Patcherly skips this one.', 'patcherly'),
+    manual:                  __('Read-only status: Mark as manually patched writes Patched.', 'patcherly')
   };
 
   // Badge kind drives the colour pill in the status column. Buckets map to
@@ -87,14 +88,14 @@
 
   // Approved-row sub-states (mirror dashboard-next/lib/errorStatus.ts).
   var APPROVED_PHASE_LABELS = {
-    waiting:         'Waiting for connector',
-    dispatch_failed: 'Dispatch failed',
-    stalled:         'Apply stalled'
+    waiting:         __('Waiting for connector', 'patcherly'),
+    dispatch_failed: __('Dispatch failed', 'patcherly'),
+    stalled:         __('Apply stalled', 'patcherly')
   };
   var APPROVED_PHASE_TOOLTIPS = {
-    waiting:         'Patch approved - waiting for the connector to fetch and apply it.',
-    dispatch_failed: 'Apply dispatch failed - use Retry Patch to try again.',
-    stalled:         'Apply stalled - rescue ping failed or the connector is unreachable. Use Retry Patch.'
+    waiting:         __('Patch approved - waiting for the connector to fetch and apply it.', 'patcherly'),
+    dispatch_failed: __('Apply dispatch failed - use Retry Patch to try again.', 'patcherly'),
+    stalled:         __('Apply stalled - rescue ping failed or the connector is unreachable. Use Retry Patch.', 'patcherly')
   };
 
   var IN_FLIGHT_ERROR_STATUSES = {
@@ -156,10 +157,10 @@
   function formatStatusLabel(status, dispatch) {
     if (!status) return ' - ';
     if (status === 'applying' && isAwaitingPrMerge(dispatch)) {
-      return 'Awaiting PR merge';
+      return __('Awaiting PR merge', 'patcherly');
     }
     if (status === 'applying' && isApplyingAwaitingVerification(dispatch)) {
-      return 'Verifying patch';
+      return __('Verifying patch', 'patcherly');
     }
     if (status === 'approved' && dispatch) {
       return APPROVED_PHASE_LABELS[resolveApprovedApplyPhase(dispatch)];
@@ -174,7 +175,8 @@
     var iso = String(failure.retry_at);
     var at = Date.parse(/(Z|[+-]\d\d:?\d\d)$/.test(iso) ? iso : iso + 'Z');
     var minutes = Math.max(1, Math.ceil((at - Date.now()) / 60000));
-    return failure.what + ' Patcherly tries again by itself in about ' + minutes + ' minute' + (minutes === 1 ? '' : 's') + '.';
+    /* translators: %d: number of minutes */
+    return failure.what + ' ' + sprintf(_n('Patcherly tries again by itself in about %d minute.', 'Patcherly tries again by itself in about %d minutes.', minutes, 'patcherly'), minutes);
   }
   function formatStatusTooltip(status, dispatch) {
     if (status === 'applying' && isAwaitingPrMerge(dispatch)) {
@@ -182,13 +184,15 @@
       var url = dispatch && String(dispatch.github_pr_url || '').trim();
       if (url) {
         return num
-          ? ('Waiting for GitHub PR #' + num + ' to merge. Open: ' + url)
-          : ('Waiting for the GitHub pull request to merge. Open: ' + url);
+          /* translators: 1: pull request number, 2: pull request address */
+          ? sprintf(__('Waiting for GitHub PR #%1$s to merge. Open: %2$s', 'patcherly'), num, url)
+          /* translators: %s: pull request address */
+          : sprintf(__('Waiting for the GitHub pull request to merge. Open: %s', 'patcherly'), url);
       }
-      return 'Waiting for the GitHub pull request to merge.';
+      return __('Waiting for the GitHub pull request to merge.', 'patcherly');
     }
     if (status === 'applying' && isApplyingAwaitingVerification(dispatch)) {
-      return 'Patch is on your server: Patcherly is waiting for connector smoke-test confirmation.';
+      return __('Patch is on your server: Patcherly is waiting for connector smoke-test confirmation.', 'patcherly');
     }
     if (status === 'approved' && dispatch) {
       var phase = resolveApprovedApplyPhase(dispatch);
@@ -661,37 +665,37 @@
   var ACTION_LEGEND_GROUPS = [
     {
       id: 'row_button',
-      title: 'Next step in each row',
+      title: __('Next step in each row', 'patcherly'),
       items: [
-        { key: 'analyze', button: 'ai', label: 'Analyze with AI', description: 'Ask the AI to find the cause and write a patch.' },
-        { key: 'retry_analysis', button: 'ai', label: 'Retry analysis', description: 'Run the analysis again after it failed.' },
-        { key: 're_analyze', button: 'ai', label: 'Re-analyze', description: 'Ask for a better patch when the last one was wrong.' },
-        { key: 'preview_fix', button: 'success', label: 'Preview patch', description: 'See the exact code change, then apply it from the error panel.' },
-        { key: 'retry_apply', button: 'success', label: 'Retry Patch', description: 'Try applying again when it did not finish.' },
-        { key: 'rollback_fix', button: 'warning', label: 'Rollback patch', description: 'Undo the patch by restoring the backup taken before it.' },
-        { key: 'unignore', button: 'ghost', label: 'Unignore', description: 'Bring an ignored error back to the main list.' }
+        { key: 'analyze', button: 'ai', label: __('Analyze with AI', 'patcherly'), description: __('Ask the AI to find the cause and write a patch.', 'patcherly') },
+        { key: 'retry_analysis', button: 'ai', label: __('Retry analysis', 'patcherly'), description: __('Run the analysis again after it failed.', 'patcherly') },
+        { key: 're_analyze', button: 'ai', label: __('Re-analyze', 'patcherly'), description: __('Ask for a better patch when the last one was wrong.', 'patcherly') },
+        { key: 'preview_fix', button: 'success', label: __('Preview patch', 'patcherly'), description: __('See the exact code change, then apply it from the error panel.', 'patcherly') },
+        { key: 'retry_apply', button: 'success', label: __('Retry Patch', 'patcherly'), description: __('Try applying again when it did not finish.', 'patcherly') },
+        { key: 'rollback_fix', button: 'warning', label: __('Rollback patch', 'patcherly'), description: __('Undo the patch by restoring the backup taken before it.', 'patcherly') },
+        { key: 'unignore', button: 'ghost', label: __('Unignore', 'patcherly'), description: __('Bring an ignored error back to the main list.', 'patcherly') }
       ]
     },
     {
       id: 'row_icons',
-      title: 'Row icons',
+      title: __('Row icons', 'patcherly'),
       items: [
-        { key: 'open', icon: 'eye', variant: 'neutral', label: 'Click the row', description: 'Open the error panel: overview, analysis and patch.' },
-        { key: 'ignore', icon: 'x', variant: 'muted', label: 'Hide Error & Ignore', description: 'Hide it from the main list. Shown when you point at the row.' },
-        { key: 'delete', icon: 'trash', variant: 'muted', label: 'Delete', description: 'Remove an error that was never patched. Shown when you point at the row.' },
-        { key: 'in_progress', icon: 'loader', variant: 'success', busy: true, label: 'Working', description: 'Analysis, apply or rollback is running.' },
-        { key: 'waiting_for_connector', icon: 'clock', variant: 'success', waiting: 'pulse', label: 'Waiting', description: 'Approved: waiting for your site\u2019s connector to pick it up.' }
+        { key: 'open', icon: 'eye', variant: 'neutral', label: __('Click the row', 'patcherly'), description: __('Open the error panel: overview, analysis and patch.', 'patcherly') },
+        { key: 'ignore', icon: 'x', variant: 'muted', label: __('Hide Error & Ignore', 'patcherly'), description: __('Hide it from the main list. Shown when you point at the row.', 'patcherly') },
+        { key: 'delete', icon: 'trash', variant: 'muted', label: __('Delete', 'patcherly'), description: __('Remove an error that was never patched. Shown when you point at the row.', 'patcherly') },
+        { key: 'in_progress', icon: 'loader', variant: 'success', busy: true, label: __('Working', 'patcherly'), description: __('Analysis, apply or rollback is running.', 'patcherly') },
+        { key: 'waiting_for_connector', icon: 'clock', variant: 'success', waiting: 'pulse', label: __('Waiting', 'patcherly'), description: __('Approved: waiting for your site\u2019s connector to pick it up.', 'patcherly') }
       ]
     },
     {
       id: 'panel',
-      title: 'Error panel',
+      title: __('Error panel', 'patcherly'),
       items: [
-        { key: 'approve_fix', button: 'primary', icon: 'check', label: 'Apply patch', description: 'Apply the patch on your site, or open a GitHub pull request when Repo PRs are on.' },
-        { key: 'reject_patch_close', button: 'danger', icon: 'x', label: 'Reject patch', description: 'Turn the patch down.' },
-        { key: 'mark_fixed', button: 'warning', icon: 'hand', label: 'Mark as manually patched', description: 'Close it because you fixed it yourself.' },
-        { key: 'ignore_error', button: 'ghost', icon: 'x', label: 'Ignore error', description: 'Hide a pending error from the main list.' },
-        { key: 'delete_error', button: 'danger', icon: 'trash', label: 'Delete error', description: 'Remove an error that was never patched.' }
+        { key: 'approve_fix', button: 'primary', icon: 'check', label: __('Apply patch', 'patcherly'), description: __('Apply the patch on your site, or open a GitHub pull request when Repo PRs are on.', 'patcherly') },
+        { key: 'reject_patch_close', button: 'danger', icon: 'x', label: __('Reject patch', 'patcherly'), description: __('Turn the patch down.', 'patcherly') },
+        { key: 'mark_fixed', button: 'warning', icon: 'hand', label: __('Mark as manually patched', 'patcherly'), description: __('Close it because you fixed it yourself.', 'patcherly') },
+        { key: 'ignore_error', button: 'ghost', icon: 'x', label: __('Ignore error', 'patcherly'), description: __('Hide a pending error from the main list.', 'patcherly') },
+        { key: 'delete_error', button: 'danger', icon: 'trash', label: __('Delete error', 'patcherly'), description: __('Remove an error that was never patched.', 'patcherly') }
       ]
     }
   ];
@@ -734,6 +738,11 @@
     return (v != null && String(v).trim()) ? String(v) : fallback;
   }
 
+  function uiText(key, fallback) {
+    var ui = (global.PATCHERLY_FORMAT && global.PATCHERLY_FORMAT.errorsUi) || {};
+    return ui[key] || fallback;
+  }
+
   /** One legend section: heading + "badge or icon | meaning" rows. */
   function legendSectionHtml(title, rowsHtml) {
     return '<section class="patcherly-legend-section">'
@@ -774,7 +783,7 @@
       });
       html += legendSectionHtml(group.title, rows);
     });
-    html += legendHelpFooter('https://help.patcherly.com/error-management/approving-fixes/', 'Approving patches in Help');
+    html += legendHelpFooter('https://help.patcherly.com/error-management/approving-fixes/', __('Approving patches in Help', 'patcherly'));
     return html + '</div>';
   }
 
@@ -782,57 +791,57 @@
   var STATUS_LEGEND_COLUMNS = [
     {
       id: 'detect',
-      title: 'Detect and analyze',
+      title: __('Detect and analyze', 'patcherly'),
       entries: [
-        { key: 'pending', status: 'pending', blurb: 'Found on your site, waiting for AI analysis.' },
-        { key: 'pending_analysis', status: 'pending_analysis', blurb: 'In the queue for AI analysis.' },
-        { key: 'analysis_retrying', status: 'pending_analysis', flag: 'analysis_retrying', blurb: 'The analysis hit a temporary problem. Patcherly retries it on its own and the badge counts the tries.' },
-        { key: 'analyzed', status: 'analyzed', blurb: 'AI analysis finished. When there is no patch, a second badge says why.' },
-        { key: 'insufficient_context', status: 'analyzed', flag: 'insufficient_context', blurbKey: 'insufficient_context_blurb', blurb: 'The AI needs more source code. Use Provide materials on your dashboard to paste the files it asked for.' },
-        { key: 'not_patchable', status: 'analyzed', flag: 'not_patchable', blurbKey: 'not_patchable_blurb', blurb: 'The AI could not write a safe patch. Fix it yourself, then Mark fixed or Delete.' },
-        { key: 'bad_patch', status: 'analyzed', flag: 'bad_patch', blurbKey: 'bad_patch_blurb', blurb: 'The patch was rejected as wrong. Re-analyze for a better one.' },
-        { key: 'source_changed', status: 'analyzed', flag: 'source_changed', blurbKey: 'source_changed_blurb', blurb: 'The code changed since the error was logged. Mark fixed if that solved it, or Delete.' },
-        { key: 'stale_patch', status: 'analyzed', flag: 'stale_patch', blurbKey: 'stale_patch_blurb', blurb: 'The file changed after the patch was written, so it can\u2019t be applied. Mark fixed or Delete.' },
-        { key: 'awaiting_approval', status: 'awaiting_approval', blurb: 'A patch is ready. Review it, then approve to apply.' },
-        { key: 'analysis_failed', status: 'analysis_failed', blurb: 'The AI could not analyze it. Use Retry analysis.' },
-        { key: 'manual_review_required', status: 'manual_review_required', blurb: 'Needs your decision before anything is applied.' }
+        { key: 'pending', status: 'pending', blurb: __('Found on your site, waiting for AI analysis.', 'patcherly') },
+        { key: 'pending_analysis', status: 'pending_analysis', blurb: __('In the queue for AI analysis.', 'patcherly') },
+        { key: 'analysis_retrying', status: 'pending_analysis', flag: 'analysis_retrying', blurb: __('The analysis hit a temporary problem. Patcherly retries it on its own and the badge counts the tries.', 'patcherly') },
+        { key: 'analyzed', status: 'analyzed', blurb: __('AI analysis finished. When there is no patch, a second badge says why.', 'patcherly') },
+        { key: 'insufficient_context', status: 'analyzed', flag: 'insufficient_context', blurbKey: 'insufficient_context_blurb', blurb: __('The AI needs more source code. Use Provide materials on your dashboard to paste the files it asked for.', 'patcherly') },
+        { key: 'not_patchable', status: 'analyzed', flag: 'not_patchable', blurbKey: 'not_patchable_blurb', blurb: __('The AI could not write a safe patch. Fix it yourself, then Mark fixed or Delete.', 'patcherly') },
+        { key: 'bad_patch', status: 'analyzed', flag: 'bad_patch', blurbKey: 'bad_patch_blurb', blurb: __('The patch was rejected as wrong. Re-analyze for a better one.', 'patcherly') },
+        { key: 'source_changed', status: 'analyzed', flag: 'source_changed', blurbKey: 'source_changed_blurb', blurb: __('The code changed since the error was logged. Mark fixed if that solved it, or Delete.', 'patcherly') },
+        { key: 'stale_patch', status: 'analyzed', flag: 'stale_patch', blurbKey: 'stale_patch_blurb', blurb: __('The file changed after the patch was written, so it can\u2019t be applied. Mark fixed or Delete.', 'patcherly') },
+        { key: 'awaiting_approval', status: 'awaiting_approval', blurb: __('A patch is ready. Review it, then approve to apply.', 'patcherly') },
+        { key: 'analysis_failed', status: 'analysis_failed', blurb: __('The AI could not analyze it. Use Retry analysis.', 'patcherly') },
+        { key: 'manual_review_required', status: 'manual_review_required', blurb: __('Needs your decision before anything is applied.', 'patcherly') }
       ]
     },
     {
       id: 'apply',
-      title: 'Apply',
+      title: __('Apply', 'patcherly'),
       entries: [
-        { key: 'approved_waiting', status: 'approved', dispatch: { apply_dispatch_ok: true }, blurb: 'Approved, waiting for your site\u2019s connector to pick it up.' },
-        { key: 'applying', status: 'applying', blurb: 'The patch is being written on your server.' },
-        { key: 'applying_verifying', status: 'applying', dispatch: { executed_at: '1970-01-01T00:00:00Z', backup_path: 'backup' }, blurb: 'The patch is on your server. Waiting for the connector to confirm the site still works.' },
-        { key: 'awaiting_pr_merge', status: 'applying', dispatch: { apply_dispatch_channel: 'github_pr' }, blurb: 'A GitHub pull request is open. Merge it to apply the patch.' },
-        { key: 'fixed', status: 'fixed', blurb: 'The patch was applied.' },
-        { key: 'manually_fixed', status: 'fixed', flag: 'manually_fixed', blurb: 'Closed as fixed by you.' },
-        { key: 'approved_dispatch_failed', status: 'approved', dispatch: { apply_dispatch_ok: false }, blurb: 'Could not reach the connector. Use Retry patch.' },
-        { key: 'approved_stalled', status: 'approved', dispatch: { apply_stalled_at: '1970-01-01T00:00:00Z' }, blurb: 'The connector did not answer in time. Use Retry patch.' },
-        { key: 'failed', status: 'failed', blurb: 'Applying failed. Your code was not changed.' }
+        { key: 'approved_waiting', status: 'approved', dispatch: { apply_dispatch_ok: true }, blurb: __('Approved, waiting for your site\u2019s connector to pick it up.', 'patcherly') },
+        { key: 'applying', status: 'applying', blurb: __('The patch is being written on your server.', 'patcherly') },
+        { key: 'applying_verifying', status: 'applying', dispatch: { executed_at: '1970-01-01T00:00:00Z', backup_path: 'backup' }, blurb: __('The patch is on your server. Waiting for the connector to confirm the site still works.', 'patcherly') },
+        { key: 'awaiting_pr_merge', status: 'applying', dispatch: { apply_dispatch_channel: 'github_pr' }, blurb: __('A GitHub pull request is open. Merge it to apply the patch.', 'patcherly') },
+        { key: 'fixed', status: 'fixed', blurb: __('The patch was applied.', 'patcherly') },
+        { key: 'manually_fixed', status: 'fixed', flag: 'manually_fixed', blurb: __('Closed as fixed by you.', 'patcherly') },
+        { key: 'approved_dispatch_failed', status: 'approved', dispatch: { apply_dispatch_ok: false }, blurb: __('Could not reach the connector. Use Retry patch.', 'patcherly') },
+        { key: 'approved_stalled', status: 'approved', dispatch: { apply_stalled_at: '1970-01-01T00:00:00Z' }, blurb: __('The connector did not answer in time. Use Retry patch.', 'patcherly') },
+        { key: 'failed', status: 'failed', blurb: __('Applying failed. Your code was not changed.', 'patcherly') }
       ]
     },
     {
       id: 'rollback',
-      title: 'Rollback',
+      title: __('Rollback', 'patcherly'),
       entries: [
-        { key: 'rolling_back', status: 'rolling_back', blurb: 'Restoring the backup taken before the patch.' },
-        { key: 'rolled_back', status: 'rolled_back', blurb: 'Backup restored. Your code is back as it was.' },
-        { key: 'rollback_failed', status: 'rollback_failed', blurb: 'The backup could not be restored. Check the site.' }
+        { key: 'rolling_back', status: 'rolling_back', blurb: __('Restoring the backup taken before the patch.', 'patcherly') },
+        { key: 'rolled_back', status: 'rolled_back', blurb: __('Backup restored. Your code is back as it was.', 'patcherly') },
+        { key: 'rollback_failed', status: 'rollback_failed', blurb: __('The backup could not be restored. Check the site.', 'patcherly') }
       ]
     },
     {
       id: 'other',
-      title: 'Other',
+      title: __('Other', 'patcherly'),
       entries: [
-        { key: 'suspicious', flag: 'suspicious', blurb: 'Quarantined: the error looked unsafe for the AI (possible prompt injection). Do not apply.' },
-        { key: 'ignored', status: 'ignored', blurb: 'Hidden from the main list.' },
-        { key: 'patch_not_needed', status: 'ignored', flag: 'patch_not_needed', blurb: 'You rejected the patch as not needed. It stays in the Ignored list.' },
+        { key: 'suspicious', flag: 'suspicious', blurb: __('Quarantined: the error looked unsafe for the AI (possible prompt injection). Do not apply.', 'patcherly') },
+        { key: 'ignored', status: 'ignored', blurb: __('Hidden from the main list.', 'patcherly') },
+        { key: 'patch_not_needed', status: 'ignored', flag: 'patch_not_needed', blurb: __('You rejected the patch as not needed. It stays in the Ignored list.', 'patcherly') },
         {
           key: 'excluded',
           status: 'excluded',
-          blurb: 'Skipped by a path rule or a memory limit rule, so it is not analyzed. Hover the badge for the cause.'
+          blurb: __('Skipped by a path rule or a memory limit rule, so it is not analyzed. Hover the badge for the cause.', 'patcherly')
         },
         // Legacy dismissed/manual omitted from legend; labels remain for old-row badges.
       ]
@@ -843,7 +852,9 @@
   function statusLegendBadgeHtml(entry) {
     var badgeHtml;
     if (entry.flag === 'suspicious') {
-      badgeHtml = '<span class="patcherly-status-badge patcherly-status-badge--err" title="Quarantined - prompt-injection markers detected; patch must not be applied">Suspicious</span>';
+      badgeHtml = '<span class="patcherly-status-badge patcherly-status-badge--err" title="'
+        + escHtml(uiText('suspicious_title', __('Quarantined - prompt-injection markers detected; patch must not be applied', 'patcherly')))
+        + '">' + escHtml(uiText('suspicious', __('Suspicious', 'patcherly'))) + '</span>';
     } else if (entry.flag === 'patch_not_needed') {
       badgeHtml = statusBadgeHtml('ignored')
         + ' '
@@ -910,7 +921,7 @@
       });
       html += legendSectionHtml(col.title, rows);
     });
-    html += legendHelpFooter('https://help.patcherly.com/error-management/understanding-errors/', 'Error statuses in Help');
+    html += legendHelpFooter('https://help.patcherly.com/error-management/understanding-errors/', __('Error statuses in Help', 'patcherly'));
     return html + '</div>';
   }
 
@@ -1048,14 +1059,15 @@
     var n = Number(error.analysis_retry_count);
     var max = Number(error.analysis_retry_max);
     if (isFinite(n) && n > 0 && isFinite(max) && max > 0) {
-      return 'Retrying analysis (' + n + '/' + max + ')';
+      /* translators: 1: attempt number, 2: maximum number of attempts */
+      return sprintf(__('Retrying analysis (%1$s/%2$s)', 'patcherly'), n, max);
     }
-    return 'Retrying analysis';
+    return __('Retrying analysis', 'patcherly');
   }
   function analysisRetryOverdueHint(error) {
     error = error || {};
     if (!error.analysis_retry_overdue) return '';
-    return 'Automatic retry is overdue: Patcherly will re-enqueue shortly. Use Retry analysis to run now.';
+    return __('Automatic retry is overdue: Patcherly will re-enqueue shortly. Use Retry analysis to run now.', 'patcherly');
   }
   function excludedPathRuleLine(error) {
     error = error || {};
@@ -1063,18 +1075,19 @@
     var slug = String(error.excluded_reason || '').trim();
     var reason = String(error.excluded_reason_display || error.excluded_reason || '').trim();
     if (!reason) return '';
-    var line = (slug === 'memory' ? 'Excluded: ' : 'Path rule: ') + reason;
+    /* translators: %s: why the error was excluded */
+    var line = sprintf(slug === 'memory' ? __('Excluded: %s', 'patcherly') : __('Path rule: %s', 'patcherly'), reason);
     if (error.excluded_path) line += ' - ' + String(error.excluded_path);
     var tip = String(error.cause_class_display || '').trim();
     if (tip) line += ' - ' + tip;
     return line;
   }
   var CAUSE_CLASS_BADGE_LABELS = {
-    schema_mismatch: 'Schema mismatch',
-    db_connection: 'DB connection',
-    disk_or_io: 'Disk / IO',
-    memory: 'Out of memory',
-    timeout: 'Timeout'
+    schema_mismatch: __('Schema mismatch', 'patcherly'),
+    db_connection: __('DB connection', 'patcherly'),
+    disk_or_io: __('Disk / IO', 'patcherly'),
+    memory: __('Out of memory', 'patcherly'),
+    timeout: __('Timeout', 'patcherly')
   };
   function causeClassBadgeHtml(error) {
     error = error || {};
@@ -1083,7 +1096,7 @@
     if (!tip) return '';
     var label =
       CAUSE_CLASS_BADGE_LABELS[String(error.cause_class || '').trim()] ||
-      dText('cause_tip', 'Cause tip');
+      dText('cause_tip', __('Cause tip', 'patcherly'));
     var attrs = 'class="patcherly-status-badge patcherly-status-badge--warn"';
     attrs += ' title="' + escHtml(tip) + '"';
     attrs += ' aria-label="' + escHtml(label + ' - ' + tip) + '"';
@@ -1227,16 +1240,16 @@
     return !!String(error.no_patch_code || '').trim();
   }
   var NO_PATCH_COPY = {
-    insufficient_context: 'Analysis finished but could not gather enough source context to propose a patch. When Patcherly lists the needed files, use Provide materials to paste them and continue.',
-    ai_declined: 'Analysis finished without a safe patch proposal. You can mark the error fixed or delete it.',
-    empty_fix: 'Analysis finished without a draft patch. You can mark the error fixed or delete it.',
-    file_context_unavailable: 'Could not read the error file on the site. Confirm it exists under the app root the connector can access and is readable.',
-    missing_stack: 'AI analysis was skipped: the log has no stacktrace and the failing line throws this error on purpose, so the cause is not visible. If it happens again with a stacktrace, it returns to Pending.'
+    insufficient_context: __('Analysis finished but could not gather enough source context to propose a patch. When Patcherly lists the needed files, use Provide materials to paste them and continue.', 'patcherly'),
+    ai_declined: __('Analysis finished without a safe patch proposal. You can mark the error fixed or delete it.', 'patcherly'),
+    empty_fix: __('Analysis finished without a draft patch. You can mark the error fixed or delete it.', 'patcherly'),
+    file_context_unavailable: __('Could not read the error file on the site. Confirm it exists under the app root the connector can access and is readable.', 'patcherly'),
+    missing_stack: __('AI analysis was skipped: the log has no stacktrace and the failing line throws this error on purpose, so the cause is not visible. If it happens again with a stacktrace, it returns to Pending.', 'patcherly')
   };
   function tenantSafeNoPatchCopy(code) {
     var key = String(code || '').trim();
     if (!key) return null;
-    return NO_PATCH_COPY[key] || 'Analysis finished without a draft patch.';
+    return NO_PATCH_COPY[key] || __('Analysis finished without a draft patch.', 'patcherly');
   }
   /** Empty-state for Analysis modal when no draft fix — never ask to Analyze after a concluded disposition. */
   function fixPreviewEmptyStateMessage(error) {
@@ -1259,7 +1272,7 @@
       var reason = String(error.analysis_reason_display || '').trim()
         || tenantSafeNoPatchCopy(error.no_patch_code)
         || dText('not_patchable_title', 'Analysis finished without a draft patch.');
-      return 'Not patchable. ' + reason;
+      return __('Not patchable', 'patcherly') + '. ' + reason;
     }
     return noFixStatusMessage(error);
   }
@@ -1269,28 +1282,28 @@
     var withMaterials = Number(error.materials_followup_runs) > 0;
     switch (st) {
       case 'pending':
-        return withMaterials ? 'Analysis will run again with the materials you provided.'
-          : 'No AI fix is available yet. Analyze this error with AI to generate a suggested fix and diff.';
+        return withMaterials ? __('Analysis will run again with the materials you provided.', 'patcherly')
+          : __('No AI fix is available yet. Analyze this error with AI to generate a suggested fix and diff.', 'patcherly');
       case 'pending_analysis':
         return withMaterials
-          ? 'Analysis is running again with the materials you provided. The suggested fix appears here when it finishes.'
-          : 'Analysis is in progress. The suggested fix and diff appear here when it finishes.';
+          ? __('Analysis is running again with the materials you provided. The suggested fix appears here when it finishes.', 'patcherly')
+          : __('Analysis is in progress. The suggested fix and diff appear here when it finishes.', 'patcherly');
       case 'analysis_failed': {
-        if (error.analysis_retry_scheduled) return 'Analysis failed and is retrying automatically. The suggested fix appears here if a retry succeeds.';
+        if (error.analysis_retry_scheduled) return __('Analysis failed and is retrying automatically. The suggested fix appears here if a retry succeeds.', 'patcherly');
         var reason = String(error.analysis_reason_display || '').trim();
-        return 'Analysis couldn\u2019t finish' + (reason ? ': ' + reason : '.') + ' Retry analysis to try again.';
+        return __('Analysis couldn\u2019t finish', 'patcherly') + (reason ? ': ' + reason : '.') + ' ' + __('Retry analysis to try again.', 'patcherly');
       }
       case 'rolling_back':
       case 'rolled_back':
       case 'rollback_failed':
-        return 'The patch was rolled back, so there is no fix to show. The error timeline on your dashboard has the details.';
+        return __('The patch was rolled back, so there is no fix to show. The error timeline on your dashboard has the details.', 'patcherly');
       case 'failed':
-        return 'Applying the patch failed and its draft is no longer available. The error timeline on your dashboard has the details.';
+        return __('Applying the patch failed and its draft is no longer available. The error timeline on your dashboard has the details.', 'patcherly');
       case 'ignored':
       case 'excluded':
-        return 'This error was hidden or excluded, so no fix was drafted.';
+        return __('This error was hidden or excluded, so no fix was drafted.', 'patcherly');
       default:
-        return 'No AI fix is stored for this error. The error timeline on your dashboard shows what happened.';
+        return __('No AI fix is stored for this error. The error timeline on your dashboard shows what happened.', 'patcherly');
     }
   }
   /**
@@ -1307,7 +1320,7 @@
     return false;
   }
   function reAnalyzeActionTitle(error) {
-    return ((error && error.status) || '').trim() === 'analyzed' ? 'Re-analyze' : 'Retry analysis';
+    return ((error && error.status) || '').trim() === 'analyzed' ? __('Re-analyze', 'patcherly') : __('Retry analysis', 'patcherly');
   }
   function canShowIgnoreAction(status) {
     var st = (status || '').trim();
@@ -1315,10 +1328,10 @@
     return !!IGNORE_USER_ALLOWED_STATUSES[st];
   }
   function getRejectPatchActionLabel(_status) {
-    return 'Reject patch';
+    return __('Reject patch', 'patcherly');
   }
   function getMarkFixedActionLabel() {
-    return 'Mark as manually patched';
+    return __('Mark as manually patched', 'patcherly');
   }
   function errorHasAnalysisArtifact(error) {
     if (!error || typeof error !== 'object') return false;
@@ -1358,15 +1371,15 @@
     return isEdgeRescueDispatchError(error);
   }
   function edgeRescueBlockedSummary() {
-    return 'Your website security (Cloudflare) blocked Patcherly from applying the patch automatically.';
+    return __('Your website security (Cloudflare) blocked Patcherly from applying the patch automatically.', 'patcherly');
   }
   function formatApplyDispatchFailureMessage(error) {
     error = error || {};
     if (localCacheApplyFallbackHint(error)) {
-      return edgeRescueBlockedSummary() + ' Click Retry Patch on this page.';
+      return edgeRescueBlockedSummary() + ' ' + __('Click Retry Patch on this page.', 'patcherly');
     }
     var err = String(error.apply_dispatch_error || '').trim();
-    return err || 'We could not reach your site to apply the patch. Try Retry Patch or check that your connector is running.';
+    return err || __('We could not reach your site to apply the patch. Try Retry Patch or check that your connector is running.', 'patcherly');
   }
   function edgeRescueNoticeForError(error) {
     if (!error) return null;
@@ -1383,16 +1396,16 @@
   }
   var EDGE_RESCUE_TOAST_DURATION_MS = 0;
   var LOCAL_CACHE_STATUS_REFRESH_HINT =
-    'The fix was applied on this site. Error status will refresh in a few moments.';
+    __('The fix was applied on this site. Error status will refresh in a few moments.', 'patcherly');
   function localCacheApplyFallbackHint(error) {
     error = error || {};
     if (!isApplyDispatchFailed(error)) return null;
     if (!isWordpressRescueDispatchFailure(error)) return null;
     if (!isEdgeRescueDispatchError(error)) return null;
     if (error.fix_cached_on_connector) {
-      return 'Click Retry Patch to apply the patch saved on this site.';
+      return __('Click Retry Patch to apply the patch saved on this site.', 'patcherly');
     }
-    return 'Click Retry Patch - the connector will fetch the patch from Patcherly and apply it on this site automatically.';
+    return __('Click Retry Patch - the connector will fetch the patch from Patcherly and apply it on this site automatically.', 'patcherly');
   }
   function isApplyStalled(error) {
     return (error.status || '').trim() === 'approved' && Boolean(error.apply_stalled_at);
@@ -1443,13 +1456,13 @@
     error = error || {};
     var st = (error.status || '').trim();
     if (st === 'fixed') {
-      return 'Cannot delete a successfully patched error. Use Hide Error & Ignore instead.';
+      return __('Cannot delete a successfully patched error. Use Hide Error & Ignore instead.', 'patcherly');
     }
     if (error.executed_at) {
-      return 'Cannot delete an error after a patch apply attempt. Use Hide Error & Ignore instead.';
+      return __('Cannot delete an error after a patch apply attempt. Use Hide Error & Ignore instead.', 'patcherly');
     }
     if (DELETE_BLOCKED_APPLY_WORKFLOW_STATUSES[st]) {
-      return 'Cannot delete while apply or rollback is in progress.';
+      return __('Cannot delete while apply or rollback is in progress.', 'patcherly');
     }
     return null;
   }
@@ -1503,26 +1516,28 @@
   function retryApplyActionTitle(error) {
     if (isApplyDispatchFailed(error)) {
       if (localCacheApplyFallbackHint(error)) {
-        return 'Retry Patch - blocked by site security. Apply from WordPress.';
+        return __('Retry Patch - blocked by site security. Apply from WordPress.', 'patcherly');
       }
       var err = String(error.apply_dispatch_error || '').trim();
-      return err ? ('Retry Patch - ' + err) : 'Retry Patch - dispatch failed';
+      /* translators: %s: reason the patch could not be sent */
+      return err ? sprintf(__('Retry Patch - %s', 'patcherly'), err) : __('Retry Patch - dispatch failed', 'patcherly');
     }
     if (isApplyStalled(error)) {
-      return 'Retry Patch - apply stalled waiting for connector';
+      return __('Retry Patch - apply stalled waiting for connector', 'patcherly');
     }
     if (isApplyWaitingTooLong(error)) {
-      return 'Retry Patch - connector has not applied yet';
+      return __('Retry Patch - connector has not applied yet', 'patcherly');
     }
-    return 'Retry Patch';
+    return __('Retry Patch', 'patcherly');
   }
   function formatApproveDispatchFeedback(error) {
     error = error || {};
     if (error.status === 'manual_review_required') {
       return {
         level: 'warning',
-        message: 'Not applied yet. ' + (error.safety_warning || 'This fix needs a closer look')
-          + '. Check the change, then approve it again to apply it.'
+        /* translators: %s: safety warning about the patch */
+        message: sprintf(__('Not applied yet. %s. Check the change, then approve it again to apply it.', 'patcherly'),
+          error.safety_warning || __('This fix needs a closer look', 'patcherly'))
       };
     }
     if (error.apply_dispatch_ok === false) {
@@ -1531,20 +1546,23 @@
         return {
           level: 'warning',
           message: prErr
-            ? ('Patch approved, but opening the GitHub PR failed: ' + prErr)
-            : 'Patch approved, but opening the GitHub PR failed - use Retry Patch.'
+            /* translators: %s: error message */
+            ? sprintf(__('Patch approved, but opening the GitHub PR failed: %s', 'patcherly'), prErr)
+            : __('Patch approved, but opening the GitHub PR failed - use Retry Patch.', 'patcherly')
         };
       }
       if (localCacheApplyFallbackHint(error)) {
         return {
           level: 'info',
-          message: 'Patch approved - ' + formatApplyDispatchFailureMessage(error)
+          /* translators: %s: why the patch was not applied and what to do */
+          message: sprintf(__('Patch approved - %s', 'patcherly'), formatApplyDispatchFailureMessage(error))
         };
       }
       var dispatchErr = String(error.apply_dispatch_error || '').trim();
       var base = dispatchErr
-        ? ('Patch approved, but we could not apply automatically: ' + dispatchErr)
-        : 'Patch approved, but we could not apply automatically - use Retry Patch.';
+        /* translators: %s: error message */
+        ? sprintf(__('Patch approved, but we could not apply automatically: %s', 'patcherly'), dispatchErr)
+        : __('Patch approved, but we could not apply automatically - use Retry Patch.', 'patcherly');
       return { level: 'warning', message: base };
     }
     if (error.apply_dispatch_ok === true) {
@@ -1554,22 +1572,23 @@
         return {
           level: 'success',
           message: prNum
-            ? ('Patch approved - GitHub PR #' + prNum + ' opened. Merge it to finish.')
-            : 'Patch approved - GitHub pull request opened. Merge it to finish.'
+            /* translators: %s: pull request number */
+            ? sprintf(__('Patch approved - GitHub PR #%s opened. Merge it to finish.', 'patcherly'), prNum)
+            : __('Patch approved - GitHub pull request opened. Merge it to finish.', 'patcherly')
         };
       }
       if (channel === 'rescue') {
-        return { level: 'success', message: 'Patch approved - apply dispatched via rescue.' };
+        return { level: 'success', message: __('Patch approved - apply dispatched via rescue.', 'patcherly') };
       }
       if (channel === 'agent_poll') {
         return {
           level: 'success',
-          message: 'Patch approved - the connector will apply on its next poll.'
+          message: __('Patch approved - the connector will apply on its next poll.', 'patcherly')
         };
       }
-      return { level: 'success', message: 'Patch approved - apply dispatched.' };
+      return { level: 'success', message: __('Patch approved - apply dispatched.', 'patcherly') };
     }
-    return { level: 'success', message: 'Patch approved.' };
+    return { level: 'success', message: __('Patch approved.', 'patcherly') };
   }
 
   function formatRetryDispatchFeedback(error) {
@@ -1580,8 +1599,9 @@
         return {
           level: 'warning',
           message: rerr
-            ? ('Retry Patch failed to open the GitHub PR: ' + rerr)
-            : 'Retry Patch failed to open the GitHub PR.'
+            /* translators: %s: error message */
+            ? sprintf(__('Retry Patch failed to open the GitHub PR: %s', 'patcherly'), rerr)
+            : __('Retry Patch failed to open the GitHub PR.', 'patcherly')
         };
       }
       if (localCacheApplyFallbackHint(error)) {
@@ -1590,7 +1610,10 @@
       var derr = String(error.apply_dispatch_error || '').trim();
       return {
         level: 'warning',
-        message: derr ? ('Retry Patch failed to dispatch: ' + derr) : 'Retry Patch failed to dispatch.'
+        message: derr
+          /* translators: %s: error message */
+          ? sprintf(__('Retry Patch failed to dispatch: %s', 'patcherly'), derr)
+          : __('Retry Patch failed to dispatch.', 'patcherly')
       };
     }
     if (String(error.apply_dispatch_channel || '').trim() === 'github_pr') {
@@ -1598,11 +1621,12 @@
       return {
         level: 'success',
         message: n
-          ? ('GitHub PR #' + n + ' updated - merge it to finish.')
-          : 'GitHub pull request updated - merge it to finish.'
+          /* translators: %s: pull request number */
+          ? sprintf(__('GitHub PR #%s updated - merge it to finish.', 'patcherly'), n)
+          : __('GitHub pull request updated - merge it to finish.', 'patcherly')
       };
     }
-    return { level: 'success', message: 'Apply re-dispatched - waiting for the connector.' };
+    return { level: 'success', message: __('Apply re-dispatched - waiting for the connector.', 'patcherly') };
   }
 
   global.PatcherlyFormat = {

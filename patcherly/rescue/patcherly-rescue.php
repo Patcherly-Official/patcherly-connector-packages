@@ -1,6 +1,6 @@
 <?php
 /**
- * Plugin Name: Patcherly Rescue
+ * Plugin Name: Rescue for Patcherly
  * Description: Emergency bootstrap for Patcherly - early logging, ingest, and rollback when the main plugin cannot load.
  * Version: 2.0.9
  * Author: Patcherly

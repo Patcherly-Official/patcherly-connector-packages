@@ -17,6 +17,7 @@
  * before committing.
  */
 (function () {
+  var __ = wp.i18n.__, sprintf = wp.i18n.sprintf;
   var i18n = window.PATCHERLY_DEMO_I18N || {};
   function t(key, fallback) {
     if (i18n && Object.prototype.hasOwnProperty.call(i18n, key) && i18n[key] != null && i18n[key] !== '') {
@@ -136,20 +137,20 @@
 
   // ── Actions ──
   var TOASTS = {
-    analyze:      ['toast_analyzing',   'AI analysis started (mock).'],
-    approve_fix:  ['toast_applying',    'Applying the AI-drafted fix (mock).'],
-    retry_apply:  ['toast_applying',    'Applying the AI-drafted fix (mock).'],
-    reject_patch_manual_suggestion: ['toast_reject_patch', 'Patch rejected (mock).'],
-    reject_patch_manual_own:        ['toast_reject_patch', 'Patch rejected (mock).'],
-    reject_patch_not_needed:        ['toast_reject_patch', 'Patch rejected (mock).'],
-    reject_patch_patch_wrong:       ['toast_bad_patch', 'Marked as bad patch (mock).'],
-    reject_patch_analysis_wrong:    ['toast_bad_patch', 'Marked as bad patch (mock).'],
-    reject_patch_both_wrong:        ['toast_bad_patch', 'Marked as bad patch (mock).'],
-    mark_fixed_manual_suggestion:   ['toast_mark_fixed', 'Marked as manually patched (mock).'],
-    mark_fixed_manual_own:          ['toast_mark_fixed', 'Marked as manually patched (mock).'],
-    rollback:     ['toast_rolling_back', 'Restoring the backup (mock).'],
-    restore:      ['toast_restored',    'Error restored to pending (mock).'],
-    ignore:       ['toast_ignored',     'Hidden from the main list (mock).']
+    analyze:      ['toast_analyzing',   __('AI analysis started (mock).', 'patcherly')],
+    approve_fix:  ['toast_applying',    __('Applying the AI-drafted fix (mock).', 'patcherly')],
+    retry_apply:  ['toast_applying',    __('Applying the AI-drafted fix (mock).', 'patcherly')],
+    reject_patch_manual_suggestion: ['toast_reject_patch', __('Patch rejected (mock).', 'patcherly')],
+    reject_patch_manual_own:        ['toast_reject_patch', __('Patch rejected (mock).', 'patcherly')],
+    reject_patch_not_needed:        ['toast_reject_patch', __('Patch rejected (mock).', 'patcherly')],
+    reject_patch_patch_wrong:       ['toast_bad_patch', __('Marked as bad patch (mock).', 'patcherly')],
+    reject_patch_analysis_wrong:    ['toast_bad_patch', __('Marked as bad patch (mock).', 'patcherly')],
+    reject_patch_both_wrong:        ['toast_bad_patch', __('Marked as bad patch (mock).', 'patcherly')],
+    mark_fixed_manual_suggestion:   ['toast_mark_fixed', __('Marked as manually patched (mock).', 'patcherly')],
+    mark_fixed_manual_own:          ['toast_mark_fixed', __('Marked as manually patched (mock).', 'patcherly')],
+    rollback:     ['toast_rolling_back', __('Restoring the backup (mock).', 'patcherly')],
+    restore:      ['toast_restored',    __('Error restored to pending (mock).', 'patcherly')],
+    ignore:       ['toast_ignored',     __('Hidden from the main list (mock).', 'patcherly')]
   };
   /** Disposition fields the real API stores, so the demo shows the same badges. */
   function stampDisposition(e, action) {
@@ -219,8 +220,8 @@
       confidence: 92,
       patch: {
         patch: ['--- a/' + file, '+++ b/' + file, '@@ ~line ' + (e.line || 0) + ' @@',
-          '- (illustrative - in the real product this is the live AI-drafted patch)',
-          '+ // The actual bug fix diff will appear here, in a real analyzed error patch.'].join('\n'),
+          __('- (illustrative - in the real product this is the live AI-drafted patch)', 'patcherly'),
+          __('+ // The actual bug fix diff will appear here, in a real analyzed error patch.', 'patcherly')].join('\n'),
         files_affected: [file],
         lines_changed: 2
       }
@@ -241,15 +242,15 @@
   var TOUR = [
     {
       selector: null,
-      title: 'Welcome to Patcherly',
-      body: 'Patcherly watches your WordPress site for errors and bugs. When it spots one, our AI drafts a fix and shows you a clear before/after. You approve, and Patcherly patches your code safely - with a backup and one-click rollback. This is a safe demo: no real changes, no AI calls, no data leaves your server.'
+      title: __('Welcome to Patcherly', 'patcherly'),
+      body: __('Patcherly watches your WordPress site for errors and bugs. When it spots one, our AI drafts a fix and shows you a clear before/after. You approve, and Patcherly patches your code safely - with a backup and one-click rollback. This is a safe demo: no real changes, no AI calls, no data leaves your server.', 'patcherly')
     },
-    { selector: '[data-tour="tabs"]', title: 'Status tabs', body: 'Needs action lists the errors waiting for you. Resolved, Ignored & excluded and All hold the rest.' },
-    { selector: '[data-tour="status"]', title: 'Status', body: 'Each error moves through: Pending → Pending analysis → Ready to Patch → Applying → Patched. Point at any status badge for details.' },
-    { selector: '[data-tour="actions"]', title: 'One next step per row', body: 'Each row shows the button for its next step, like Analyze with AI or Preview patch. Point at a row for Ignore and Delete. Tick rows to delete several at once.' },
-    { selector: '.patcherly-err-open', title: 'Open an error', body: 'Click a row to open its panel: what happened, what the AI found and the patch, with Apply patch and Reject patch at the bottom.' },
-    { selector: '[data-tour="filters"]', title: 'Filters', body: 'Narrow the list by status, severity or language - the same filters as your Patcherly dashboard.' },
-    { selector: null, title: 'Demo only - not your live errors', outro: true }
+    { selector: '[data-tour="tabs"]', title: __('Status tabs', 'patcherly'), body: __('Needs action lists the errors waiting for you. Resolved, Ignored & excluded and All hold the rest.', 'patcherly') },
+    { selector: '[data-tour="status"]', title: __('Status', 'patcherly'), body: __('Each error moves through: Pending → Pending analysis → Ready to Patch → Applying → Patched. Point at any status badge for details.', 'patcherly') },
+    { selector: '[data-tour="actions"]', title: __('One next step per row', 'patcherly'), body: __('Each row shows the button for its next step, like Analyze with AI or Preview patch. Point at a row for Ignore and Delete. Tick rows to delete several at once.', 'patcherly') },
+    { selector: '.patcherly-err-open', title: __('Open an error', 'patcherly'), body: __('Click a row to open its panel: what happened, what the AI found and the patch, with Apply patch and Reject patch at the bottom.', 'patcherly') },
+    { selector: '[data-tour="filters"]', title: __('Filters', 'patcherly'), body: __('Narrow the list by status, severity or language - the same filters as your Patcherly dashboard.', 'patcherly') },
+    { selector: null, title: __('Demo only - not your live errors', 'patcherly'), outro: true }
   ];
   var tourIdx = -1;
 
@@ -452,10 +453,11 @@
   }
   function failDemoLoad(err) {
     var tbody = $(P + '-tbody');
-    var msg = 'Demo data failed to load.';
+    var msg = __('Demo data failed to load.', 'patcherly');
     if (err && err.message) {
       console.error('Patcherly demo:', err.message);
-      if (err.message.indexOf('HTTP') === 0) msg = 'Demo data unavailable (' + err.message + ')';
+      if (err.message.indexOf('HTTP') === 0) /* translators: %s: error code */
+        msg = sprintf(__('Demo data unavailable (%s)', 'patcherly'), err.message);
     }
     if (tbody) tbody.innerHTML = UI.emptyRowHtml(msg, true);
   }
