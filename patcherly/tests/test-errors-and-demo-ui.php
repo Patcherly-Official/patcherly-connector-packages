@@ -72,7 +72,7 @@ $demoJsSrc  = js_source_without_i18n($demoJs);
 
 /* ── 1. Status badge tooltips ───────────────────────────────────────── */
 if (strpos($fmtSrc, 'STATUS_TOOLTIPS') === false) {
-    errors_demo_ui_fail('patcherly-format.js must expose a STATUS_TOOLTIPS map (one short hover explanation per canonical status).');
+    errors_demo_ui_fail('patcherly-format.js must expose a STATUS_TOOLTIPS map (a short hover explanation where the label is not enough).');
 }
 if (strpos($fmtSrc, 'formatStatusTooltip') === false) {
     errors_demo_ui_fail('patcherly-format.js must export formatStatusTooltip() so callers can render their own tooltips for ad-hoc labels.');
@@ -80,13 +80,11 @@ if (strpos($fmtSrc, 'formatStatusTooltip') === false) {
 if (!preg_match('/title="\'\s*\+\s*escHtml\(tip\)/', $fmtSrc) && strpos($fmtSrc, 'title="') === false) {
     errors_demo_ui_fail('statusBadgeHtml() must embed the tooltip via a `title="…"` attribute.');
 }
-// Every canonical status needs a non-empty tooltip - otherwise the
-// operator sees an empty hover and wonders what we mean.
-$canonicalStatuses = [
-    'pending', 'pending_analysis', 'analysis_failed', 'analyzed',
-    'awaiting_approval', 'manual_review_required', 'approved', 'applying',
-    'fixed', 'failed', 'rolling_back', 'rolled_back',
-    'rollback_failed', 'dismissed', 'ignored', 'excluded', 'manual',
+// These labels do not say everything the operator needs to know: what happened to
+// the code, or what to do next. The other labels explain themselves.
+$statusesWithTooltip = [
+    'analysis_failed', 'manual_review_required', 'failed',
+    'rolled_back', 'rollback_failed', 'excluded',
 ];
 // Scope the search to the STATUS_TOOLTIPS map body so the STATUS_LABELS
 // short labels at the top of the file can't satisfy this check by
@@ -98,7 +96,7 @@ if ($tooltipsPos === false) {
 }
 $tooltipsEnd = strpos($fmtSrc, '};', $tooltipsPos);
 $tooltipsBlock = substr($fmtSrc, $tooltipsPos, ($tooltipsEnd === false ? 4000 : $tooltipsEnd - $tooltipsPos));
-foreach ($canonicalStatuses as $s) {
+foreach ($statusesWithTooltip as $s) {
     // The tooltip definition appears as `<status>:` followed by a
     // single- or double-quoted string longer than 10 characters.
     // Anything shorter is almost certainly the bare label, not an
@@ -158,9 +156,6 @@ if (strpos($fmtSrc, "dismissed:               'Dismissed'") === false) {
 if (strpos($fmtSrc, 'Legacy status from older Patcherly') !== false
     || strpos($fmtSrc, 'Legacy - mark-fixed') !== false) {
     errors_demo_ui_fail('patcherly-format.js must not use Legacy wording in status tooltips or legend blurbs.');
-}
-if (strpos($fmtSrc, "dismissed:               'Read-only status - use Hide or Reject patch on new errors.'") === false) {
-    errors_demo_ui_fail('patcherly-format.js dismissed tooltip must match dashboard read-only copy.');
 }
 if (strpos($pluginSrc, "'Dismissed (legacy)'") !== false || strpos($demoPhpSrc, "'Dismissed (legacy)'") !== false) {
     errors_demo_ui_fail('Errors/Demo status filter options must not use Dismissed (legacy).');
@@ -237,8 +232,8 @@ if (strpos($fmtSrc, "status === 'pending_analysis') return 'pulse'") === false
     && strpos($fmtSrc, 'status === "pending_analysis") return "pulse"') === false) {
     errors_demo_ui_fail('patcherly-format.js statusWaitingMotion must pulse pending_analysis (parity with dashboard errorStatus.ts).');
 }
-if (strpos($fmtSrc, 'In the queue for AI analysis.') === false) {
-    errors_demo_ui_fail('patcherly-format.js STATUS_LEGEND pending_analysis blurb must describe waiting for AI analysis.');
+if (strpos($fmtSrc, 'The AI is working on it.') === false) {
+    errors_demo_ui_fail('patcherly-format.js STATUS_LEGEND must explain Analyzing (pending_analysis).');
 }
 if (strpos($fmtSrc, 'legendHelpFooter') === false || strpos($fmtSrc, 'Approving patches in Help') === false) {
     errors_demo_ui_fail('patcherly-format.js legends must include Help footer links (approving patches / error statuses).');
@@ -327,9 +322,9 @@ foreach (['needs' => 'Needs action', 'resolved' => 'Resolved', 'ignored' => 'Ign
 if (strpos($uiSrc, "STATUS_GROUPS = ['needs', 'resolved', 'ignored', 'all']") === false || strpos($uiSrc, "t('group_' + group") === false) {
     errors_demo_ui_fail('patcherly-errors-ui.js status tabs must use the group_* labels from PHP.');
 }
-if (strpos($uiSrc, 'RESOLVED_STATUSES = { fixed: 1, dismissed: 1, manual: 1 }') === false
+if (strpos($uiSrc, 'RESOLVED_STATUSES = { fixed: 1, rolled_back: 1, dismissed: 1, manual: 1 }') === false
     || strpos($uiSrc, 'IGNORED_STATUSES = { ignored: 1, excluded: 1 }') === false) {
-    errors_demo_ui_fail('patcherly-errors-ui.js statusGroup() must group statuses like the dashboard (legacy dismissed/manual are Resolved).');
+    errors_demo_ui_fail('patcherly-errors-ui.js statusGroup() must group statuses like the dashboard (rolled_back and legacy dismissed/manual are Resolved).');
 }
 if (strpos($errSrc, "fd.set('include_ignored', 'true')") === false || strpos($pluginSrc, "\$params['include_ignored'] = 'true';") === false) {
     errors_demo_ui_fail('The Ignored & excluded and All tabs must pass include_ignored=true through the WP proxy.');

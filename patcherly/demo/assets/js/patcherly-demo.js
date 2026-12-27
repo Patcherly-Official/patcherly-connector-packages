@@ -246,7 +246,7 @@
       body: __('Patcherly watches your WordPress site for errors and bugs. When it spots one, our AI drafts a fix and shows you a clear before/after. You approve, and Patcherly patches your code safely - with a backup and one-click rollback. This is a safe demo: no real changes, no AI calls, no data leaves your server.', 'patcherly')
     },
     { selector: '[data-tour="tabs"]', title: __('Status tabs', 'patcherly'), body: __('Needs action lists the errors waiting for you. Resolved, Ignored & excluded and All hold the rest.', 'patcherly') },
-    { selector: '[data-tour="status"]', title: __('Status', 'patcherly'), body: __('Each error moves through: Pending → Pending analysis → Ready to Patch → Applying → Patched. Point at any status badge for details.', 'patcherly') },
+    { selector: '[data-tour="status"]', title: __('Status', 'patcherly'), body: __('Each error moves through: Pending → Analyzing → Ready to Patch → Applying → Patched. Point at any status badge for details.', 'patcherly') },
     { selector: '[data-tour="actions"]', title: __('One next step per row', 'patcherly'), body: __('Each row shows the button for its next step, like Analyze with AI or Preview patch. Point at a row for Ignore and Delete. Tick rows to delete several at once.', 'patcherly') },
     { selector: '.patcherly-err-open', title: __('Open an error', 'patcherly'), body: __('Click a row to open its panel: what happened, what the AI found and the patch, with Apply patch and Reject patch at the bottom.', 'patcherly') },
     { selector: '[data-tour="filters"]', title: __('Filters', 'patcherly'), body: __('Narrow the list by status, severity or language - the same filters as your Patcherly dashboard.', 'patcherly') },

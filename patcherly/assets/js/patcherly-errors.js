@@ -393,12 +393,12 @@
   function toastType(level) {
     return level === 'warning' ? 'warning' : (level === 'info' ? 'info' : 'success');
   }
+  /** The badge already shows a patch on its way; a pull request to merge or a problem does need a toast. */
+  function worthAToast(feedback, upstream) {
+    return feedback.level !== 'success' || !!(upstream && upstream.apply_dispatch_channel === 'github_pr');
+  }
   function toastActionResult(act, id, data) {
-    if (act === 'analyze' || act === 'retry_analysis') {
-      var m = data.user_message || (data.retry_scheduled ? __('Retry scheduled', 'patcherly') : null) || (data.queued === false ? null : __('Analysis queued', 'patcherly'));
-      if (m) showToast(m, 'ai');
-      return;
-    }
+    // Analyze needs no toast: the status badge already turns to Analyzing.
     if (act !== 'approve_fix' && act !== 'retry_apply') return;
     var local = data.local_cache_apply || null;
     if (local && local.attempted) {
@@ -409,7 +409,7 @@
     var upstream = data.upstream || null;
     if (act === 'approve_fix') {
       var fb = upstream && F.formatApproveDispatchFeedback ? F.formatApproveDispatchFeedback(upstream) : { level: 'success', message: __('Patch approved.', 'patcherly') };
-      showToast(fb.message, toastType(fb.level), upstream ? edgeRescueToastDuration(upstream) : undefined);
+      if (worthAToast(fb, upstream)) showToast(fb.message, toastType(fb.level), upstream ? edgeRescueToastDuration(upstream) : undefined);
       return;
     }
     if (upstream && upstream.apply_dispatch_ok === false) {
@@ -420,7 +420,7 @@
       return;
     }
     var rf = upstream && F.formatRetryDispatchFeedback ? F.formatRetryDispatchFeedback(upstream) : { level: 'success', message: __('Apply re-dispatched - waiting for the connector.', 'patcherly') };
-    showToast(rf.message, toastType(rf.level));
+    if (worthAToast(rf, upstream)) showToast(rf.message, toastType(rf.level));
   }
   function removeRows(ids) {
     ids.forEach(function (id) {
@@ -459,11 +459,9 @@
         var jReject = await doErrorAction('patcherly_error_reject_patch', id, { resolution: resolution, comment: rejected.comment });
         if (jReject && jReject.success === false) { showToast(failureMessage(jReject), 'error'); return; }
         if (resolution === 'not_needed') {
-          showToast(dispositionText('toast_patch_not_needed', 'Patch not needed - moved to ignored.'), 'warning');
-        } else if (resolution === 'patch_wrong' || resolution === 'analysis_wrong' || resolution === 'both_wrong') {
-          showToast(dispositionText('toast_bad_patch', 'Bad patch - kept as analyzed. Re-analyze when ready.'), 'error');
-        } else {
-          showToast(dispositionText('toast_mark_fixed', 'Marked as manually fixed.'), 'warning');
+          showToast(dispositionText('toast_patch_not_needed', 'Moved to Ignored.'), 'warning');
+        } else if (resolution === 'manual_suggestion' || resolution === 'manual_own') {
+          showToast(dispositionText('toast_mark_fixed', 'Marked as fixed.'), 'warning');
         }
         await reload();
       });
@@ -475,7 +473,7 @@
       await runAction(btn, async function () {
         var jFixed = await doErrorAction('patcherly_error_mark_fixed', id, { resolution: fixed.choice, comment: fixed.comment });
         if (jFixed && jFixed.success === false) { showToast(failureMessage(jFixed), 'error'); return; }
-        showToast(dispositionText('toast_mark_fixed', 'Marked as manually fixed.'), 'warning');
+        showToast(dispositionText('toast_mark_fixed', 'Marked as fixed.'), 'warning');
         await reload();
       });
       return;

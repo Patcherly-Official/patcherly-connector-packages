@@ -4,7 +4,7 @@
  * Description: The WordPress connector for <a href="https://patcherly.com" target="_blank">Patcherly</a>: catch PHP and WooCommerce errors on your site and fix them in seconds, with your approval, a backup and one-click rollback.
  * Text Domain: patcherly
  * Domain Path: /languages
- * Version: 2.15.10
+ * Version: 2.15.11
  * Requires at least: 5.3
  * Tested up to: 7.2
  * Requires PHP: 7.4
@@ -1088,8 +1088,8 @@ class Patcherly_Connector_Plugin {
             'ignore'                => [__('Hide Error & Ignore', 'patcherly'), __('Hide it from the main list. Shown when you point at the row.', 'patcherly')],
             'delete'                => [__('Delete', 'patcherly'), __('Remove an error that was never patched. Shown when you point at the row.', 'patcherly')],
             'in_progress'           => [__('Working', 'patcherly'), __('Analysis, apply or rollback is running.', 'patcherly')],
-            'waiting_for_connector' => [__('Waiting', 'patcherly'), __('Approved: waiting for your site’s connector to pick it up.', 'patcherly')],
-            'approve_fix'           => [__('Apply patch', 'patcherly'), __('Apply the patch on your site, or open a GitHub pull request when Repo PRs are on.', 'patcherly')],
+            'waiting_for_connector' => [__('Waiting', 'patcherly'), __('Approved, not picked up yet.', 'patcherly')],
+            'approve_fix'           => [__('Apply patch', 'patcherly'), __('Apply the patch, or open a GitHub pull request when Repo PRs are on.', 'patcherly')],
             'reject_patch_close'    => [__('Reject patch', 'patcherly'), __('Turn the patch down.', 'patcherly')],
             'mark_fixed'            => [__('Mark as manually patched', 'patcherly'), __('Close it because you fixed it yourself.', 'patcherly')],
             'ignore_error'          => [__('Ignore error', 'patcherly'), __('Hide a pending error from the main list.', 'patcherly')],
@@ -1139,7 +1139,7 @@ class Patcherly_Connector_Plugin {
             'event'              => __('event', 'patcherly'),
             'events'             => __('events', 'patcherly'),
             'suspicious'         => __('Suspicious', 'patcherly'),
-            'suspicious_title'   => __('Quarantined - prompt-injection markers detected; patch must not be applied', 'patcherly'),
+            'suspicious_title'   => __('Possible prompt injection. Do not apply its patch.', 'patcherly'),
             'quota_lifetime'     => __('Complimentary AI fix used - upgrade on the Patcherly dashboard', 'patcherly'),
             'quota_reached'      => __('Analysis quota reached', 'patcherly'),
             'act_analyze'        => __('Analyze with AI', 'patcherly'),
@@ -1197,9 +1197,9 @@ class Patcherly_Connector_Plugin {
             'files'              => __('files', 'patcherly'),
             'line_changed'       => __('line changed', 'patcherly'),
             'lines_changed'      => __('lines changed', 'patcherly'),
-            'backup_note'        => __('A backup of the file is saved on this server before the patch is applied. You can roll it back at any time.', 'patcherly'),
+            'backup_note'        => __('Changed files are backed up on this server first.', 'patcherly'),
             'patch_memory'       => __('Patch memory used', 'patcherly'),
-            'patch_memory_body'  => __('A similar prior patch on your site failed, so the AI was asked to avoid repeating it.', 'patcherly'),
+            'patch_memory_body'  => __('A similar patch failed on your site before, so the AI avoided it.', 'patcherly'),
             'prior_error'        => __('Prior error', 'patcherly'),
             'file_label'         => __('File', 'patcherly'),
             'why_failed'         => __('Why it failed', 'patcherly'),
@@ -1218,7 +1218,7 @@ class Patcherly_Connector_Plugin {
     public static function errors_status_filter_options(): array {
         return [
             'pending'                => __('Pending', 'patcherly'),
-            'pending_analysis'       => __('Pending analysis', 'patcherly'),
+            'pending_analysis'       => __('Analyzing', 'patcherly'),
             'analysis_failed'        => __('Analysis failed', 'patcherly'),
             'analyzed'               => __('Analyzed', 'patcherly'),
             'awaiting_approval'      => __('Ready to Patch', 'patcherly'),
@@ -1351,55 +1351,49 @@ class Patcherly_Connector_Plugin {
     public static function build_disposition_i18n(): array {
         return [
             'bad_patch' => __('Bad patch', 'patcherly'),
-            'bad_patch_title' => __('AI patch rejected as wrong - re-analyze for a better patch', 'patcherly'),
-            'bad_patch_blurb' => __('The patch was rejected as wrong. Re-analyze for a better one.', 'patcherly'),
+            'bad_patch_title' => __('You rejected the patch as wrong.', 'patcherly'),
+            'bad_patch_blurb' => __('You rejected the patch as wrong. Re-analyze for a better one.', 'patcherly'),
             'source_changed' => __('Source changed', 'patcherly'),
-            'source_changed_title' => __('Logged code no longer matches the file - Mark fixed or Delete', 'patcherly'),
-            'source_changed_blurb' => __('The code changed since the error was logged. Mark fixed if that solved it, or Delete.', 'patcherly'),
+            'source_changed_title' => __('The code changed since the error was logged.', 'patcherly'),
+            'source_changed_blurb' => __('The code changed since the error was logged.', 'patcherly'),
             'stale_patch' => __('Stale patch', 'patcherly'),
-            'stale_patch_title' => __('Live file no longer matches the patch pre-image - Mark fixed or Delete', 'patcherly'),
-            'stale_patch_blurb' => __('The file changed after the patch was written, so it can’t be applied. Mark fixed or Delete.', 'patcherly'),
+            'stale_patch_title' => __('The file changed after the patch was written.', 'patcherly'),
+            'stale_patch_blurb' => __('The file changed after the patch was written.', 'patcherly'),
             'patch_not_needed' => __('Patch not needed', 'patcherly'),
-            'patch_not_needed_title' => __('AI patch rejected as not needed - kept in the ignored list', 'patcherly'),
+            'patch_not_needed_title' => __('You rejected the patch as not needed.', 'patcherly'),
             'manually_fixed' => __('Manually fixed', 'patcherly'),
-            'manually_fixed_title' => __('Resolved without applying the AI patch through Patcherly', 'patcherly'),
+            'manually_fixed_title' => __('You closed it as fixed.', 'patcherly'),
             'not_patchable' => __('Not patchable', 'patcherly'),
-            'not_patchable_title' => __('Analysis finished without a draft patch.', 'patcherly'),
-            'not_patchable_blurb' => __('The AI could not write a safe patch. Fix it yourself, then Mark fixed or Delete.', 'patcherly'),
+            'not_patchable_title' => __('No safe patch.', 'patcherly'),
+            'not_patchable_blurb' => __('No safe patch. Fix it yourself, then mark it fixed or delete it.', 'patcherly'),
             'insufficient_context' => __('Insufficient context', 'patcherly'),
-            'insufficient_context_title' => __('Analysis finished but could not gather enough source context to propose a patch. When Patcherly lists the needed files, use Provide materials to paste them and continue.', 'patcherly'),
-            'insufficient_context_blurb' => __('The AI needs more source code. Use Provide materials on your dashboard to paste the files it asked for.', 'patcherly'),
+            'insufficient_context_title' => __('The AI needs more source code.', 'patcherly'),
+            'insufficient_context_blurb' => __('The AI needs more source code: use Provide materials on your dashboard.', 'patcherly'),
             'reject_title' => __('Reject patch', 'patcherly'),
-            'reject_lead' => __('How did you want to close this error? Your choice is recorded for metrics.', 'patcherly'),
             'reject_fixed_myself' => __('I fixed it myself', 'patcherly'),
-            'reject_fixed_myself_desc' => __('You resolved this without applying the AI patch through Patcherly.', 'patcherly'),
             'reject_patch_wrong' => __('The patch is wrong', 'patcherly'),
-            'reject_patch_wrong_desc' => __('Keep on the Errors list as Analyzed with a Bad patch badge. Approve stays hidden until you Re-analyze.', 'patcherly'),
+            'reject_patch_wrong_desc' => __('Re-analyze for a better one.', 'patcherly'),
             'reject_analysis_wrong' => __('The analysis is wrong', 'patcherly'),
-            'reject_analysis_wrong_desc' => __('Root cause looks wrong. Keep as Analyzed with Bad patch; Re-analyze when ready.', 'patcherly'),
+            'reject_analysis_wrong_desc' => __('Re-analyze for a better one.', 'patcherly'),
             'reject_both_wrong' => __('Both are wrong', 'patcherly'),
-            'reject_both_wrong_desc' => __('Both the diagnosis and the patch are wrong. Keep as Analyzed with Bad patch; Re-analyze when ready.', 'patcherly'),
+            'reject_both_wrong_desc' => __('Re-analyze for a better one.', 'patcherly'),
             'reject_not_needed' => __('I don’t want or need to fix this', 'patcherly'),
-            'reject_not_needed_desc' => __('Close without fixing - moved to the ignored list with a Patch not needed badge.', 'patcherly'),
+            'reject_not_needed_desc' => __('Moves to Ignored.', 'patcherly'),
             'reject_manual_sublead' => __('How did you fix it?', 'patcherly'),
             'reject_manual_suggestion' => __('Used Patcherly fix suggestion', 'patcherly'),
-            'reject_manual_suggestion_desc' => __('You applied or recreated the suggested fix yourself.', 'patcherly'),
             'reject_manual_own' => __('My own code', 'patcherly'),
-            'reject_manual_own_desc' => __('You patched it with your own approach, not the AI suggestion.', 'patcherly'),
             'reject_back' => __('Back', 'patcherly'),
             'mark_fixed_title' => __('Mark as manually patched', 'patcherly'),
-            'mark_fixed_lead' => __('Confirm this error is resolved without another apply attempt.', 'patcherly'),
             'rollback_title' => __('Rollback patch', 'patcherly'),
-            'rollback_lead' => __('Choose a reason for rolling back this fix. This will restore the previous file state.', 'patcherly'),
+            'rollback_lead' => __('Why are you rolling back?', 'patcherly'),
             'rollback_didnt_fix' => __('Patch didn’t fix the issue', 'patcherly'),
             'rollback_caused_issues' => __('Patch caused new problems', 'patcherly'),
             'rollback_user_decision' => __('Personal or operational decision', 'patcherly'),
             'rollback_other' => __('Other', 'patcherly'),
             'comment_label' => __('Comment (optional)', 'patcherly'),
-            'comment_hint' => __('Write it before you choose. It is shown in the error history.', 'patcherly'),
-            'toast_bad_patch' => __('Bad patch - kept as analyzed. Re-analyze when ready.', 'patcherly'),
-            'toast_patch_not_needed' => __('Patch not needed - moved to ignored.', 'patcherly'),
-            'toast_mark_fixed' => __('Marked as manually fixed.', 'patcherly'),
+            'comment_hint' => __('Shown in the error history.', 'patcherly'),
+            'toast_patch_not_needed' => __('Moved to Ignored.', 'patcherly'),
+            'toast_mark_fixed' => __('Marked as fixed.', 'patcherly'),
             'close' => __('Close', 'patcherly'),
         ];
     }
@@ -1551,13 +1545,13 @@ class Patcherly_Connector_Plugin {
                     'liveTitleIncomplete'   => __('Connection unverified', 'patcherly'),
                     'liveTitleApi'          => __('Cannot reach Patcherly', 'patcherly'),
                     'liveTitleLogs'         => __('Log monitoring needs attention', 'patcherly'),
-                    'liveMsgQuiet'          => __('No errors detected yet. Quiet is normal. <strong>Keep this plugin active</strong> so Patcherly can catch the next bug.', 'patcherly'),
-                    'liveMsgPending'        => __('Open bugs are waiting for review. Patcherly is still watching this site for new issues.', 'patcherly'),
-                    'liveMsgUnpaired'       => __('Use Connect above so Patcherly can watch for bugs around the clock. Keep the plugin active even when you see no errors - quiet means it is working.', 'patcherly'),
-                    'liveMsgIncomplete'     => __('Use Re-Connect Account above so monitoring can continue.', 'patcherly'),
-                    'liveMsgRescue'         => __('Connected and watching logs. Enable Emergency Rescue in Settings so Patcherly can still help after a white screen.', 'patcherly'),
-                    'liveMsgApi'            => __('The Patcherly API is unreachable right now. Check the server URL in Settings, or wait while the plugin keeps trying.', 'patcherly'),
-                    'liveMsgLogs'           => __('No log paths are active for this site. Review log monitoring paths in Settings.', 'patcherly'),
+                    'liveMsgQuiet'          => __('No errors detected. <strong>Keep this plugin active</strong>.', 'patcherly'),
+                    'liveMsgPending'        => __('Open bugs are waiting for your review.', 'patcherly'),
+                    'liveMsgUnpaired'       => __('Connect this site above.', 'patcherly'),
+                    'liveMsgIncomplete'     => __('Use Re-Connect Account above.', 'patcherly'),
+                    'liveMsgRescue'         => __('Turn on Emergency Rescue in Settings, for when the site cannot load.', 'patcherly'),
+                    'liveMsgApi'            => __('The plugin keeps trying. Check the server URL in Settings.', 'patcherly'),
+                    'liveMsgLogs'           => __('No log is monitored. Check the log paths in Settings.', 'patcherly'),
                     'liveOpenSettings'      => __('Open Settings →', 'patcherly'),
                     'liveCheckConnected'    => __('Connected', 'patcherly'),
                     'liveCheckLogs'         => __('Logs watched', 'patcherly'),
@@ -2314,7 +2308,7 @@ class Patcherly_Connector_Plugin {
     }
 
     public function render_advanced_section_intro() {
-        echo '<p class="description">' . esc_html__('Power-user options. The defaults work for nearly every site - only change these when support asks you to or you are diagnosing a connectivity issue.', 'patcherly') . '</p>';
+        echo '<p class="description">' . esc_html__('The defaults work for nearly every site.', 'patcherly') . '</p>';
     }
 
     /** Strict sanitizers used by `register_setting()` above. */
@@ -2366,7 +2360,7 @@ class Patcherly_Connector_Plugin {
         echo '<input type="url" name="' . esc_attr(self::OPTION_URL) . '" value="' . esc_attr($val) . '" class="regular-text" placeholder="' . esc_attr(self::DEFAULT_API_URL) . '" />';
         echo '<p class="description">' . sprintf(
             /* translators: %s: default production API host */
-            esc_html__('Used for every outbound Patcherly call (errors, detection, OAuth token refresh). Defaults to %s when empty. Don\'t change unless instructed by Patcherly Support.', 'patcherly'),
+            esc_html__('Change it only if Patcherly Support asks you to. Empty means %s.', 'patcherly'),
             '<code>' . esc_html(self::DEFAULT_API_URL) . '</code>'
         ) . '</p>';
     }
@@ -2376,7 +2370,7 @@ class Patcherly_Connector_Plugin {
         $val = (string) get_option(self::OPTION_DEMO_ENABLED, '0');
         echo '<div id="patcherly-advanced-demo-enabled">';
         echo '<label><input type="checkbox" name="' . esc_attr(self::OPTION_DEMO_ENABLED) . '" value="1"' . checked($val, '1', false) . ' /> ' . esc_html__('Show the Demo submenu in the Patcherly admin menu', 'patcherly') . '</label>';
-        echo '<p class="description">' . esc_html__('Shows a local Demo Errors page (no API, AI, or database writes). Turn off when you no longer need it.', 'patcherly') . '</p>';
+        echo '<p class="description">' . esc_html__('An Errors page with sample data.', 'patcherly') . '</p>';
         echo '</div>';
     }
 
@@ -2387,7 +2381,7 @@ class Patcherly_Connector_Plugin {
         echo '<label><input type="checkbox" name="' . esc_attr(self::OPTION_ADMIN_BAR_SHIELD) . '" value="1"' . checked($val, '1', false) . ' /> ';
         echo esc_html__('Show the Patcherly shield in the WordPress admin top bar', 'patcherly') . '</label>';
         echo '<p class="description">' . esc_html__(
-            'Quick access to Patcherly Home, Errors, Settings, and dashboard links from any wp-admin screen. The badge shows pending errors awaiting action.',
+            'With the number of pending errors.',
             'patcherly'
         ) . '</p>';
         echo '</div>';
@@ -2719,21 +2713,21 @@ class Patcherly_Connector_Plugin {
         $autowrite = get_option(PATCHERLY_RESCUE_OPTION_WPCONFIG_AUTOWRITE, '0') === '1';
         echo '<div id="patcherly-advanced-rescue-wpconfig">';
         echo '<p class="description">' . esc_html__(
-            'Enables WordPress debug logging at wp-content/debug.log so PHP fatal errors are recorded even when your theme cannot load. Deprecations and notices are not shown on screen (wp-admin or visitors) and are not written to the log. Apply snippet now removes conflicting WP_DEBUG and ini_set logging/display lines, then inserts the Patcherly block. Re-apply after updating the plugin if an older snippet is still in wp-config.php.',
+            'Logs PHP fatal errors in wp-content/debug.log even when the theme cannot load. Nothing is shown on screen. Apply snippet now replaces conflicting WP_DEBUG and ini_set lines in wp-config.php.',
             'patcherly'
         ) . '</p>';
         echo '<p><strong>' . esc_html__('Status:', 'patcherly') . '</strong> ' . esc_html($status_label) . '</p>';
         if ($status === 'manual' && !function_exists('patcherly_wpconfig_custom_error_log_assessment')) {
-            echo '<p class="description">' . esc_html__('Your wp-config.php already enables PHP error logging (for example via ini_set or WP_DEBUG_LOG). Patcherly will use your existing log - no snippet is required.', 'patcherly') . '</p>';
+            echo '<p class="description">' . esc_html__('Your wp-config.php already logs PHP errors, so no snippet is needed.', 'patcherly') . '</p>';
         } elseif ($status === 'manual') {
             $assessment = patcherly_wpconfig_custom_error_log_assessment();
             if (empty($assessment['is_non_preset_log'])) {
-                echo '<p class="description">' . esc_html__('Your wp-config.php already enables PHP error logging at wp-content/debug.log. Patcherly will use that log - no snippet is required unless you want the Patcherly-managed block.', 'patcherly') . '</p>';
+                echo '<p class="description">' . esc_html__('Your wp-config.php already logs PHP errors, so no snippet is needed.', 'patcherly') . '</p>';
             }
         }
         echo '<label><input type="checkbox" name="' . esc_attr(PATCHERLY_RESCUE_OPTION_WPCONFIG_AUTOWRITE) . '" value="1"' . checked($autowrite, true, false) . ' /> ';
         echo esc_html__('Allow Patcherly to write the snippet to wp-config.php when I click Apply snippet now', 'patcherly') . '</label>';
-        echo '<p class="description">' . esc_html__('Tick autowrite, then click Apply snippet now - your choice is saved automatically when you apply (no separate Save Settings step).', 'patcherly') . '</p>';
+        echo '<p class="description">' . esc_html__('Saved when you click Apply snippet now.', 'patcherly') . '</p>';
         echo '<pre style="max-width:48em;overflow:auto;background:#f6f7f7;padding:8px;">' . esc_html(patcherly_rescue_wpconfig_snippet()) . '</pre>';
         echo '<p><button type="button" class="button button-secondary" id="patcherly-btn-apply-wpconfig">' . esc_html__('Apply snippet now', 'patcherly') . '</button></p>';
         echo '</div>';
@@ -2754,7 +2748,7 @@ class Patcherly_Connector_Plugin {
         $autowrite = get_option(PATCHERLY_RESCUE_OPTION_ROOT_HTACCESS_AUTOWRITE, '0') === '1';
         echo '<div id="patcherly-advanced-storage-hardening">';
         echo '<p class="description">' . esc_html__(
-            'Patcherly writes deny rules inside uploads/patcherly/, but many hosts (Nginx, Apache without AllowOverride) still serve those files. This adds a RewriteRule block to your site root .htaccess - the same opt-in pattern as the wp-config debug snippet.',
+            'Some servers ignore the deny rules in uploads/patcherly/. This adds a rule to the .htaccess in your site root.',
             'patcherly'
         ) . '</p>';
         echo '<p><strong>' . esc_html__('Status:', 'patcherly') . '</strong> ' . esc_html($labels[$status] ?? $status) . '</p>';
@@ -2778,14 +2772,14 @@ class Patcherly_Connector_Plugin {
         $sets = $manager ? count($manager->list_backups()) : 0;
         echo '<div id="patcherly-advanced-connector-backups">';
         echo '<p class="description">' . esc_html__(
-            'Before each applied fix, Patcherly stores a copy of affected files here so you can roll back from the dashboard. Retention is indefinite until you delete them.',
+            'Files are copied here before each fix, and stay until you delete them.',
             'patcherly'
         ) . '</p>';
         echo '<p><strong>' . esc_html__('Disk used:', 'patcherly') . '</strong> ' . esc_html($size_label);
         echo ' · <strong>' . esc_html__('Backup sets:', 'patcherly') . '</strong> ' . esc_html((string) $sets) . '</p>';
         echo '<p><button type="button" class="button button-secondary" id="patcherly-btn-purge-backups">' . esc_html__('Delete all file backups', 'patcherly') . '</button></p>';
         echo '<p class="description">' . esc_html__(
-            'Permanently removes pre-apply snapshots under wp-content/uploads/patcherly/backups/. Rollback from the Patcherly Errors page will no longer be possible for fixes that relied on those files.',
+            'You will not be able to roll back the fixes applied so far.',
             'patcherly'
         ) . '</p>';
         echo '</div>';
@@ -3149,7 +3143,7 @@ class Patcherly_Connector_Plugin {
         <div class="patcherly-card patcherly-monitoring-paths" id="patcherly-monitoring-paths">
             <h2><?php esc_html_e('Path Management', 'patcherly'); ?></h2>
             <p class="patcherly-muted patcherly-monitoring-paths__lead">
-                <?php esc_html_e('Which log files Patcherly watches, which paths are ignored for detection, and which paths are excluded from automated patches. Use Customize to change these in your Patcherly dashboard.', 'patcherly'); ?>
+                <?php esc_html_e('Customize opens these settings in your Patcherly dashboard.', 'patcherly'); ?>
             </p>
             <?php $this->render_wp_custom_error_log_warning(); ?>
             <div id="<?php echo esc_attr($panel_id); ?>" data-patcherly-url="<?php echo esc_attr($server_url); ?>" data-patcherly-dashboard-url="<?php echo esc_attr($dashboard_url); ?>" data-patcherly-paired="<?php echo esc_attr($is_paired ? '1' : '0'); ?>" class="patcherly-status-section">
@@ -3724,7 +3718,7 @@ class Patcherly_Connector_Plugin {
             <?php endif; ?>
             <div id="patcherly-dry-run-notice" class="notice notice-error patcherly-dry-run-notice" style="display:none;" role="alert">
                 <p>
-                    <?php esc_html_e('This site is in Dry-run mode. Approved fixes are previewed only and not applied until you turn Dry-run off.', 'patcherly'); ?>
+                    <?php esc_html_e('This site is in Dry-run mode: fixes are only previewed.', 'patcherly'); ?>
                     <a id="patcherly-dry-run-notice-link" class="button button-secondary" style="margin-left:8px;display:none;" href="#" target="_blank" rel="noopener noreferrer">
                         <?php esc_html_e('Open Sites', 'patcherly'); ?>
                     </a>
@@ -3840,7 +3834,7 @@ class Patcherly_Connector_Plugin {
             : __('Not monitoring yet', 'patcherly');
         $msg = $healthy_pair
             ? __('Confirming connection, log watchers, and Rescue…', 'patcherly')
-            : __('Use Connect above so Patcherly can watch for bugs around the clock. Keep the plugin active even when you see no errors - quiet means it is working.', 'patcherly');
+            : __('Connect this site above.', 'patcherly');
         $eyebrow = $healthy_pair
             ? __('Monitoring live for bugs', 'patcherly')
             : __('Monitoring paused', 'patcherly');
@@ -4045,7 +4039,7 @@ class Patcherly_Connector_Plugin {
             <div class="patcherly-card" id="patcherly-pause-site-card">
                 <h2><?php esc_html_e('Pause site', 'patcherly'); ?></h2>
                 <p class="description" style="margin-top:0;">
-                    <?php esc_html_e('Temporarily stop error detection and fix polling for 4 hours while you deploy or maintain this site. Same as Pause site on the dashboard Sites page. Does not turn on Dry-run or Test Mode.', 'patcherly'); ?>
+                    <?php esc_html_e('Stops error detection and fixes for 4 hours, e.g. during a deploy.', 'patcherly'); ?>
                 </p>
                 <p>
                     <label for="patcherly-pause-site-toggle">
@@ -4089,7 +4083,7 @@ class Patcherly_Connector_Plugin {
             <summary><?php esc_html_e('Diagnostics', 'patcherly'); ?></summary>
             <div class="patcherly-diagnostics__body">
             <p class="patcherly-diagnostics__lead patcherly-muted">
-                <?php esc_html_e('Troubleshooting tools for support. Each result appears below the button you pressed.', 'patcherly'); ?>
+                <?php esc_html_e('Troubleshooting tools for support.', 'patcherly'); ?>
             </p>
             <div class="notice notice-info inline" style="margin:0.75rem 0;">
                 <p><strong><?php esc_html_e('Storage folders are protected.', 'patcherly'); ?></strong>
@@ -4625,7 +4619,6 @@ class Patcherly_Connector_Plugin {
             <div class="patcherly-page-head">
                 <div>
                     <h1><?php esc_html_e('Errors', 'patcherly'); ?></h1>
-                    <p class="patcherly-page-head__sub"><?php esc_html_e('Every bug Patcherly caught on this site. Open a row to see what the AI found and the patch.', 'patcherly'); ?></p>
                 </div>
                 <button type="button" id="patcherly-errors-refresh" class="patcherly-btn patcherly-btn--ghost">
                     <span class="dashicons dashicons-update" aria-hidden="true"></span><span><?php esc_html_e('Refresh', 'patcherly'); ?></span>
@@ -4660,7 +4653,7 @@ class Patcherly_Connector_Plugin {
 
             <div id="patcherly-dry-run-notice" class="notice notice-error patcherly-dry-run-notice" style="display:none;" role="alert">
                 <p>
-                    <?php esc_html_e('This site is in Dry-run mode. Approved fixes are previewed only and not applied until you turn Dry-run off.', 'patcherly'); ?>
+                    <?php esc_html_e('This site is in Dry-run mode: fixes are only previewed.', 'patcherly'); ?>
                     <a id="patcherly-dry-run-notice-link" class="button button-secondary" style="margin-left:8px;display:none;" href="#" target="_blank" rel="noopener noreferrer">
                         <?php esc_html_e('Manage Site', 'patcherly'); ?>
                     </a>

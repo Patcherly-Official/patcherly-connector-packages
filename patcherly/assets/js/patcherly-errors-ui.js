@@ -33,7 +33,7 @@
 
   // ── Status tabs (dashboard lib/errors/errorStatus.ts ErrorStatusGroup) ──
   var STATUS_GROUPS = ['needs', 'resolved', 'ignored', 'all'];
-  var RESOLVED_STATUSES = { fixed: 1, dismissed: 1, manual: 1 };
+  var RESOLVED_STATUSES = { fixed: 1, rolled_back: 1, dismissed: 1, manual: 1 };
   var IGNORED_STATUSES = { ignored: 1, excluded: 1 };
 
   function groupLabel(group) {
@@ -482,7 +482,7 @@
           ? '<p class="patcherly-muted">' + esc(summary.join(' · ')) + (files.length ? ': <span class="patcherly-mono">' + files.map(esc).join(', ') + '</span>' : '') + '</p>'
           : '')
         + diffHtml(diffText)
-        + '<p class="patcherly-muted">' + esc(t('backup_note', 'A backup of the file is saved on this server before the patch is applied. You can roll it back at any time.')) + '</p>');
+        + '<p class="patcherly-muted">' + esc(t('backup_note', 'Changed files are backed up on this server first.')) + '</p>');
     }
     if (fix.similar_failed_patch_found && fix.failed_patch_info && typeof fix.failed_patch_info === 'object') {
       var fp = fix.failed_patch_info;
@@ -495,7 +495,7 @@
       if (fp.failure_reason && !fp.recurrence) rows += '<dt>' + esc(t('why_failed', 'Why it failed')) + '</dt><dd>' + esc(fp.failure_reason) + '</dd>';
       if (fp.failed_at) rows += '<dt>' + esc(t('when', 'When')) + '</dt><dd>' + esc(opts.fmtDate ? opts.fmtDate(fp.failed_at) : fp.failed_at) + '</dd>';
       html += section(t('patch_memory', 'Patch memory used'),
-        '<p>' + esc(fp.recurrence ? fp.failure_reason : t('patch_memory_body', 'A similar prior patch on your site failed, so the AI was asked to avoid repeating it.')) + '</p>'
+        '<p>' + esc(fp.recurrence ? fp.failure_reason : t('patch_memory_body', 'A similar patch failed on your site before, so the AI avoided it.')) + '</p>'
         + (rows ? '<dl class="patcherly-facts">' + rows + '</dl>' : ''));
     }
     if (!html) {
@@ -517,11 +517,15 @@
     var label = f.formatStatusLabel ? f.formatStatusLabel(st, it) : st;
     var kind = f.statusBadgeKind ? f.statusBadgeKind(st, it) : 'neutral';
     var text = (st === 'excluded' && f.excludedPathRuleLine && f.excludedPathRuleLine(it))
+      || (f.hasConcludedNoDraftDisposition && f.hasConcludedNoDraftDisposition(it) && f.fixPreviewEmptyStateMessage(it))
       || (f.formatStatusTooltip ? f.formatStatusTooltip(st, it) : '');
     var primary = busyState(it) ? null : primaryAction(it, ctx);
-    var callout = '<div class="patcherly-callout patcherly-callout--' + (CALLOUT_TONE[kind] || 'neutral') + '">'
-      + '<div class="patcherly-callout__body"><strong>' + esc(label) + '</strong><span>' + esc(text) + '</span></div>'
-      + (primary ? buttonHtml(primary) : '') + '</div>';
+    // The panel header already has the status badge: say more only when there is more to say or do.
+    var callout = text || primary || busyState(it)
+      ? '<div class="patcherly-callout patcherly-callout--' + (CALLOUT_TONE[kind] || 'neutral') + '">'
+        + '<div class="patcherly-callout__body"><strong>' + esc(label) + '</strong>' + (text ? '<span>' + esc(text) + '</span>' : '') + '</div>'
+        + (primary ? buttonHtml(primary) : '') + '</div>'
+      : '';
     var full = f.errorFullText ? f.errorFullText(it) : (it.message || it.log_line || '');
     var lang = language(it);
     var facts = [
@@ -680,8 +684,8 @@
       + '<span class="patcherly-choice__label">' + esc(t(labelKey, label)) + '</span>'
       + (descKey ? '<span class="patcherly-choice__desc">' + esc(t(descKey, desc)) + '</span>' : '') + '</button>';
   }
-  var MANUAL_CHOICES = choiceHtml('data-resolution="manual_suggestion"', 'reject_manual_suggestion', __('Used Patcherly fix suggestion', 'patcherly'), 'reject_manual_suggestion_desc', __('You applied or recreated the suggested fix yourself.', 'patcherly'))
-    + choiceHtml('data-resolution="manual_own"', 'reject_manual_own', __('My own code', 'patcherly'), 'reject_manual_own_desc', __('You patched it with your own approach, not the AI suggestion.', 'patcherly'));
+  var MANUAL_CHOICES = choiceHtml('data-resolution="manual_suggestion"', 'reject_manual_suggestion', __('Used Patcherly fix suggestion', 'patcherly'))
+    + choiceHtml('data-resolution="manual_own"', 'reject_manual_own', __('My own code', 'patcherly'));
 
   function dialog(id, title, lead, stepsHtml) {
     var el = document.getElementById(id);
@@ -696,10 +700,10 @@
     el.innerHTML = '<div class="patcherly-dialog__backdrop" data-close="1"></div>'
       + '<div class="patcherly-dialog__card" tabindex="-1"><header><h3 id="' + id + '-title">' + esc(title) + '</h3>'
       + '<button type="button" class="patcherly-panel__close" data-close="1" aria-label="' + esc(t('close', 'Close')) + '">' + icon('x') + '</button></header>'
-      + '<p class="patcherly-muted">' + esc(lead) + '</p>'
+      + (lead ? '<p class="patcherly-muted">' + esc(lead) + '</p>' : '')
       + '<label class="patcherly-dialog__comment">' + esc(t('comment_label', 'Comment (optional)'))
       + '<textarea rows="2" maxlength="2000"></textarea><span class="patcherly-choice__desc">'
-      + esc(t('comment_hint', 'Write it before you choose. It is shown in the error history.')) + '</span></label>'
+      + esc(t('comment_hint', 'Shown in the error history.')) + '</span></label>'
       + stepsHtml + '</div>';
     document.body.appendChild(el);
     return el;
@@ -731,13 +735,13 @@
   /** choice: 'manual_suggestion' | 'manual_own' | 'patch_wrong' | 'analysis_wrong' | 'both_wrong' | 'not_needed'. */
   function chooseRejectResolution() {
     var el = dialog('patcherly-reject-dialog', t('reject_title', 'Reject patch'),
-      t('reject_lead', 'How did you want to close this error? Your choice is recorded for metrics.'),
+      '',
       '<div data-step="root">'
-      + choiceHtml('data-choice="manual"', 'reject_fixed_myself', __('I fixed it myself', 'patcherly'), 'reject_fixed_myself_desc', __('You resolved this without applying the AI patch through Patcherly.', 'patcherly'))
-      + choiceHtml('data-resolution="patch_wrong"', 'reject_patch_wrong', __('The patch is wrong', 'patcherly'), 'reject_patch_wrong_desc', __('Keep on the Errors list as Analyzed with a Bad patch badge. Approve stays hidden until you Re-analyze.', 'patcherly'))
-      + choiceHtml('data-resolution="analysis_wrong"', 'reject_analysis_wrong', __('The analysis is wrong', 'patcherly'), 'reject_analysis_wrong_desc', __('Root cause looks wrong. Keep as Analyzed with Bad patch; Re-analyze when ready.', 'patcherly'))
-      + choiceHtml('data-resolution="both_wrong"', 'reject_both_wrong', __('Both are wrong', 'patcherly'), 'reject_both_wrong_desc', __('Both the diagnosis and the patch are wrong. Keep as Analyzed with Bad patch; Re-analyze when ready.', 'patcherly'))
-      + choiceHtml('data-resolution="not_needed"', 'reject_not_needed', __('I don’t want or need to fix this', 'patcherly'), 'reject_not_needed_desc', __('Close without fixing - moved to the ignored list with a Patch not needed badge.', 'patcherly'))
+      + choiceHtml('data-choice="manual"', 'reject_fixed_myself', __('I fixed it myself', 'patcherly'))
+      + choiceHtml('data-resolution="patch_wrong"', 'reject_patch_wrong', __('The patch is wrong', 'patcherly'), 'reject_patch_wrong_desc', __('Re-analyze for a better one.', 'patcherly'))
+      + choiceHtml('data-resolution="analysis_wrong"', 'reject_analysis_wrong', __('The analysis is wrong', 'patcherly'), 'reject_analysis_wrong_desc', __('Re-analyze for a better one.', 'patcherly'))
+      + choiceHtml('data-resolution="both_wrong"', 'reject_both_wrong', __('Both are wrong', 'patcherly'), 'reject_both_wrong_desc', __('Re-analyze for a better one.', 'patcherly'))
+      + choiceHtml('data-resolution="not_needed"', 'reject_not_needed', __('I don’t want or need to fix this', 'patcherly'), 'reject_not_needed_desc', __('Moves to Ignored.', 'patcherly'))
       + '</div><div data-step="manual" hidden><p class="patcherly-dialog__sub">' + esc(t('reject_manual_sublead', 'How did you fix it?')) + '</p>'
       + MANUAL_CHOICES + '<button type="button" class="button-link" data-back="1">' + esc(t('reject_back', 'Back')) + '</button></div>');
     function step(name) {
@@ -761,12 +765,12 @@
   /** choice: 'manual_suggestion' | 'manual_own'. */
   function chooseMarkFixedResolution() {
     return pickResolution(dialog('patcherly-mark-fixed-dialog', t('mark_fixed_title', 'Mark as manually patched'),
-      t('mark_fixed_lead', 'Confirm this error is resolved without another apply attempt.'), MANUAL_CHOICES));
+      '', MANUAL_CHOICES));
   }
   /** choice: 'patch_didnt_fix' | 'patch_caused_issues' | 'user_decision' | 'other'. */
   function chooseRollbackReason() {
     return pickResolution(dialog('patcherly-rollback-dialog', t('rollback_title', 'Rollback patch'),
-      t('rollback_lead', 'Choose a reason for rolling back this fix. This will restore the previous file state.'),
+      t('rollback_lead', 'Why are you rolling back?'),
       choiceHtml('data-resolution="patch_didnt_fix"', 'rollback_didnt_fix', __('Patch didn’t fix the issue', 'patcherly'))
       + choiceHtml('data-resolution="patch_caused_issues"', 'rollback_caused_issues', __('Patch caused new problems', 'patcherly'))
       + choiceHtml('data-resolution="user_decision"', 'rollback_user_decision', __('Personal or operational decision', 'patcherly'))

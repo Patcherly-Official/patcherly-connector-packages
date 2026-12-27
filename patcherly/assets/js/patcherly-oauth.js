@@ -147,10 +147,10 @@
   }
 
   var FRIENDLY_OAUTH_ERROR = {
-    invalid_client: __('Patcherly doesn\'t recognise this site yet. Make sure it\'s added as a Site on your Patcherly dashboard, then try again.', 'patcherly'),
+    invalid_client: __('Patcherly doesn\'t recognize this site yet. Make sure it\'s added as a Site on your Patcherly dashboard, then try again.', 'patcherly'),
     invalid_request: __('Patcherly couldn\'t accept the connection request. Refresh the page and try again.', 'patcherly'),
     invalid_scope: __('The Patcherly API needs an update before this plugin version can connect. Try again in a few minutes - if it keeps failing, contact support.', 'patcherly'),
-    unauthorized_client: __('This site isn\'t authorised to connect to Patcherly. Contact support if this looks wrong.', 'patcherly'),
+    unauthorized_client: __('This site isn\'t authorized to connect to Patcherly. Contact support if this looks wrong.', 'patcherly'),
     unsupported_grant_type: __('Patcherly couldn\'t process this connection method. Update the plugin and try again.', 'patcherly'),
     access_denied: __('Connection was declined at the Patcherly dashboard. Click Connect with Patcherly again to retry.', 'patcherly'),
     expired_token: __('The connection code expired before it was approved. Click Connect with Patcherly again to get a new code.', 'patcherly'),
