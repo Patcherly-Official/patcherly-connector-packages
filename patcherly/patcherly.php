@@ -4,7 +4,7 @@
  * Description: The WordPress connector for <a href="https://patcherly.com" target="_blank">Patcherly</a>: catch PHP and WooCommerce errors on your site and fix them in seconds, with your approval, a backup and one-click rollback.
  * Text Domain: patcherly
  * Domain Path: /languages
- * Version: 2.15.11
+ * Version: 2.15.12
  * Requires at least: 5.3
  * Tested up to: 7.2
  * Requires PHP: 7.4
@@ -4472,9 +4472,7 @@ class Patcherly_Connector_Plugin {
         <div class="patcherly-brand patcherly-brand-header" role="banner">
             <div class="patcherly-brand__inner">
                 <a class="patcherly-brand-header__wordmark" href="<?php echo esc_url($links['overview']); ?>">
-                    <span class="patcherly-brand-header__mark" aria-hidden="true">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" focusable="false"><path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>
-                    </span>
+                    <img class="patcherly-brand-header__mark" src="<?php echo esc_url(plugins_url('assets/img/logo_patcherly_shield_light.png', __FILE__)); ?>" alt="" width="32" height="32" />
                     <span class="patcherly-brand-header__name">
                         <strong>Patcherly</strong>
                         <span class="patcherly-brand-header__tagline"><?php esc_html_e('You build, we fix.', 'patcherly'); ?></span>

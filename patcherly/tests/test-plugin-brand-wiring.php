@@ -108,6 +108,7 @@ foreach ($pages as $method) {
 // 3. Logo assets referenced by the brand must exist on disk (the light footer uses the dark-ink logo).
 $assets = [
     'logo_patcherly_dark.png'  => dirname(__DIR__) . '/assets/img/logo_patcherly_dark.png',
+    'logo_patcherly_shield_light.png' => dirname(__DIR__) . '/assets/img/logo_patcherly_shield_light.png',
 ];
 foreach ($assets as $label => $path) {
     if (!is_readable($path)) {
