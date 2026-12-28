@@ -30,7 +30,7 @@ _LOG_INGEST_KEEP_PATTERNS: tuple = (re.compile("PHP\\s+Fatal", re.IGNORECASE), r
 _LOG_INGEST_SKIP_PHP_PREFIX = re.compile("PHP\\s+(Notice|Deprecated|Warning|Strict\\s+standards|Info)\\s*:", re.IGNORECASE)
 _LOG_INGEST_SKIP_PATTERNS: tuple = (re.compile("(?:^|\\]\\s+)(Deprecated|Notice|Warning|Strict\\s+standards)\\s*:", re.IGNORECASE), re.compile("\\(node:\\d+\\)\\s+\\[DEP\\d+\\]", re.IGNORECASE), re.compile("DeprecationWarning:", re.IGNORECASE), re.compile("PendingDeprecationWarning:", re.IGNORECASE), re.compile("FutureWarning:", re.IGNORECASE), re.compile("UserWarning:", re.IGNORECASE), re.compile("ExperimentalWarning:", re.IGNORECASE), re.compile("\\[info\\]", re.IGNORECASE), re.compile("(?:^|\\s)INFO:", re.IGNORECASE), re.compile("(?:^|\\s)DEBUG:", re.IGNORECASE),)
 _LOG_INGEST_SKIP_SUBSTRINGS = ["auditor:scan", "\"kind\":\"installed-plugin\""]
-_LOG_INGEST_FAILURE_SIGNAL = re.compile("\\b(error|exception|traceback|fatal|critical|panic|failed|failure|rejection|errno|segfault)\\b|^\\w+(Error|Exception):", re.IGNORECASE)
+_LOG_INGEST_FAILURE_SIGNAL = re.compile("\\b(error|exception|traceback|fatal|critical|panic|failed|failure|rejection|errno|segfault)\\b|^\\w+(Error|Exception):|^(?!Trace\\b|\\(node:\\d+\\))[\\s\\S]*\\n[ \\t]+at\\s.*:\\d+", re.IGNORECASE)
 
 
 def should_skip_log_line_for_ingest(log_line: str) -> bool:

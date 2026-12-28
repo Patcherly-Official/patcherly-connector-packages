@@ -62,3 +62,9 @@ def test_reads_tail_without_partial_line(tmp_path):
     assert read_log_tail(str(log), 25) == "ERROR third\n"
     assert read_log_tail(str(log), 1000).startswith("first line")
     assert read_log_tail(str(tmp_path / "missing.log"), 100) == ""
+
+
+if __name__ == "__main__":  # CI runs each file as a script
+    import pytest
+
+    raise SystemExit(pytest.main([__file__, "-q"]))

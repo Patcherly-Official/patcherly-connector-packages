@@ -31,8 +31,8 @@ server.listen(0, '127.0.0.1', async () => {
     assert.strictEqual(revokeCalls, 0, 'the API already knows');
     assert.ok(!file.pairing_ended, 'a disabled site is checked again after a restart');
     file = { access_token: 'a', refresh_token: 'new' };
-    await assert.rejects(call);
-    assert.strictEqual(tokenCalls, 2);
+    await Promise.all([assert.rejects(call), assert.rejects(call)]);
+    assert.strictEqual(tokenCalls, 2, 'two timers at once share one refresh: a refresh token works once');
 
     // Disconnected: saved with the tokens, so another process does not call either.
     refusal = { ...SITE_DISABLED, resume: 'pairing' };

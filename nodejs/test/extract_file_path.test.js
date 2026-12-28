@@ -11,7 +11,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { extractFilePath } = require('../patcherly_agent.js');
+const { extractFilePath, isPathExcluded } = require('../patcherly_agent.js');
 
 test('extracts Node stack frame path (with parens)', () => {
     assert.equal(
@@ -61,6 +61,11 @@ test('prefers deepest Python File frame', () => {
 
 test('extracts Firefox stack frame path', () => {
     assert.equal(extractFilePath('worker@/srv/app/worker.js:88:15'), '/srv/app/worker.js');
+});
+
+test('default path rules match at any depth', () => {
+    assert.equal(isPathExcluded('/srv/shop/api/node_modules/pg/lib/client.js'), true);
+    assert.equal(isPathExcluded('/srv/shop/api/lib/client.js'), false);
 });
 
 test('returns null when no path present', () => {

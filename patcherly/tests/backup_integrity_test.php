@@ -192,6 +192,9 @@ if (is_wp_error($meta2)) {
     fail('missing-ok create_backup failed: ' . $meta2->get_error_message());
 }
 assert_true(count($meta2['files']) === 1, 'missing file skipped; one file backed up');
+$latest = $bm->latest_backup('missing-ok');
+assert_true([$latest['backup_dir'], $latest['files']] === [$meta2['backup_dir'], $meta2['files']], 'latest backup of an error');
+assert_true($bm->latest_backup('unknown') === null, 'no backup for an unknown error');
 
 echo "All WP backup integrity tests passed.\n";
 exit(0);

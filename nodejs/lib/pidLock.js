@@ -51,7 +51,10 @@ async function acquireLock(lockPath) {
 /** Removes the lock only when this process took it. */
 async function releaseLock(lockPath) {
     if (heldHere.delete(lockPath)) {
-        await fs.rm(lockPath, { force: true });
+        // What was done under the lock stands; a leftover with our PID is taken over next time.
+        await fs.rm(lockPath, { force: true }).catch((error) => {
+            console.warn(`Could not remove ${lockPath}: ${error.message}`);
+        });
     }
 }
 

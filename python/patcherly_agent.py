@@ -9,6 +9,8 @@ import time
 import fcntl
 import hmac
 import hashlib
+import importlib.util
+import subprocess
 from pathlib import Path
 from typing import List, Tuple, Optional
 import fnmatch
@@ -106,7 +108,7 @@ DEFAULT_API_URL = "https://api.patcherly.com"
 # Bumped automatically by setup/git-hooks/bump_version_from_branch.py (pre-commit) and the
 # update-release-latest.yml workflow so the value baked into every released tarball matches
 # the connector release version. Reported to the API on every context upload.
-PATCHERLY_CONNECTOR_VERSION = "2.15.8"
+PATCHERLY_CONNECTOR_VERSION = "2.15.13"
 
 
 def _is_explicit_server_url() -> bool:
@@ -135,6 +137,7 @@ class _LogPathRejected(Exception):
 
 _ALLOWED_LOG_PATH_ROOTS = (
     '/var/log/',
+    '/var/www/',
     '/srv/',
     '/opt/',
     '/home/',
@@ -256,6 +259,13 @@ _SUSPICIOUS_REFUSAL_MSG = (
 )
 
 
+# Read at most this much of a log per poll; the rest follows on the next one.
+_LOG_READ_LIMIT = 8 * 1024 * 1024
+# The last bytes read are compared on the next poll: other bytes mean another file. Enough for the
+# date above a stack trace, as an emptied log may get the very same error again.
+_LOG_TAIL_BYTES = 4096
+
+
 class PatcherlyAgent:
     def __init__(self, server_url: str = None, log_file: str = 'agent_logs.txt'):
         # Priority: provided > env > default
@@ -291,9 +301,14 @@ class PatcherlyAgent:
         self._apply_restart_lock = asyncio.Lock()
         # At most one successful post-apply automation per error_id per process (pairs with server-side dedupe)
         self._post_apply_success_error_ids: set[str] = set()
-        # Track last processed size per log path to avoid re-processing full files each poll.
+        # Per log path: bytes read so far, the last of those bytes, and the size seen last.
         self._log_offsets: dict[str, int] = {}
-        self._log_mtimes: dict[str, float] = {}
+        self._log_tails: dict[str, bytes] = {}
+        self._log_sizes: dict[str, int] = {}
+        self._unreadable_logs: set[str] = set()
+        # Analysis and fixes run beside the log monitor: analysis can take hours.
+        self._pipeline_tasks: set[asyncio.Task] = set()
+        self._approved_apply_in_flight: set[str] = set()
         # Hold truncated multi-line tracebacks across polls (avoid duplicate ingest).
         self._log_event_carry = IncompleteLogCarry()
 
@@ -574,8 +589,9 @@ class PatcherlyAgent:
         }
         try:
             endpoint = self._build_api_endpoint(_api_paths.app_path('targets', str(self.target_id), 'log-paths', 'discovered'))
-            headers = self._sign_request('POST', _api_paths.app_path('targets', str(self.target_id), 'log-paths', 'discovered'), json.dumps(payload))
-            r = await self.session.post(endpoint, json=payload, headers={**headers, "Content-Type": "application/json"}, timeout=10.0)
+            body = json.dumps(payload)
+            headers = self._sign_request('POST', _api_paths.app_path('targets', str(self.target_id), 'log-paths', 'discovered'), body)
+            r = await self.session.post(endpoint, content=body, headers={**headers, "Content-Type": "application/json"}, timeout=10.0)
             if r.is_success:
                 logging.debug(f'[Log Paths] Reported {len(payload["paths"])} discovered candidates')
         except Exception as e:
@@ -761,9 +777,8 @@ class PatcherlyAgent:
             for log_path in paths:
                 lines: List[str] = []
                 for line in read_log_tail(log_path, budget).splitlines():
-                    for occurrence in self._split_log_occurrences(line):
-                        lines.append(occurrence + "\n")
-                events.extend(sanitize_log_line_for_ingest(ev) for ev in self._extract_error_events(lines))
+                    lines.extend(self._split_log_occurrences(line))
+                events.extend(sanitize_log_line_for_ingest(ev) for ev in self._extract_error_events([ln + "\n" for ln in lines]))
             window_days = max(1, int(req.get("window_days") or 30))
             groups = group_history_events(events, time.time() - window_days * 86400, int(req.get("max_groups") or 200))
             body = json.dumps({"window_days": window_days, "groups": groups})
@@ -937,7 +952,7 @@ class PatcherlyAgent:
         # Preserve leading whitespace - stack frames need indent for grouping.
         text = (text or "").rstrip("\r\n")
         if not text.strip():
-            return []
+            return [text]  # A blank line ends an error or separates chained ones.
         parts = re.split(
             r"(?=\[\d{4}-\d{2}-\d{2}[Tt]\d{2}:\d{2}:\d{2}"
             r"|\[\d{1,2}-[A-Za-z]{3}-\d{4}\s+\d{2}:\d{2}:\d{2})",
@@ -1053,6 +1068,46 @@ class PatcherlyAgent:
         except Exception as post_err:
             logging.error(f"apply-result ({label or 'refused'}) failed: {post_err}")
 
+    def _read_new_log_lines(self, log_path: str) -> List[str]:
+        """Complete lines written to ``log_path`` since the last call.
+
+        The first look at a log starts at its end: old errors are not sent. A last line that is
+        still being written waits for the next call, unless the log did not grow since.
+        """
+        key = self._canonical_log_path_key(log_path) or log_path
+        if not os.path.exists(log_path):
+            # Skip silently; do NOT create the file. Some preset paths are platform-conditional
+            # (e.g. /var/log/syslog on systemd hosts) and absence is normal.
+            self._log_offsets[key] = 0
+            self._log_tails[key] = b""
+            return []
+        with open(log_path, 'rb') as f:
+            size = os.fstat(f.fileno()).st_size
+            offset = self._log_offsets.get(key)
+            tail = self._log_tails.get(key, b"")
+            if offset is None:
+                offset = size
+            elif size < offset or os.pread(f.fileno(), len(tail), offset - len(tail)) != tail:
+                # Truncated, or another file took its place.
+                offset = 0
+                self._log_event_carry.clear(log_path)
+            f.seek(offset)
+            data = f.read(_LOG_READ_LIMIT)
+            settled = self._log_sizes.get(key) == size or len(data) == _LOG_READ_LIMIT
+            self._log_sizes[key] = size
+            end = data.rfind(b"\n") + 1
+            if end or not settled:
+                data = data[:end]
+            offset += len(data)
+            self._log_offsets[key] = offset
+            self._log_tails[key] = os.pread(f.fileno(), min(offset, _LOG_TAIL_BYTES), max(0, offset - _LOG_TAIL_BYTES))
+        text = data.decode('utf-8', errors='replace')
+        return [
+            occurrence + "\n"
+            for line in text.removesuffix("\n").split("\n") if text
+            for occurrence in self._split_log_occurrences(line)
+        ]
+
     async def monitor_logs(self):
         """
         Monitor the log file for any errors. If an error is detected, trigger the context transfer.
@@ -1075,60 +1130,17 @@ class PatcherlyAgent:
             except _LogPathRejected as exc:
                 logging.warning(f"Skipping log path '{log_path}': {exc}")
                 continue
-            offset_key = self._canonical_log_path_key(log_path) or log_path
-            if not os.path.exists(log_path):
-                # Skip silently; do NOT create the file. Some preset paths
-                # are platform-conditional (e.g. /var/log/syslog on systemd
-                # hosts) and absence is normal.
-                self._log_offsets[offset_key] = 0
-                self._log_mtimes.pop(offset_key, None)
-                continue
-
             try:
-                st = os.stat(log_path)
+                lines = self._read_new_log_lines(log_path)
+                self._unreadable_logs.discard(log_path)
             except OSError as exc:
-                logging.warning(f"Cannot stat log path '{log_path}': {exc}")
+                # One unreadable log must not stop the others, nor the fixes to apply.
+                if log_path not in self._unreadable_logs:
+                    self._unreadable_logs.add(log_path)
+                    logging.warning(f"Cannot read log path '{log_path}': {exc}")
                 continue
-            current_size = int(st.st_size)
-            current_mtime = float(st.st_mtime)
-            last_size = self._log_offsets.get(offset_key)
-            last_mtime = self._log_mtimes.get(offset_key)
-            if last_size is None:
-                # First observation starts at EOF (do not replay entire historical file).
-                self._log_offsets[offset_key] = current_size
-                self._log_mtimes[offset_key] = current_mtime
-                continue
-
-            # Handle truncation/rotation by resetting to 0.
-            if current_size < last_size:
-                last_size = 0
-                self._log_event_carry.clear(log_path)
-            elif (
-                current_size == last_size
-                and last_mtime is not None
-                and current_mtime > last_mtime + 1e-6
-            ):
-                # Truncate-then-rewrite to the same byte length (common in demo
-                # E2E and logrotate copytruncate) - size alone would miss it.
-                last_size = 0
-                self._log_event_carry.clear(log_path)
-
-            if current_size == last_size and (
-                last_mtime is None or abs(current_mtime - last_mtime) <= 1e-6
-            ):
-                # Still flush aged incomplete fragments even when the file is idle.
-                error_events = self._log_event_carry.ingest_new_lines(log_path, [])
-            else:
-                with open(log_path, 'r', encoding='utf-8', errors='replace') as f:
-                    f.seek(last_size)
-                    appended = f.readlines()
-                self._log_offsets[offset_key] = current_size
-                self._log_mtimes[offset_key] = current_mtime
-                expanded: List[str] = []
-                for line in appended:
-                    for occurrence in self._split_log_occurrences(line.rstrip("\r\n")):
-                        expanded.append(occurrence + "\n")
-                error_events = self._log_event_carry.ingest_new_lines(log_path, expanded)
+            # Also with no new lines: flushes an aged incomplete fragment.
+            error_events = self._log_event_carry.ingest_new_lines(log_path, lines)
 
             for event in error_events:
                 if event.strip():
@@ -1176,7 +1188,8 @@ class PatcherlyAgent:
                 return
             # Use new contract: ingest -> analyze -> get fix
             # Ensure ids cached or discovered
-            await self._load_or_discover_ids()
+            if not self.tenant_id or not self.target_id:
+                await self._load_or_discover_ids()
 
             # Upload environment context (throttled) for better AI analysis
             await self._collect_and_upload_context()
@@ -1234,6 +1247,19 @@ class PatcherlyAgent:
                 self._enqueue_ingest(ingest_payload)
                 logging.warning(f"Network issue; enqueued ingest for later retry: {net_err}")
                 return
+            self._start_auto_pipeline(item)
+        except Exception as e:
+            logging.error(f"Error during processing error context: {e}")
+
+    def _start_auto_pipeline(self, item: dict) -> None:
+        """Run what the site's settings allow after ingest, beside the log monitor."""
+        task = asyncio.create_task(self._run_auto_pipeline(item))
+        self._pipeline_tasks.add(task)
+        task.add_done_callback(self._pipeline_tasks.discard)
+
+    async def _run_auto_pipeline(self, item: dict) -> None:
+        """Analyze, approve and apply an ingested error, as far as the API says."""
+        try:
             error_id = item.get('id')
             # v1.49: auto_analyze and auto_apply are independent flags returned by the API.
             #   - auto_analyze=true,  auto_apply=true  -> full pipeline (analyze → approve → apply).
@@ -1342,145 +1368,9 @@ class PatcherlyAgent:
                 r_approve.raise_for_status()
                 logging.info("Fix approved; fetching fix payload...")
 
-            logging.info("Fetching proposed fix...")
-            endpoint3 = self._build_api_endpoint(_api_paths.app_path('errors', str(error_id), 'fix'))
-            headers = self._sign_request('GET', _api_paths.app_path('errors', str(error_id), 'fix'), '')
-            r3 = await self.session.get(endpoint3, headers=headers)
-            if self._handle_protection_mode_http(r3.status_code, r3.text):
-                return
-            r3.raise_for_status()
-
-            # Get response body for HMAC verification
-            response_body = r3.content  # Get raw bytes
-            response_signature = r3.headers.get('X-Patcherly-Signature')
-            response_timestamp = r3.headers.get('X-Patcherly-Timestamp')
-
-            # Verify HMAC signature (MANDATORY - always required)
-            if not self._verify_response_hmac('GET', _api_paths.app_path('errors', str(error_id), 'fix'), response_body,
-                    response_signature, response_timestamp):
-                raise Exception("HMAC signature verification failed for fix response - patch rejected for security")
-
-            # Parse JSON after verification
-            result = r3.json()
-            if isinstance(result, dict) and result.get('suspicious'):
-                logging.warning(_SUSPICIOUS_REFUSAL_MSG)
-                await self._post_refused_apply_result(error_id, _SUSPICIOUS_REFUSAL_MSG, 'suspicious patch')
-                return
-            fix = result.get('fix')
-            # Fail-closed: missing/non-bool dry_run on /fix → treat as preview-only.
-            _dry = result.get('dry_run') if isinstance(result, dict) else None
-            target_dry_run = _dry if isinstance(_dry, bool) else True
-
-            if not (isinstance(fix, str) and fix.strip()):
-                logging.info("No fix proposed by server (empty_fix); reporting apply-result failure.")
-                try:
-                    empty_payload = {
-                        "success": False,
-                        "fix_path": self.log_file,
-                        "message": "empty_fix",
-                    }
-                    endpoint4 = self._build_api_endpoint(
-                        _api_paths.app_path('errors', str(error_id), 'fix', 'apply-result')
-                    )
-                    body = json.dumps(empty_payload)
-                    headers = self._sign_request(
-                        "POST",
-                        _api_paths.app_path('errors', str(error_id), 'fix', 'apply-result'),
-                        body,
-                    )
-                    resp_empty = await self.session.post(
-                        endpoint4,
-                        data=body,
-                        headers={**headers, "Content-Type": "application/json"},
-                    )
-                    report_apply_result_response("empty_fix", error_id, resp_empty)
-                except Exception as post_err:
-                    logging.warning(f"apply-result (empty_fix) failed: {post_err}")
-                return
-
-            # apply → post-apply restart (optional) → apply-result → tests
-            lock_wait = float(os.getenv("PATCHERLY_WORKFLOW_LOCK_WAIT_SEC", "120") or "120")
-            try:
-                await asyncio.wait_for(self._apply_restart_lock.acquire(), timeout=lock_wait)
-            except asyncio.TimeoutError:
-                logging.error(
-                    "Workflow lock wait timed out - another workflow holds the lock; "
-                    "reporting apply-result with post_apply skipped_reason restart_in_progress"
-                )
-                lock_busy_payload = {
-                    "success": False,
-                    "fix_path": self.log_file,
-                    "message": "workflow_lock_wait_timeout",
-                    "post_apply": {
-                        "ran": False,
-                        "skipped_reason": "restart_in_progress",
-                        "message": "another_workflow_holds_lock",
-                    },
-                }
-                try:
-                    endpoint4 = self._build_api_endpoint(_api_paths.app_path('errors', str(error_id), 'fix', 'apply-result'))
-                    body = json.dumps(lock_busy_payload)
-                    headers = self._sign_request("POST", _api_paths.app_path('errors', str(error_id), 'fix', 'apply-result'), body)
-                    resp_lock = await self.session.post(
-                        endpoint4,
-                        data=body,
-                        headers={**headers, "Content-Type": "application/json"},
-                    )
-                    report_apply_result_response("workflow lock busy", error_id, resp_lock)
-                except Exception as post_err:
-                    logging.warning(f"apply-result (workflow lock busy) failed: {post_err}")
-                return
-            post_apply_report = None
-            try:
-                apply_ok, apply_msg, backup_metadata, apply_reason = await self.apply_fix(
-                    fix, error_id=error_id, dry_run=target_dry_run
-                )
-                # In dry-run we skip post-apply restart entirely (no writes happened, so a
-                # restart would be misleading and could itself bounce the app).
-                if apply_ok and not target_dry_run:
-                    post_apply_report = await self._maybe_run_post_apply(error_id, result)
-                apply_payload = {
-                    "success": bool(apply_ok),
-                    "fix_path": self.log_file,
-                    "message": apply_msg,
-                }
-                if apply_reason:
-                    apply_payload["reason"] = apply_reason
-                if target_dry_run:
-                    apply_payload["dry_run"] = True
-                if backup_metadata:
-                    apply_payload["backup_path"] = backup_metadata.backup_dir
-                    if getattr(backup_metadata, "files", None):
-                        apply_payload["files_affected"] = list(backup_metadata.files)
-                if not apply_payload.get("files_affected"):
-                    extracted_files = self._extract_files_from_fix(fix)
-                    if extracted_files:
-                        apply_payload["files_affected"] = extracted_files
-                if post_apply_report is not None:
-                    apply_payload["post_apply"] = post_apply_report
-                endpoint4 = self._build_api_endpoint(_api_paths.app_path('errors', str(error_id), 'fix', 'apply-result'))
-                body = json.dumps(apply_payload)
-                headers = self._sign_request('POST', _api_paths.app_path('errors', str(error_id), 'fix', 'apply-result'), body)
-                resp_apply = await self.session.post(endpoint4, data=body, headers={**headers, 'Content-Type': 'application/json'})
-                report_apply_result_response("", error_id, resp_apply)
-            finally:
-                self._apply_restart_lock.release()
-
-            # Same advanced_agent_testing run as after patch-only: runs after post-apply steps so tests see post-restart state.
-            # Optional wait when the app needs time to come back (slow restarts); does not poll the API.
-            delay_sec = float(os.getenv("PATCHERLY_POST_APPLY_TEST_DELAY_SEC", "0") or "0")
-            if (
-                delay_sec > 0
-                and post_apply_report is not None
-                and post_apply_report.get("ran")
-                and not post_apply_report.get("dry_run")
-            ):
-                await asyncio.sleep(delay_sec)
-
-            # Run tests and report results (required when advanced_agent_testing entitlement is enabled)
-            await self._run_tests_and_report(error_id, apply_ok)
+            await self._apply_approved_fix_once(str(error_id))
         except Exception as e:
-            logging.error(f"Error during processing error context: {e}")
+            logging.error(f"Error during the automatic fix: {e}")
 
     def _enqueue_ingest(self, payload: dict):
         """
@@ -1939,61 +1829,57 @@ class PatcherlyAgent:
         except Exception as e:
             logging.debug(f"Context upload skipped: {e}")
 
-    async def _run_tests_and_report(self, error_id: str, apply_ok: bool) -> None:
-        """Run tests (pytest if available, else synthetic) and POST to /v1/errors/{id}/test/results."""
+    @staticmethod
+    def _customer_app_root() -> Optional[str]:
+        """Where the site's own tests are: the first target root that is not the connector's."""
+        connector_dir = Path(__file__).resolve().parent
+        backup_root = Path(os.getenv('PATCHERLY_BACKUP_ROOT') or '.patcherly_backups').resolve()
+        roots = [r.strip() for r in (os.getenv("PATCHERLY_TARGET_ROOTS") or "").split(os.pathsep) if r.strip()]
+        for root in (Path(r).resolve() for r in roots + [os.getcwd()]):
+            if root not in (connector_dir, backup_root) and root.is_dir():
+                return str(root)
+        return None
+
+    async def _run_tests_and_report(self, error_id: str) -> None:
+        """Run the site's pytest tests after a fix and POST to /v1/errors/{id}/test/results.
+
+        No pytest, no tests or a run that could not start is reported as skipped, as the Node
+        connector does without a test script: it says nothing against the fix.
+        """
         try:
-            import subprocess
-            import sys
-            total_tests = 0
-            passed = 0
-            failed = 0
-            results_list = []
-            execution_time = 0.0
-            framework = "pytest"
-            # Try to run pytest in cwd (common for Python projects)
-            try:
-                result = subprocess.run(
-                    [sys.executable, "-m", "pytest", "-v", "--tb=no", "-q", "."],
-                    capture_output=True,
-                    text=True,
-                    timeout=120,
-                    cwd=os.getcwd(),
-                    env=self._post_apply_child_env(),
-                )
-                execution_time = 0.0  # subprocess doesn't give us duration easily
-                # Parse output for pass/fail counts (simplified)
-                if result.returncode == 0:
-                    passed = 1
-                    failed = 0
-                    results_list = [{"test_name": "pytest_run", "status": "passed", "duration": 0, "message": "pytest completed"}]
-                else:
-                    passed = 0
-                    failed = 1
-                    results_list = [{"test_name": "pytest_run", "status": "failed", "duration": 0, "error": result.stderr[:500] if result.stderr else "pytest exited non-zero"}]
-                total_tests = passed + failed
-            except (FileNotFoundError, subprocess.TimeoutExpired, Exception):
-                # Synthetic result based on apply outcome
-                total_tests = 1
-                passed = 1 if apply_ok else 0
-                failed = 0 if apply_ok else 1
-                results_list = [
-                    {
-                        "test_name": "connector_smoke",
-                        "status": "passed" if apply_ok else "failed",
-                        "duration": 0,
-                        "message": "Apply success" if apply_ok else "Apply failed or rolled back",
-                    }
-                ]
-                framework = "connector_smoke"
+            app_root = self._customer_app_root()
+            status, detail = "skipped", "No app folder or no pytest; tests not run"
+            if app_root and importlib.util.find_spec("pytest"):
+                try:
+                    result = await asyncio.to_thread(
+                        subprocess.run,
+                        [sys.executable, "-m", "pytest", "--tb=no", "-q", "."],
+                        capture_output=True,
+                        text=True,
+                        timeout=120,
+                        cwd=app_root,
+                        env=self._post_apply_child_env(),
+                    )
+                    if result.returncode == 0:
+                        status, detail = "passed", "pytest completed"
+                    elif result.returncode == 5:
+                        detail = "pytest found no tests"
+                    else:
+                        status, detail = "failed", (result.stderr or result.stdout or "pytest exited non-zero")[-500:]
+                except subprocess.TimeoutExpired:
+                    status, detail = "failed", "pytest exceeded the timeout of 120s"
+                except OSError as exc:
+                    detail = f"pytest could not start: {exc}"
+            passed, failed, skipped = (int(status == s) for s in ("passed", "failed", "skipped"))
             payload = {
                 "error_id": error_id,
-                "total_tests": total_tests,
+                "total_tests": 1,
                 "passed": passed,
                 "failed": failed,
-                "skipped": 0,
-                "execution_time": execution_time,
-                "results": results_list,
-                "framework": framework,
+                "skipped": skipped,
+                "execution_time": 0,
+                "results": [{"test_name": "pytest_run", "status": status, "duration": 0, "message": detail}],
+                "framework": "pytest",
                 "language": "python",
                 "executed_by": "agent",
             }
@@ -2011,7 +1897,7 @@ class PatcherlyAgent:
             elif not (200 <= r.status_code < 300):
                 logging.warning(f"Test results POST failed: {r.status_code} {r.text[:200]}")
             else:
-                logging.info(f"Test results reported: {passed} passed, {failed} failed")
+                logging.info(f"Test results reported: {status}")
         except Exception as e:
             logging.warning(f"Run tests and report failed: {e}")
 
@@ -2034,8 +1920,11 @@ class PatcherlyAgent:
 
             if self._handle_protection_mode_http(r.status_code, r.text):
                 return 'server_error'
-            
-            return classify_ingest_status(r.status_code)
+
+            outcome = classify_ingest_status(r.status_code)
+            if outcome == 'success':
+                self._start_auto_pipeline(r.json())
+            return outcome
 
         await self.queue_manager.drain_queue(process_item)
 
@@ -2226,6 +2115,16 @@ class PatcherlyAgent:
                     None,
                 )
 
+            if all(file_patch.is_already_applied() for file_patch, _path in resolved):
+                # For example, the report of the first apply got lost. A new backup would hold the
+                # patched code, so a rollback needs the one made before.
+                return (
+                    True,
+                    "Patch already applied.",
+                    self.backup_manager.latest_backup(error_id) if error_id else None,
+                    None,
+                )
+
             backup_error_id = error_id or f"manual_{uuid.uuid4().hex[:8]}"
             backup_metadata = await self.backup_manager.create_backup(
                 error_id=backup_error_id,
@@ -2379,15 +2278,11 @@ class PatcherlyAgent:
         the affected files from the local pre-apply backup, and report the
         outcome to ``POST /v1/errors/{id}/fix/rollback``.
 
-        Called from the main ``run`` loop (via lifecycle poll). Uses an
-        in-memory de-dupe set so the same error is not restored twice in a
-        single agent process. Pass ``prefetched_items`` to skip a list GET.
+        Called from the main ``run`` loop (via lifecycle poll), one error at a time. A
+        report that did not arrive is repeated on the next poll. Pass ``prefetched_items`` to skip a list GET.
         """
         if not self.target_id:
             return  # nothing to scope by yet
-
-        if not hasattr(self, "_rolled_back_seen"):
-            self._rolled_back_seen: set[str] = set()
 
         items: list
         if prefetched_items is not None:
@@ -2415,9 +2310,8 @@ class PatcherlyAgent:
             if not isinstance(item, dict):
                 continue
             error_id = item.get("id")
-            if not error_id or error_id in self._rolled_back_seen:
+            if not error_id:
                 continue
-            self._rolled_back_seen.add(error_id)
 
             backup_path = item.get("backup_path")
             success = False
@@ -2456,11 +2350,8 @@ class PatcherlyAgent:
                     logging.warning(
                         f"rollback report for {error_id} returned {resp.status_code}: {resp.text[:200]}"
                     )
-                    # Allow retry on next tick if the API rejected the report
-                    self._rolled_back_seen.discard(error_id)
             except Exception as post_err:
                 logging.error(f"rollback report POST failed for {error_id}: {post_err}")
-                self._rolled_back_seen.discard(error_id)
 
     async def _apply_approved_fix_from_server(self, error_id: str) -> None:
         """GET /fix → apply → POST /fix/apply-result for dashboard-approved errors."""
@@ -2594,7 +2485,8 @@ class PatcherlyAgent:
                 and not post_apply_report.get("dry_run")
             ):
                 await asyncio.sleep(delay_sec)
-            await self._run_tests_and_report(error_id, apply_ok)
+            if apply_ok and not target_dry_run:
+                await self._run_tests_and_report(error_id)
         finally:
             self._apply_restart_lock.release()
 
@@ -2604,9 +2496,6 @@ class PatcherlyAgent:
         """Poll approved/applying errors and apply dashboard-approved fixes."""
         if not self.target_id or self._is_protection_mode_standby():
             return
-        if not hasattr(self, "_approved_apply_in_flight"):
-            self._approved_apply_in_flight: set[str] = set()
-
         items: list
         if prefetched_items is not None:
             items = prefetched_items if isinstance(prefetched_items, list) else []
@@ -2632,15 +2521,20 @@ class PatcherlyAgent:
             if not isinstance(item, dict):
                 continue
             error_id = item.get("id")
-            if not error_id or error_id in self._approved_apply_in_flight:
-                continue
-            self._approved_apply_in_flight.add(error_id)
-            try:
-                await self._apply_approved_fix_from_server(str(error_id))
-            except Exception as e:
-                logging.error(f"_apply_approved_fix_from_server raised for {error_id}: {e}")
-            finally:
-                self._approved_apply_in_flight.discard(error_id)
+            if error_id:
+                await self._apply_approved_fix_once(str(error_id))
+
+    async def _apply_approved_fix_once(self, error_id: str) -> None:
+        """Apply an approved fix, unless the automatic pipeline or the poll already does."""
+        if error_id in self._approved_apply_in_flight:
+            return
+        self._approved_apply_in_flight.add(error_id)
+        try:
+            await self._apply_approved_fix_from_server(error_id)
+        except Exception as e:
+            logging.error(f"_apply_approved_fix_from_server raised for {error_id}: {e}")
+        finally:
+            self._approved_apply_in_flight.discard(error_id)
 
     async def _process_apply_lifecycle_poll(self) -> None:
         """One GET for approved+applying+rolling_back (aligned with PHP/Node, ≥30s)."""

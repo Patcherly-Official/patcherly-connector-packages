@@ -428,6 +428,20 @@ class AgentBackupManager:
         
         return backups
     
+    def latest_backup(self, error_id: str) -> Optional[BackupMetadata]:
+        """The newest backup made for this error, or None."""
+        newest = max(self.list_backups(error_id), key=lambda b: b['created_at'] or '', default=None)
+        if newest is None:
+            return None
+        manifest = json.loads((Path(newest['backup_dir']) / 'manifest.json').read_text(encoding='utf-8'))['files']
+        return BackupMetadata(
+            error_id=error_id,
+            backup_dir=newest['backup_dir'],
+            files=list(manifest),
+            manifest=manifest,
+            created_at=newest['created_at'],
+        )
+
     # Note: cleanup_old_backups() was removed in v1.44. Connector pre-apply
     # backups are intentionally customer-managed with indefinite retention
     # (see help/connectors/python.md and help/error-management/rollback.md).

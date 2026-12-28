@@ -131,3 +131,14 @@ test('applyFix refuses empty extract (no_files_in_fix, never touches LOG_FILE)',
     assert.equal(result.reason, 'no_files_in_fix');
     assert.equal(result.backup_metadata, null);
 });
+
+test('syntax check: modules are checked, code for a compiler is not called broken', async () => {
+    const { PatchApplicator } = require('../patch_applicator.js');
+    const check = async (name, content) => (await new PatchApplicator().verifySyntax(writeTargetFile(name, content))).valid;
+    const view = 'export const View = () => <b>x</b>;\n';
+    assert.deepEqual([await check('view.jsx', view), await check('view.js', view)], [true, true]);
+    assert.equal(await check('module.js', 'import fs from "fs";\nexport const a = await fs.promises.stat("/");\n'), true);
+    assert.equal(await check('module_bad.js', 'import fs from "fs";\nexport const a = = 1;\n'), false);
+    assert.equal(await check('script.js', 'const fs = require("fs");\nmodule.exports = { fs };\n'), true);
+    assert.equal(await check('script_bad.js', 'const a = {;\n'), false);
+});

@@ -12,6 +12,25 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
+if (!function_exists('patcherly_own_code_location')) {
+    /**
+     * The throw site, or the nearest line of the site when a Composer package throws.
+     *
+     * @return array{0:string,1:?int}
+     */
+    function patcherly_own_code_location(string $error_context, string $path, ?int $line): array {
+        $package = '~[\\\\/]vendor[\\\\/](?:composer|[^\\\\/]+[\\\\/][^\\\\/]+)[\\\\/].*\.php$~i';
+        if (preg_match($package, $path)) {
+            foreach (patcherly_collect_stack_locations($error_context) as $frame) {
+                if (!preg_match($package, $frame[0]) && !preg_match('~/wp-(?:includes|admin)/~', $frame[0])) {
+                    return $frame;
+                }
+            }
+        }
+        return [$path, $line];
+    }
+}
+
 if (!function_exists('patcherly_extract_source_location')) {
     /**
      * @param string|null $error_context Log line or traceback fragment.
@@ -39,18 +58,18 @@ if (!function_exists('patcherly_extract_source_location')) {
         ) && $matches) {
             $m = $matches[count($matches) - 1];
             $line = $m[2] !== '' ? $m[2] : ($m[3] ?? '');
-            return [$m[1], $line !== '' ? (int) $line : null];
+            return patcherly_own_code_location($error_context, $m[1], $line !== '' ? (int) $line : null);
         }
-        // PHP fatals put the throw site in "in /path:line" before #0..#N callers.
+        // PHP fatals put the throw site in "in /path:line" (Laravel: "[object] (Type(code: 0): ... at /path:line)") before #0..#N callers.
         if (preg_match_all(
-            '/\bin\s+((?:\/|[A-Za-z]:[\\\\\/])[^\s:]+?\.\w+)(?::(\d+)|\s+on line\s+(\d+))/i',
+            '/(?:\bin|\[object\] \(.*? at)\s+((?:\/|[A-Za-z]:[\\\\\/])[^\s:]+?\.\w+)(?::(\d+)|\s+on line\s+(\d+))/i',
             $error_context,
             $matches,
             PREG_SET_ORDER
         ) && $matches) {
             $first = $matches[0];
             $line = $first[2] !== '' ? $first[2] : ($first[3] ?? '');
-            return [$first[1], $line !== '' ? (int) $line : null];
+            return patcherly_own_code_location($error_context, $first[1], $line !== '' ? (int) $line : null);
         }
         if (preg_match_all(
             '/#(\d+)\s+((?:\/|[A-Za-z]:[\\\\\/])[^\s(]+?\.\w+)\((\d+)\)/',
@@ -149,7 +168,7 @@ if (!function_exists('patcherly_collect_stack_locations')) {
             }
         }
         if (preg_match_all(
-            '/\bin\s+((?:\/|[A-Za-z]:[\\\\\/])[^\s:]+?\.\w+)(?::(\d+)|\s+on line\s+(\d+))/i',
+            '/(?:\bin|\[object\] \(.*? at)\s+((?:\/|[A-Za-z]:[\\\\\/])[^\s:]+?\.\w+)(?::(\d+)|\s+on line\s+(\d+))/i',
             $error_context,
             $matches,
             PREG_SET_ORDER
@@ -170,6 +189,17 @@ if (!function_exists('patcherly_collect_stack_locations')) {
             });
             foreach ($matches as $m) {
                 $add($m[2], (int) $m[3]);
+            }
+        }
+        // JavaScript frames, in the forms patcherly_extract_source_location reads.
+        if (preg_match_all(
+            '/(?:\(|\bat\s+|@)(?:file:\/\/)?((?:\/|[A-Za-z]:[\\\\\/])[^\s()@]+?\.\w+):(\d+)(?::\d+)?/',
+            $error_context,
+            $matches,
+            PREG_SET_ORDER
+        )) {
+            foreach ($matches as $m) {
+                $add($m[1], (int) $m[2]);
             }
         }
         return $out;

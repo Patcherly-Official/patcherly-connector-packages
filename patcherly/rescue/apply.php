@@ -215,13 +215,16 @@ final class Patcherly_Rescue_Apply {
         }
         $patch_text = patcherly_coalesce_patch_text_from_analysis_response($data);
         $file_hints = patcherly_extract_files_from_analysis_response($data);
-        // Rescue exists to recover a down site - always write the patch (ignore target dry_run).
-        $result = self::apply_fix($patch_text, $error_id, false, $file_hints);
+        $dry_run = patcherly_fix_is_dry_run($data);
+        $result = self::apply_fix($patch_text, $error_id, $dry_run, $file_hints);
         $payload = [
             'success' => !empty($result['success']),
             'fix_path' => rtrim(ABSPATH, '/'),
             'message' => (string) ($result['message'] ?? ''),
         ];
+        if ($dry_run) {
+            $payload['dry_run'] = true;
+        }
         if (!empty($result['backup_metadata']['backup_dir'])) {
             $payload['backup_path'] = $result['backup_metadata']['backup_dir'];
         }
@@ -253,7 +256,7 @@ final class Patcherly_Rescue_Apply {
         if (is_array($apply_resp) && (int) ($apply_resp['code'] ?? 0) === 409) {
             return;
         }
-        if (!empty($payload['success']) && is_array($apply_resp) && !empty($apply_resp['ok'])) {
+        if (!$dry_run && !empty($payload['success']) && is_array($apply_resp) && !empty($apply_resp['ok'])) {
             self::report_test_results($error_id, true, $bundle, $server);
         }
     }
@@ -345,6 +348,11 @@ final class Patcherly_Rescue_Apply {
             }
 
             $bm = new Patcherly_BackupManager();
+            // For example, the report of the first apply got lost. A new backup would hold the patched
+            // code, so a rollback needs the one made before.
+            if (!array_filter($resolved, static fn($item) => !$item[0]->isAlreadyApplied())) {
+                return ['success' => true, 'message' => 'Patch already applied.', 'backup_metadata' => $bm->latest_backup($error_id)];
+            }
             $backup_result = $bm->create_backup($error_id, $files, true, true);
             if (is_wp_error($backup_result)) {
                 $backup_msg = $backup_result->get_error_message();

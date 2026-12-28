@@ -25,6 +25,13 @@ function assertRedacted(raw, secret, marker) {
     return out;
 }
 
+test('every long key on a line is redacted, a long name is not', () => {
+    const keys = ['Zk3vQ9xLw7TpR2mNc8YbHd5JfGs1AeUq', 'a_b9f86d081884c7d659a2feaa0c55ad015', 'AbCdEfGhIjKlMnOpQrStUvWxYz_AbCdEfGh'];
+    const out = sanitizeLogLineForIngest(`f('${keys[0]}', "${keys[1]}", '${keys[2]}', 'shop_format_customer_shipping_address')`);
+    for (const key of keys) assert.ok(!out.includes(key), out);
+    assert.ok(out.includes("'shop_format_customer_shipping_address'"), out);
+});
+
 // ---- AWS access keys ------------------------------------------------------
 
 test('AWS AKIA bare value in log is redacted', () => {

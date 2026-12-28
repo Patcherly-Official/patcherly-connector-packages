@@ -142,6 +142,16 @@ if (file_get_contents($fileB) !== $origB) {
     fail('file B must remain untouched after canApply preflight fail');
 }
 
+// The report of an apply got lost and the fix is applied again: the backup stays the original file.
+$singlePatch = "--- a/{$aPosix}\n+++ b/{$aPosix}\n@@ -1,2 +1,2 @@\n <?php\n-\$a = 1;\n+\$a = 99;\n";
+$first = $agent->applyFix($singlePatch, 'applied_twice');
+$second = $agent->applyFix($singlePatch, 'applied_twice');
+if (empty($first['success']) || empty($second['success'])
+    || $second['backup_metadata']['backup_dir'] !== $first['backup_metadata']['backup_dir']
+    || $second['backup_metadata']['files'] !== $first['backup_metadata']['files']) {
+    fail('a second apply must report the backup of the first: ' . json_encode([$first, $second]));
+}
+
 chdir($prevCwd);
 
 // Cleanup best-effort

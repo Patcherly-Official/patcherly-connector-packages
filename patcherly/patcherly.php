@@ -4,7 +4,7 @@
  * Description: The WordPress connector for <a href="https://patcherly.com" target="_blank">Patcherly</a>: catch PHP and WooCommerce errors on your site and fix them in seconds, with your approval, a backup and one-click rollback.
  * Text Domain: patcherly
  * Domain Path: /languages
- * Version: 2.15.12
+ * Version: 2.15.13
  * Requires at least: 5.3
  * Tested up to: 7.2
  * Requires PHP: 7.4
@@ -249,8 +249,6 @@ class Patcherly_Connector_Plugin {
     const OPTION_ADMIN_BAR_SHIELD = 'patcherly_admin_bar_shield';
     /** Catch JavaScript errors in the browser. Default on ('1'). */
     const OPTION_BROWSER_ERRORS = 'patcherly_browser_errors_enabled';
-    /** Scripts with a reported error => mtime at that moment; their URL follows the file from then on. */
-    const OPTION_BROWSER_ERROR_FILES = 'patcherly_browser_error_files';
 
     // Production API host. Pre-filled into OPTION_URL on activation so the plugin
     // never hits the network to "discover" where to talk (would violate WP.org guideline 7/9).
@@ -313,6 +311,7 @@ class Patcherly_Connector_Plugin {
         add_action('admin_enqueue_scripts', [$this, 'enqueue_browser_errors'], 0);
         add_action('wp_ajax_patcherly_browser_error', [$this, 'ajax_browser_error_nopriv']);
         add_action('wp_ajax_nopriv_patcherly_browser_error', [$this, 'ajax_browser_error_nopriv']);
+        add_action('wp_loaded', [$this, 'maybe_purge_page_cache']);
         // Twice: before a CDN plugin changes the address, and after a speed plugin removes ?ver.
         foreach ([10, PHP_INT_MAX] as $priority) {
             add_filter('script_loader_src', [$this, 'refresh_reported_script_url'], $priority);
@@ -1864,37 +1863,45 @@ class Patcherly_Connector_Plugin {
         if ($error === null) {
             return;
         }
-        $file = $error['file'];
-        $mtime = (int) @filemtime($file);
-        $files = (array) get_option(self::OPTION_BROWSER_ERROR_FILES, []);
-        if (isset($files[$file]) && patcherly_browser_error_from_old_copy($error['url'], (int) $files[$file], $mtime)) {
-            return;
-        }
         $visitor = isset($_SERVER['REMOTE_ADDR']) ? sanitize_text_field(wp_unslash($_SERVER['REMOTE_ADDR'])) : '';
-        if (!patcherly_browser_error_within_limits($file . ':' . $error['line'], $visitor)
-            || !$this->enqueue_single_log_line_for_ingest($error['log_line'], '', 'browser')) {
-            return;
+        // One report at a time: scripts of one page often fail at the same moment for one cause.
+        // phpcs:disable WordPress.WP.AlternativeFunctions, WordPress.PHP.NoSilencedErrors.Discouraged -- WP_Filesystem has no flock(); without a lock file only the counting is less exact.
+        $lock = @fopen(patcherly_storage_root() . '/browser-errors.lock', 'c');
+        if ($lock) {
+            flock($lock, LOCK_EX);
         }
-        if (!isset($files[$file])) {
-            $files[$file] = $mtime;
-            update_option(self::OPTION_BROWSER_ERROR_FILES, array_slice($files, -50, null, true));
+        if (patcherly_browser_error_within_limits($error['key'], $visitor)
+            && $this->enqueue_single_log_line_for_ingest($error['log_line'], '', 'browser')) {
+            patcherly_follow_script($error['file'], false);
+        }
+        if ($lock) {
+            fclose($lock);
+        }
+        // phpcs:enable
+    }
+
+    /** After a script changed, once, in a normal request: Rescue runs before the cache plugins load. */
+    public function maybe_purge_page_cache(): void {
+        if (get_option(PATCHERLY_PURGE_PAGES_OPTION, '') === '1') {
+            update_option(PATCHERLY_PURGE_PAGES_OPTION, '');
+            patcherly_purge_page_cache();
         }
     }
 
     /**
-     * Browsers keep a script for weeks while its ?ver stays the same, so a fix would not
-     * reach visitors. Scripts with a reported error get their file time in the address.
+     * Browsers keep a script for weeks while its ?ver stays the same, so a fix would not reach
+     * visitors. Scripts we changed or that had a reported error get their file time in the address.
      *
      * @param mixed $src
      * @return mixed
      */
     public function refresh_reported_script_url($src) {
-        $files = get_option(self::OPTION_BROWSER_ERROR_FILES, []);
+        $files = get_option(PATCHERLY_FOLLOWED_SCRIPTS_OPTION, []);
         if (!is_string($src) || !is_array($files) || $files === []) {
             return $src;
         }
         $file = patcherly_script_url_to_path($src);
-        if ($file === null || !isset($files[$file])) {
+        if ($file === null || !isset($files[patcherly_script_key($file)])) {
             return $src;
         }
         wp_parse_str((string) wp_parse_url($src, PHP_URL_QUERY), $query);
@@ -5187,6 +5194,10 @@ class Patcherly_Connector_Plugin {
             'code_language'   => $source === 'browser' ? 'javascript' : 'php',
             'code_framework'  => 'wordpress',
         ];
+        if ($source === 'browser') {
+            // It waits in the queue: the API must not take it for an error that came back after a fix.
+            $payload['occurred_at'] = gmdate('Y-m-d\TH:i:s\Z');
+        }
         if (!function_exists('patcherly_enrich_ingest_payload_with_file_context')) {
             require_once __DIR__ . '/includes/context/file_context_reader.php';
         }
@@ -6666,6 +6677,16 @@ class Patcherly_Connector_Plugin {
                 ];
             }
 
+            // For example, the report of the first apply got lost. A new backup would hold the patched
+            // code, so a rollback needs the one made before.
+            if (!array_filter($resolved, static fn($item) => !$item[0]->isAlreadyApplied())) {
+                return [
+                    'success' => true,
+                    'message' => 'Patch already applied.',
+                    'backup_metadata' => $this->backupManager->latest_backup($errorId),
+                ];
+            }
+
             $backupErrorId = $errorId ?: 'manual_' . bin2hex(random_bytes(4));
             $backupResult = $this->backupManager->create_backup(
                 $backupErrorId,
@@ -6926,33 +6947,6 @@ class Patcherly_Connector_Plugin {
     }
 
     /**
-     * True when every file in the patch already reflects the post-patch image.
-     */
-    private function fix_patch_already_on_disk(string $patch_text): bool {
-        if ($patch_text === '') {
-            return false;
-        }
-        try {
-            $file_patches = $this->patchApplicator->parsePatch($this->resolve_patch_text($patch_text));
-        } catch (Patcherly_PatchParseError $e) {
-            return false;
-        }
-        if ($file_patches === []) {
-            return false;
-        }
-        foreach ($file_patches as $file_patch) {
-            $abs = patcherly_resolve_patch_target($file_patch->filePath);
-            if ($this->is_path_excluded($abs)) {
-                return false;
-            }
-            if (!$file_patch->canApplyTo($abs)['canApply'] || !$file_patch->isAlreadyApplied()) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    /**
      * True when apply-result returned 409 but the error is already fixed server-side.
      *
      * @param string $detail JSON error detail from the API.
@@ -7059,12 +7053,16 @@ class Patcherly_Connector_Plugin {
         if (empty($local_apply['success']) || !empty($local_apply['apply_result_reported'])) {
             return $local_apply;
         }
-        $report = $this->post_connector_apply_result($error_id, [
+        $payload = [
             'success' => true,
             'fix_path' => ABSPATH,
             'message' => (string) ($local_apply['message'] ?? 'Patch applied.'),
             'local_cache_apply' => true,
-        ]);
+        ];
+        if (!empty($local_apply['dry_run'])) {
+            $payload['dry_run'] = true;
+        }
+        $report = $this->post_connector_apply_result($error_id, $payload);
         if (!empty($report['reported'])) {
             $local_apply['apply_result_reported'] = true;
             if (function_exists('patcherly_fix_cache_delete')) {
@@ -7193,20 +7191,9 @@ class Patcherly_Connector_Plugin {
                 'apply_owner' => 'main',
             ]);
         }
-        // Fail-closed: missing/non-bool dry_run on /fix → treat as preview-only.
-        $target_dry_run = (isset($data['dry_run']) && is_bool($data['dry_run']))
-            ? $data['dry_run']
-            : true;
+        $target_dry_run = patcherly_fix_is_dry_run($data);
         $patch_text = patcherly_coalesce_patch_text_from_analysis_response($data);
-        if ($this->fix_patch_already_on_disk($patch_text)) {
-            $apply_result = [
-                'success' => true,
-                'message' => 'Patch already applied.',
-                'backup_metadata' => null,
-            ];
-        } else {
-            $apply_result = $this->apply_fix($patch_text, $error_id, $target_dry_run);
-        }
+        $apply_result = $this->apply_fix($patch_text, $error_id, $target_dry_run);
         $success = !empty($apply_result['success']);
         $apply_payload = [
             'success' => $success,
@@ -7249,12 +7236,13 @@ class Patcherly_Connector_Plugin {
             (string) ($apply_result['message'] ?? ''),
             'local_cache'
         );
-        if ($success) {
+        if ($success && !$target_dry_run) {
             $this->report_test_results($error_id, true);
         }
         return [
             'attempted' => true,
             'success' => $success,
+            'dry_run' => $target_dry_run,
             'message' => (string) ($apply_result['message'] ?? ''),
             'channel' => 'local_cache',
             'apply_result_reported' => $apply_result_reported,
@@ -8133,11 +8121,7 @@ class Patcherly_Connector_Plugin {
                 'apply_owner' => 'main',
             ]);
         }
-        // Target-level dry_run: when true, preview only - do not write or restart.
-        // Fail-closed: missing/non-bool dry_run on /fix → treat as preview-only.
-        $target_dry_run = (isset($data['dry_run']) && is_bool($data['dry_run']))
-            ? $data['dry_run']
-            : true;
+        $target_dry_run = patcherly_fix_is_dry_run($data);
         $patch_text = patcherly_coalesce_patch_text_from_analysis_response($data);
         $apply_result = $this->apply_fix($patch_text, $error_id, $target_dry_run);
         $success = !empty($apply_result['success']);
@@ -8176,7 +8160,9 @@ class Patcherly_Connector_Plugin {
                 patcherly_write_coord(['last_apply_capable_at' => time()]);
             }
         }
-        $this->report_test_results($error_id, $success);
+        if (!$target_dry_run) {
+            $this->report_test_results($error_id, $success);
+        }
     }
 
     /**

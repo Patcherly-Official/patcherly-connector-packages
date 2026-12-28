@@ -58,7 +58,7 @@ const LOG_INGEST_SKIP_PATTERNS = [
   "(?:^|\\s)DEBUG:",
 ].map((p) => new RegExp(p, 'i'));
 const LOG_INGEST_SKIP_SUBSTRINGS = ["auditor:scan", "\"kind\":\"installed-plugin\""];
-const LOG_INGEST_FAILURE_SIGNAL = new RegExp("\\b(error|exception|traceback|fatal|critical|panic|failed|failure|rejection|errno|segfault)\\b|^\\w+(Error|Exception):", 'i');
+const LOG_INGEST_FAILURE_SIGNAL = new RegExp("\\b(error|exception|traceback|fatal|critical|panic|failed|failure|rejection|errno|segfault)\\b|^\\w+(Error|Exception):|^(?!Trace\\b|\\(node:\\d+\\))[\\s\\S]*\\n[ \\t]+at\\s.*:\\d+", 'i');
 
 function shouldSkipLogLineForIngest(logLine) {
   const line = String(logLine || '').trim();

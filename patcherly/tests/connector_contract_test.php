@@ -30,11 +30,14 @@ require_once $plugin . 'storage/queue_manager.php';
 require_once $plugin . 'apply/patch_applicator.php';
 require_once $plugin . 'security/sanitizer.php';
 require_once $plugin . 'context/file_context_reader.php';
+require_once $plugin . 'monitoring/path_extract.php';
+require_once $plugin . 'monitoring/error_event_extract.php';
 
 $runContract = require dirname(__DIR__, 3) . '/tests/fixtures/connector_contract_runner.php';
 exit($runContract([
     'tmp' => $tmp,
     'excerpt' => static fn(string $f, int $line, int $ctx) => patcherly_read_file_context_excerpt($f, $line, $ctx),
+    'location' => 'patcherly_extract_source_location',
     'classify' => static fn(int $status) => Patcherly_QueueManager::classifyIngestStatus($status),
     'queue' => static fn(string $path) => new Patcherly_QueueManager($path),
     'applicator' => static fn() => new Patcherly_PatchApplicator(),

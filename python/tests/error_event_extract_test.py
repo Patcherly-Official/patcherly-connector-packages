@@ -167,3 +167,7 @@ def test_orphan_file_frames_held_until_exception():
     events2, leftover2 = extract_error_events(closed, hold_incomplete=True)
     assert leftover2 == []
     assert len(events2) == 1
+
+
+if __name__ == "__main__":  # CI runs each file as a script
+    raise SystemExit(pytest.main([__file__, "-q"]))

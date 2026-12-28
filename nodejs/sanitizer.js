@@ -41,7 +41,8 @@ const MULTILINE_SENSITIVE_PATTERNS = [
 const SENSITIVE_PATTERNS = [
     // Key and value may be quoted and joined by `=`, `:` or `=>` (object, JSON, YAML, PHP array).
     // API keys and tokens
-    { pattern: /['"]([A-Za-z0-9_-]{32,})['"]/, replacement: 'CREDENTIAL_REDACTED' },
+    // Long strings, but not long names: words of one case joined by "_" (see the Python connector).
+    { pattern: /['"](?!_?(?:[a-z]+(?:_[a-z]+)+|[A-Z]+(?:_[A-Z]+)+)['"])([A-Za-z0-9_-]{32,})['"]/, replacement: 'CREDENTIAL_REDACTED' },
     { pattern: /api[_-]?key['"]?\s*(?:=>|[=:])\s*['"]([^'"]+)['"]/i, replacement: 'CREDENTIAL_REDACTED' },
     { pattern: /secret[_-]?key['"]?\s*(?:=>|[=:])\s*['"]([^'"]+)['"]/i, replacement: 'SECRET_KEY_REDACTED' },
     { pattern: /access[_-]?token['"]?\s*(?:=>|[=:])\s*['"]([^'"]+)['"]/i, replacement: 'ACCESS_TOKEN_REDACTED' },
@@ -88,7 +89,8 @@ const SENSITIVE_PATTERNS = [
 
     // Environment variable assignments with sensitive names
     { pattern: /process\.env\.(SECRET_KEY|PASSWORD|TOKEN|CREDENTIAL)\s*=\s*['"]([^'"]+)['"]/, replacement: 'SENSITIVE_ENV_REDACTED' },
-];
+    // Every value on a line, not only the first.
+].map(({ pattern, replacement }) => ({ pattern: new RegExp(pattern, [...new Set(`${pattern.flags}g`)].join('')), replacement }));
 
 function applyMultilineSensitivePatterns(fileContent) {
     for (const { pattern, replacement } of MULTILINE_SENSITIVE_PATTERNS) {
@@ -138,30 +140,12 @@ function sanitizeSensitiveData(fileContent) {
     // Apply all sensitive patterns
     for (const { pattern, replacement } of SENSITIVE_PATTERNS) {
         for (let i = 0; i < lines.length; i++) {
-            const line = lines[i];
-            
-            // Reset lastIndex first: several of the 1.47.0 V3 vendor-token
-            // patterns are flagged `/g` so `String.replace` redacts EVERY
-            // occurrence on a line. But `RegExp.prototype.test()` advances
-            // lastIndex on /g regexes, so without this reset the next line's
-            // test would start mid-string and miss matches.
-            if (pattern.global) {
-                pattern.lastIndex = 0;
-            }
-            // Check if line matches pattern
-            if (pattern.test(line)) {
-                // Apply redaction
-                const originalLine = line;
-                lines[i] = line.replace(pattern, replacement);
-                
-                if (originalLine !== lines[i]) {
-                    redactedLines.add(i + 1); // 1-indexed
-                    redactionCount++;
-                    
-                    // Track redaction type
-                    const redactionType = replacement;
-                    redactionTypes[redactionType] = (redactionTypes[redactionType] || 0) + 1;
-                }
+            const redacted = lines[i].replace(pattern, replacement);
+            if (redacted !== lines[i]) {
+                lines[i] = redacted;
+                redactedLines.add(i + 1); // 1-indexed
+                redactionCount++;
+                redactionTypes[replacement] = (redactionTypes[replacement] || 0) + 1;
             }
         }
     }

@@ -383,7 +383,9 @@
     }
   }
   function toastLocalApply(local) {
-    if (local.success) {
+    if (local.success && local.dry_run) {
+      showToast(__('This site is in Dry-run mode: fixes are only previewed.', 'patcherly'), 'info');
+    } else if (local.success) {
       showToast(local.cache_warmed ? __('Fix fetched and applied on this site.', 'patcherly') : __('Patch applied from local cache on this site.', 'patcherly'), 'success');
     } else {
       /* translators: %s: error message */
@@ -403,7 +405,7 @@
     var local = data.local_cache_apply || null;
     if (local && local.attempted) {
       toastLocalApply(local);
-      if (local.success) noteLocalDiskApplySuccess(id, local);
+      if (local.success && !local.dry_run) noteLocalDiskApplySuccess(id, local);
       return;
     }
     var upstream = data.upstream || null;

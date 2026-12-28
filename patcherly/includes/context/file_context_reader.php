@@ -9,6 +9,14 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
+if (!defined('PATCHERLY_FILE_CONTEXT_LINES')) {
+    /** Lines on each side of the error: the default, and the most one read may ask for. */
+    define('PATCHERLY_FILE_CONTEXT_LINES', 50);
+    define('PATCHERLY_FILE_CONTEXT_MAX_LINES', 5000);
+    /** The API refuses excerpts over 128 KB: larger ones are read again with a tenth of the lines. */
+    define('PATCHERLY_FILE_CONTEXT_MAX_BYTES', 120000);
+}
+
 if (!function_exists('patcherly_path_is_within')) {
     /**
      * Defence-in-depth path containment: candidate must equal $root or be a real descendant.
@@ -26,13 +34,6 @@ if (!function_exists('patcherly_path_is_within')) {
         }
         $root_with_sep = rtrim($root_real, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
         return $candidate === $root_real || strpos($candidate, $root_with_sep) === 0;
-    }
-}
-
-if (!function_exists('patcherly_ingest_file_context_default_lines')) {
-    /** Default excerpt window at ingest (matches basic fix tier). */
-    function patcherly_ingest_file_context_default_lines(): int {
-        return 50;
     }
 }
 
@@ -230,7 +231,7 @@ if (!function_exists('patcherly_read_file_context_excerpt')) {
         if ($file_path === '') {
             return null;
         }
-        $context_lines = max(1, min(500, $context_lines));
+        $context_lines = max(1, min(PATCHERLY_FILE_CONTEXT_MAX_LINES, $context_lines));
         $real_path = realpath($file_path);
         if ($real_path === false || !is_file($real_path)) {
             return null;
@@ -252,6 +253,9 @@ if (!function_exists('patcherly_read_file_context_excerpt')) {
         }
         $extracted_lines = array_slice($lines, $start_line - 1, $end_line - $start_line + 1);
         $content = implode("\n", $extracted_lines);
+        if (strlen($content) > PATCHERLY_FILE_CONTEXT_MAX_BYTES && $context_lines > PATCHERLY_FILE_CONTEXT_LINES && $line_number > 0) {
+            return patcherly_read_file_context_excerpt($file_path, $line_number, max(PATCHERLY_FILE_CONTEXT_LINES, intdiv($context_lines, 10)));
+        }
         if (!function_exists('patcherly_sanitize_sensitive_data')) {
             return null;
         }
@@ -365,7 +369,8 @@ if (!function_exists('patcherly_enrich_ingest_payload_with_file_context')) {
             $capture_source,
             $file_path,
             $line_number,
-            patcherly_ingest_file_context_default_lines()
+            // A script's bug is often far from the line that throws, and scripts are short: send it whole.
+            $capture_source === 'browser' ? PATCHERLY_FILE_CONTEXT_MAX_LINES : PATCHERLY_FILE_CONTEXT_LINES
         );
         if ($ctx !== null) {
             $payload['ingest_file_context'] = $ctx;

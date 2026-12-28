@@ -128,6 +128,13 @@ if (!function_exists('patcherly_resolve_backup_file_paths')) {
     }
 }
 
+if (!function_exists('patcherly_fix_is_dry_run')) {
+    /** Dry-run of the site, from GET /fix. Fail-closed: without a clear "off", only preview. */
+    function patcherly_fix_is_dry_run(array $data): bool {
+        return ($data['dry_run'] ?? null) !== false;
+    }
+}
+
 if (!function_exists('patcherly_analysis_response_has_apply_payload')) {
     function patcherly_analysis_response_has_apply_payload(array $data): bool {
         return patcherly_coalesce_patch_text_from_analysis_response($data) !== '';

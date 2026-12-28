@@ -47,6 +47,7 @@ if (!defined('WP_CONTENT_DIR')) { define('WP_CONTENT_DIR', $content); }
 if (!defined('WP_PLUGIN_DIR')) { define('WP_PLUGIN_DIR', $content . DIRECTORY_SEPARATOR . 'plugins'); }
 if (!function_exists('trailingslashit')) { function trailingslashit($s) { return rtrim((string) $s, '/\\') . '/'; } }
 if (!function_exists('get_theme_roots')) { function get_theme_roots() { return '/themes'; } }
+if (!function_exists('get_option')) { function get_option($name, $default = false) { return $default; } }
 if (!function_exists('esc_html')) { function esc_html($s) { return $s; } }
 
 require_once dirname(__DIR__) . '/includes/monitoring/path_resolve.php';
@@ -102,6 +103,24 @@ if (!isset($apply_payload['message']) || $apply_payload['message'] === '') {
 }
 if (array_key_exists('test_result', $apply_payload)) {
     fail('apply-result payload must not use legacy test_result key.');
+}
+
+// Dry-run: only a clear "off" writes files, in Rescue too.
+foreach ([[['dry_run' => false], false], [['dry_run' => true], true], [[], true], [['dry_run' => 0], true], [['dry_run' => null], true]] as [$body, $expected]) {
+    if (patcherly_fix_is_dry_run($body) !== $expected) {
+        fail('Wrong Dry-run for ' . json_encode($body));
+    }
+}
+require_once dirname(__DIR__) . '/includes/apply/patch_applicator.php';
+require_once dirname(__DIR__) . '/rescue/apply.php';
+$apply = new ReflectionMethod('Patcherly_Rescue_Apply', 'apply_fix');
+$apply->setAccessible(true);
+$preview = $apply->invoke(null, $patch, 'err-dry', true, [$rel]);
+if (empty($preview['success']) || strpos($preview['message'], 'Dry-run') !== 0 || $preview['backup_metadata'] !== null) {
+    fail('Rescue Dry-run must succeed without a backup: ' . json_encode($preview));
+}
+if (file_get_contents($abs) !== $broken) {
+    fail('Rescue Dry-run must not write the file.');
 }
 
 echo "test-rescue-apply-fix-payload.php: OK\n";

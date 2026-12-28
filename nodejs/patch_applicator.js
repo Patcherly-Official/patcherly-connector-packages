@@ -9,6 +9,11 @@ const path = require('path');
 const { acquireLock, releaseLock } = require('./lib/pidLock.js');
 const { execFileSync } = require('child_process');
 
+/** Text of a source file. Throws when it is not UTF-8: writing it back would damage its other characters. */
+async function readSource(filePath) {
+    return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(await fs.readFile(filePath));
+}
+
 class PatchParseError extends Error {
     constructor(message) {
         super(message);
@@ -297,7 +302,7 @@ class FilePatch {
 
         let fileLines;
         try {
-            fileLines = (await fs.readFile(filePath, 'utf-8')).split('\n');
+            fileLines = (await readSource(filePath)).split('\n');
         } catch (error) {
             return { canApply: false, error: `Cannot read file: ${error.message}` };
         }
@@ -546,7 +551,7 @@ class PatchApplicator {
             // Read original file
             let originalContent = null;
             try {
-                originalContent = await fs.readFile(filePath, 'utf-8');
+                originalContent = await readSource(filePath);
             } catch (error) {
                 if (error.code !== 'ENOENT') {
                     throw error;
@@ -641,15 +646,20 @@ class PatchApplicator {
          */
         const ext = path.extname(filePath).toLowerCase();
         
-        if (!['.js', '.jsx', '.mjs', '.cjs'].includes(ext)) {
-            // For non-JavaScript files, assume valid
+        if (!['.js', '.mjs', '.cjs'].includes(ext)) {
+            // Node cannot check other files, .jsx and .ts included
             return { valid: true, errors: [] };
         }
+        // Without "type": "module", Node before 20 refuses the import lines of a .js file and later
+        // versions do not check it at all. A bundler or JSX compiler may read it, so check it as a module.
+        const source = fssync.readFileSync(filePath, 'utf-8');
+        const asModule = ext === '.js' && /^\s*(import|export)\b/m.test(source);
 
         try {
             // Try to parse with Node.js syntax checker
             // Use node --check for basic syntax validation
-            execFileSync('node', ['--check', filePath], {
+            execFileSync(process.execPath, asModule ? ['--input-type=module', '--check'] : ['--check', filePath], {
+                input: asModule ? source : '',
                 encoding: 'utf-8',
                 stdio: ['pipe', 'pipe', 'pipe'],
                 timeout: 5000
@@ -658,6 +668,9 @@ class PatchApplicator {
         } catch (error) {
             // Extract error message from stderr
             const errorMsg = error.stderr?.toString() || error.message || 'Unknown syntax error';
+            if (ext === '.js' && errorMsg.includes("Unexpected token '<'")) {
+                return { valid: true, errors: [] }; // JSX: Node cannot check it
+            }
             return {
                 valid: false,
                 errors: [errorMsg]

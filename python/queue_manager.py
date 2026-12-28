@@ -8,6 +8,8 @@ import logging
 import time
 import fcntl
 import os
+import uuid
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Callable, Optional
 
@@ -74,30 +76,29 @@ class QueueManager:
                 return True
         return False
     
-    def _acquire_lock(self) -> bool:
-        """Acquire exclusive lock for queue operations."""
-        try:
-            lock_file = open(self.lock_path, 'w')
-            try:
-                fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
-                lock_file.write(str(os.getpid()) + "\n")
-                lock_file.flush()
-                return True
-            except BlockingIOError:
-                lock_file.close()
-                return False
-        except Exception as e:
-            logging.debug(f"Failed to acquire lock: {e}")
-            return False
-    
-    def _release_lock(self):
-        """Release queue lock."""
-        try:
-            if self.lock_path.exists():
-                self.lock_path.unlink()
-        except Exception as e:
-            logging.debug(f"Failed to release lock: {e}")
-    
+    @contextmanager
+    def _locked(self):
+        """Hold the queue file. Never during network calls: they can take minutes."""
+        with open(self.lock_path, 'w') as lock_file:
+            fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX)
+            yield
+
+    def _read_lines(self) -> list[str]:
+        if not self.queue_path.exists():
+            return []
+        content = self.queue_path.read_bytes().decode('utf-8', errors='ignore')
+        return [line for line in content.split('\n') if line.strip()]
+
+    def _write_lines(self, lines: list[str]) -> None:
+        """Replace the queue file in one step, so that a crash never leaves half of it."""
+        if not lines:
+            self.queue_path.unlink(missing_ok=True)
+            return
+        temp_path = self.queue_path.parent / f"{self.queue_path.name}.tmp"
+        with open(os.open(temp_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), 'w', encoding='utf-8') as f:
+            f.write('\n'.join(lines) + '\n')
+        os.replace(temp_path, self.queue_path)
+
     def _ensure_queue_file_permissions(self):
         """Ensure queue files have restrictive permissions (600 = owner read/write only)."""
         try:
@@ -114,138 +115,30 @@ class QueueManager:
             logging.debug(f"Could not set queue file permissions: {e}")
     
     def enqueue(self, payload: dict) -> None:
-        """
-        Enqueue ingest payload with file locking, corruption handling, and size limits.
-        """
-        import os
-        import uuid
-
+        """Add an ingest payload to the queue; the oldest entries make room when it is full."""
         if not payload.get("idempotency_key"):
             payload = {**payload, "idempotency_key": str(uuid.uuid4())}
-        
-        # Try to acquire lock
-        lock_file = None
-        lock_acquired = False
-        
+        line = json.dumps(payload)
         try:
-            try:
-                lock_file = open(self.lock_path, 'w')
-                fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
-                lock_file.write(str(os.getpid()) + "\n")
-                lock_file.flush()
-                lock_acquired = True
-            except BlockingIOError:
-                # Lock held, try fallback append without full lock protection
-                logging.debug("Queue lock held, using fallback append")
-                if lock_file:
-                    lock_file.close()
-                    lock_file = None
-                
-                # Fallback: append with file-level lock
-                try:
-                    with self.queue_path.open('a', encoding='utf-8') as f:
-                        fcntl.flock(f.fileno(), fcntl.LOCK_EX)
-                        f.write(json.dumps(payload) + "\n")
-                        fcntl.flock(f.fileno(), fcntl.LOCK_UN)
-                except (OSError, IOError) as e:
-                    if 'No space left on device' in str(e) or 'disk full' in str(e).lower():
-                        logging.error("Disk full, moving to dead letter queue")
-                        self._move_to_dlq(json.dumps(payload))
-                    else:
-                        logging.error(f"Failed writing queue file: {e}")
-                return
-            except Exception as e:
-                # If we opened the file but failed to lock, close it
-                if lock_file:
-                    try:
-                        lock_file.close()
-                    except Exception:
-                        pass
-                    lock_file = None
-                raise
-            
-            if not lock_acquired:
-                return
-            
-            # Read existing queue
-            queue_lines = []
-            if self.queue_path.exists():
-                try:
-                    content = self.queue_path.read_text(encoding='utf-8')
-                    queue_lines = [line for line in content.splitlines() if line.strip()]
-                except (UnicodeDecodeError, IOError) as e:
-                    logging.warning(f"Queue file corruption detected, attempting recovery: {e}")
-                    # Try to recover valid JSON lines
-                    try:
-                        content = self.queue_path.read_bytes().decode('utf-8', errors='ignore')
-                        for line in content.splitlines():
-                            line = line.strip()
-                            if line:
-                                try:
-                                    json.loads(line)  # Validate JSON
-                                    queue_lines.append(line)
-                                except (json.JSONDecodeError, ValueError):
-                                    pass  # Skip corrupted lines
-                    except Exception as e:
-                        logging.warning(f"Failed to recover queue file: {e}")
-            
-            # Check queue size limit
-            queue_size = len(queue_lines)
-            # Monitor queue size - log warning when approaching limit (80% threshold)
-            if queue_size >= int(MAX_QUEUE_SIZE * 0.8):
-                logging.warning(
-                    f"Queue size approaching limit: {queue_size}/{MAX_QUEUE_SIZE} "
-                    f"({queue_size/MAX_QUEUE_SIZE*100:.1f}% full). "
-                    f"Consider monitoring queue processing rate."
-                )
-            
-            if queue_size >= MAX_QUEUE_SIZE:
-                # Evict oldest entries (first in queue)
-                evicted = queue_lines[:len(queue_lines) - MAX_QUEUE_SIZE + 1]
-                queue_lines = queue_lines[len(queue_lines) - MAX_QUEUE_SIZE + 1:]
-                
-                # Move evicted to dead letter queue
-                self._move_to_dlq("\n".join(evicted) + "\n")
-                logging.error(
-                    f"Queue full ({MAX_QUEUE_SIZE} entries), moved {len(evicted)} entries to dead letter queue. "
-                    f"Queue processing may be too slow or backlogged."
-                )
-            
-            # Append new payload
-            queue_lines.append(json.dumps(payload))
-            
-            # Write queue back
-            self.queue_path.write_text("\n".join(queue_lines), encoding='utf-8')
-            # Security: Set restrictive permissions after writing
-            try:
-                os.chmod(self.queue_path, 0o600)
-            except Exception:
-                pass  # May not have permission to chmod
-            
-        except (OSError, IOError) as e:
-            if 'No space left on device' in str(e) or 'disk full' in str(e).lower():
-                logging.error("Disk full, cannot enqueue payload. Moving to dead letter queue.")
-                self._move_to_dlq(json.dumps(payload))
-            else:
-                logging.error(f"Failed writing queue file: {e}")
-        except Exception as e:
-            logging.error(f"Unexpected error enqueuing payload: {e}")
-        finally:
-            # Always release lock if we acquired it
-            if lock_file and lock_acquired:
-                try:
-                    fcntl.flock(lock_file.fileno(), fcntl.LOCK_UN)
-                except Exception as e:
-                    logging.debug(f"Failed to unlock: {e}")
-                try:
-                    lock_file.close()
-                except Exception as e:
-                    logging.debug(f"Failed to close lock file: {e}")
-    
+            with self._locked():
+                lines = self._read_lines() + [line]
+                evicted, lines = lines[:-MAX_QUEUE_SIZE], lines[-MAX_QUEUE_SIZE:]
+                if evicted:
+                    self._move_to_dlq("\n".join(evicted))
+                    logging.error(
+                        f"Queue full ({MAX_QUEUE_SIZE} entries), moved {len(evicted)} entries to dead letter queue."
+                    )
+                elif len(lines) >= int(MAX_QUEUE_SIZE * 0.8):
+                    logging.warning(f"Queue size approaching limit: {len(lines)}/{MAX_QUEUE_SIZE}.")
+                self._write_lines(lines)
+        except OSError as e:
+            logging.error(f"Failed writing queue file, moving to dead letter queue: {e}")
+            self._move_to_dlq(line)
+
     async def drain_queue(self, process_item: Callable) -> None:
         """
-        Drain queue with file locking, corruption handling, and exponential backoff retry.
-        
+        Send the queued items that are due, with exponential backoff between tries.
+
         Args:
             process_item: Async function that processes a payload and returns:
                 - True/'success': Item processed successfully
@@ -255,138 +148,39 @@ class QueueManager:
         """
         if not self.queue_path.exists():
             return
-        
-        # Acquire lock
-        lock_file = None
         try:
-            try:
-                lock_file = open(self.lock_path, 'w')
-                fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
-            except BlockingIOError:
-                logging.debug("Queue lock held, skipping drain cycle")
-                if lock_file:
-                    try:
-                        lock_file.close()
-                    except Exception:
-                        pass
-                return
-            
-            try:
-                content = self.queue_path.read_text(encoding='utf-8')
-                lines = [line for line in content.splitlines() if line.strip()]
-            except (UnicodeDecodeError, IOError) as e:
-                logging.warning(f"Queue file corruption detected during drain: {e}")
-                # Try to recover valid JSON lines
-                try:
-                    content = self.queue_path.read_bytes().decode('utf-8', errors='ignore')
-                    lines = []
-                    for line in content.splitlines():
-                        line = line.strip()
-                        if line:
-                            try:
-                                json.loads(line)  # Validate JSON
-                                lines.append(line)
-                            except (json.JSONDecodeError, ValueError):
-                                pass  # Skip corrupted lines
-                except Exception as e:
-                    logging.error(f"Cannot recover queue file, skipping drain: {e}")
-                    # Release lock before returning
-                    if lock_file:
-                        try:
-                            fcntl.flock(lock_file.fileno(), fcntl.LOCK_UN)
-                            lock_file.close()
-                        except Exception:
-                            pass
-                    return
-            
-            if not lines:
-                # Release lock before returning
-                if lock_file:
-                    try:
-                        fcntl.flock(lock_file.fileno(), fcntl.LOCK_UN)
-                        lock_file.close()
-                    except Exception:
-                        pass
-                return
-            
-            remaining: list[str] = []
-            retry_later: list[str] = []
+            with self._locked():
+                lines = self._read_lines()
+            # What becomes of each line that was tried: the line for the next try, or None.
+            tried: dict[str, Optional[str]] = {}
             now = time.time()
-            
             for line in lines:
                 try:
                     payload = json.loads(line)
-                    
-                    # Check if it's time to retry (exponential backoff)
-                    next_retry = payload.get('_next_retry_at', 0)
-                    if next_retry > now:
-                        # Not time to retry yet
-                        remaining.append(line)
+                    if payload.get('_next_retry_at', 0) > now:
                         continue
-                    
-                    try:
-                        result = await process_item(payload)
-                    except Exception as e:
-                        logging.warning(f"Error draining queue item: {e}, will retry")
-                        result = 'server_error'
-
-                    if result is True or result in ('success', 'duplicate'):
-                        continue
-                    retry = schedule_retry(payload, now) if result == 'server_error' else None
-                    if retry:
-                        retry_later.append(json.dumps(retry))
-                    else:
-                        logging.warning("Queue item cannot be delivered, moving to dead letter queue")
-                        self._move_to_dlq(line)
-
-                except json.JSONDecodeError:
-                    # Corrupted line, skip
+                except (ValueError, AttributeError):
                     logging.warning("Skipping corrupted queue line")
+                    tried[line] = None
                     continue
+                try:
+                    result = await process_item(payload)
                 except Exception as e:
-                    # Cannot parse, move to DLQ
-                    logging.warning(f"Error processing queue line: {e}")
+                    logging.warning(f"Error draining queue item: {e}, will retry")
+                    result = 'server_error'
+                retry = schedule_retry(payload, now) if result == 'server_error' else None
+                tried[line] = json.dumps(retry) if retry else None
+                if not retry and result is not True and result not in ('success', 'duplicate'):
+                    logging.warning("Queue item cannot be delivered, moving to dead letter queue")
                     self._move_to_dlq(line)
-            
-            # Add retry items back to remaining
-            remaining.extend(retry_later)
-            
-            # Write remaining items back
-            try:
-                if remaining:
-                    self.queue_path.write_text("\n".join(remaining), encoding='utf-8')
-                    # Security: Set restrictive permissions after writing
-                    try:
-                        os.chmod(self.queue_path, 0o600)
-                    except Exception:
-                        pass  # May not have permission to chmod
-                else:
-                    # Queue empty, delete file
-                    self.queue_path.unlink(missing_ok=True)
-            except Exception as e:
-                logging.error(f"Failed to write queue file: {e}")
-            
-            # Release lock
-            fcntl.flock(lock_file.fileno(), fcntl.LOCK_UN)
-            lock_file.close()
-            
-        except BlockingIOError:
-            # Lock held by another process, skip this drain cycle
-            logging.debug("Queue lock held, skipping drain cycle")
-            if lock_file:
-                try:
-                    lock_file.close()
-                except Exception as e:
-                    logging.debug(f"Failed to release lock during cleanup: {e}")
-        except Exception as e:
+            if tried:
+                with self._locked():
+                    # Read again: errors may have been queued meanwhile.
+                    kept = [tried.get(line, line) for line in self._read_lines()]
+                    self._write_lines([line for line in kept if line])
+        except OSError as e:
             logging.error(f"Error during queue drain: {e}")
-            if lock_file:
-                try:
-                    fcntl.flock(lock_file.fileno(), fcntl.LOCK_UN)
-                    lock_file.close()
-                except Exception as cleanup_exc:
-                    logging.error(f"Error during cleanup (unlock/close): {cleanup_exc}")
-    
+
     def _move_to_dlq(self, data: str) -> None:
         """Move data to dead letter queue."""
         try:
@@ -417,9 +211,7 @@ class QueueManager:
         # Count queue size
         if self.queue_path.exists():
             try:
-                content = self.queue_path.read_text(encoding='utf-8')
-                queue_lines = [line for line in content.splitlines() if line.strip()]
-                stats['queue_size'] = len(queue_lines)
+                stats['queue_size'] = len(self._read_lines())
                 stats['queue_utilization_percent'] = (stats['queue_size'] / MAX_QUEUE_SIZE) * 100.0
             except Exception as e:
                 logging.debug(f"Could not read queue file for stats: {e}")

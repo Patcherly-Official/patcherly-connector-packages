@@ -15,7 +15,9 @@ const TMP = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'patcherly-con
 process.env.PATCHERLY_TARGET_ROOTS = TMP;
 test.after(() => fs.rmSync(TMP, { recursive: true, force: true }));
 
-const { readFileContextExcerpt } = require('../lib/fileContextReader.js');
+const { extractErrorEvents } = require('../lib/error_event_extract.js');
+const { shouldSkipLogLineForIngest } = require('../lib/ingest_severity.js');
+const { extractSourceLocation, readFileContextExcerpt } = require('../lib/fileContextReader.js');
 const { PatchApplicator } = require('../patch_applicator.js');
 const { QueueManager, classifyIngestStatus } = require('../queue_manager.js');
 
@@ -30,6 +32,34 @@ for (const c of contract.excerpts) {
         for (const secret of c.secrets) assert.ok(!out.content.includes(secret), secret);
     });
 }
+
+for (const c of contract.log_events) {
+    test(`log events: ${c.name}`, () => {
+        const { events, leftover } = extractErrorEvents(c.lines);
+        assert.deepEqual(leftover, []);
+        assert.equal(events.length, c.events.length, JSON.stringify(events));
+        c.events.forEach((expected, i) => {
+            assert.deepEqual(extractSourceLocation(events[i]), { path: expected.path, line: expected.line });
+            for (const text of expected.contains) assert.ok(events[i].includes(text), events[i]);
+            assert.ok(!shouldSkipLogLineForIngest(events[i]), `dropped as noise: ${events[i]}`);
+        });
+    });
+}
+
+test('errors queued during a drain are kept', async () => {
+    const queue = new QueueManager(path.join(TMP, 'busy.jsonl'));
+    await queue.enqueue({ log_line: 'first' });
+    const seen = [];
+    const process = async (payload) => {
+        seen.push(payload.log_line);
+        if (payload.log_line === 'first') await queue.enqueue({ log_line: 'second' });
+        return true;
+    };
+    await queue.drainQueue(process);
+    await queue.drainQueue(process);
+    assert.deepEqual(seen, ['first', 'second']);
+    assert.ok(!fs.existsSync(queue.queuePath));
+});
 
 test('ingest status outcomes', () => {
     for (const [status, outcome] of Object.entries(contract.ingest_status_outcomes)) {
@@ -88,6 +118,22 @@ test('a rejected patch restores the file and frees its lock', async () => {
     const good = broken.replace('b = ;', 'b = 3;');
     const result = await applicator.applyPatch(applicator.parsePatch(good)[0], file);
     assert.equal(result.success, true, result.message);
+});
+
+test('a lock file that cannot be removed does not fail the work done under it', async () => {
+    const { acquireLock, releaseLock } = require('../lib/pidLock.js');
+    const promises = require('fs/promises');
+    const lock = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'lock-')), 'a.js.lock');
+    const rm = promises.rm;
+    assert.equal(await acquireLock(lock), true);
+    promises.rm = async () => { throw Object.assign(new Error('denied'), { code: 'EACCES' }); };
+    try {
+        await releaseLock(lock);
+    } finally {
+        promises.rm = rm;
+    }
+    assert.equal(await acquireLock(lock), true, 'the leftover is taken over');
+    await releaseLock(lock);
 });
 
 test('a lock left by a dead process is taken over, a live one is respected', async () => {

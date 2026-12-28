@@ -5,7 +5,7 @@
  *
  * A report comes from a visitor's browser, so nothing in it is trusted: the token
  * proves it came from a page of this site, and the file, line and column must
- * exist in a readable plugin or theme script on disk.
+ * exist in a readable plugin or theme script on disk, with the content the browser ran.
  */
 
 if (!defined('ABSPATH')) {
@@ -36,14 +36,18 @@ function patcherly_browser_error_token_valid(string $token): bool {
         && hash_equals(patcherly_browser_error_token($day), $token);
 }
 
-/** Disk path of a plugin or theme script served by this site, or null. */
-function patcherly_script_url_to_path(string $url): ?string {
+/** Disk path of a file in the plugin, content or core folders behind an address of this site, or null. */
+function patcherly_site_url_to_path(string $url): ?string {
     $parts = wp_parse_url($url);
     $path = is_array($parts) ? rawurldecode((string) ($parts['path'] ?? '')) : '';
-    if (substr($path, -3) !== '.js' || substr($path, -7) === '.min.js' || strpos($path, '..') !== false) {
+    if (strpos($path, '..') !== false) {
         return null;
     }
-    $roots = [plugins_url() => WP_PLUGIN_DIR, content_url() => WP_CONTENT_DIR];
+    $roots = [
+        plugins_url()  => WP_PLUGIN_DIR,
+        content_url()  => WP_CONTENT_DIR,
+        includes_url() => ABSPATH . WPINC,
+    ];
     if (isset($parts['host'])) {
         $hosts = array_map(static function (string $base): string {
             return strtolower((string) wp_parse_url($base, PHP_URL_HOST));
@@ -59,10 +63,16 @@ function patcherly_script_url_to_path(string $url): ?string {
         $prefix = rtrim((string) wp_parse_url($base, PHP_URL_PATH), '/') . '/';
         if (strpos($path, $prefix) === 0) {
             $file = str_replace('\\', '/', $dir) . '/' . substr($path, strlen($prefix));
-            return patcherly_path_is_eligible_wp_app($file) && is_file($file) ? $file : null;
+            return is_file($file) ? $file : null;
         }
     }
     return null;
+}
+
+/** Disk path of a readable plugin or theme script behind an address of this site, or null. */
+function patcherly_script_url_to_path(string $url): ?string {
+    $file = patcherly_site_url_to_path($url);
+    return $file !== null && patcherly_script_is_patchable($file) ? $file : null;
 }
 
 /** True when that line and column exist in the file and the file is not compressed. */
@@ -84,14 +94,18 @@ function patcherly_browser_error_location_exists(string $file, int $line, int $c
  * Frames in those files get their disk path in the form the stack parsers already read
  * (`at fn (/path/file.js:48:22)`); the others keep only a name, so they are never picked.
  *
- * @param array<string,mixed> $report name, message, stack, url, line, column
- * @return array{log_line:string, file:string, line:int, url:string}|null
+ * A report from an older copy of a file is dropped: the page script sends a checksum of each
+ * file it ran (`files`), and one that differs from the file on disk says nothing about it.
+ *
+ * @param array<string,mixed> $report name, message, stack, url, line, column, files, failed
+ * @return array{log_line:string, file:string, line:int, key:string}|null key names the error for the hourly limits
  */
 function patcherly_browser_error_to_log_line(array $report): ?array {
     $text = static function (string $key, int $max) use ($report): string {
         $value = is_scalar($report[$key] ?? null) ? (string) $report[$key] : '';
         return substr(wp_check_invalid_utf8($value, true), 0, $max);
     };
+    $checksums = (array) json_decode($text('files', 6000), true);
     $frames = [];
     $found = null;
     $stack = array_slice(explode("\n", $text('stack', 8000)), 0, 30);
@@ -108,8 +122,13 @@ function patcherly_browser_error_to_log_line(array $report): ?array {
         $name = trim((string) preg_replace('/[^\w$.<>\[\] ]+/', '', substr($m[1], 0, 80)));
         $name = $name !== '' ? $name : '<anonymous>';
         $file = patcherly_script_url_to_path($m[2]);
-        if ($file !== null && patcherly_browser_error_location_exists($file, (int) $m[3], (int) $m[4])) {
-            $found = $found ?? ['file' => $file, 'line' => (int) $m[3], 'url' => $m[2]];
+        $checksum = $checksums[$m[2]] ?? null;
+        if ($file !== null && ($checksum !== null || $found === null) && $checksum !== hash_file('crc32b', $file)) {
+            return null;
+        }
+        if ($file !== null && $checksum !== null
+            && patcherly_browser_error_location_exists($file, (int) $m[3], (int) $m[4])) {
+            $found = $found ?? ['file' => $file, 'line' => (int) $m[3]];
             $frames[] = "    at {$name} ({$file}:{$m[3]}:{$m[4]})";
         } else {
             $script = basename((string) wp_parse_url($m[2], PHP_URL_PATH));
@@ -124,7 +143,28 @@ function patcherly_browser_error_to_log_line(array $report): ?array {
     // Addresses in a message can carry a visitor's query string.
     $message = (string) preg_replace('~(https?://[^\s?#]+)[?#]\S*~', '$1', $text('message', 500));
     $message = trim((string) preg_replace('/[\s\x00-\x1F\x7F]+/', ' ', $message));
-    $found['log_line'] = "Uncaught {$type}: {$message}\n" . implode("\n", array_slice($frames, 0, 15));
+    $found['key'] = $found['file'] . ':' . $found['line'];
+    $cause = '';
+    $missing = patcherly_browser_error_missing_name($message);
+    if ($missing !== '') {
+        $failed = [];
+        foreach (array_slice(explode("\n", $text('failed', 3000)), 0, 10) as $url) {
+            if (patcherly_site_url_to_path($url) !== null) {
+                return null; // The file is there: this visitor's connection or blocker, nothing to fix.
+            }
+            $parts = wp_parse_url($url);
+            if (is_array($parts) && isset($parts['host'])) {
+                $failed[] = substr((string) preg_replace('~[^\w./-]+~', '', $parts['host'] . ($parts['path'] ?? '')), 0, 120);
+            }
+        }
+        if ($failed !== []) {
+            // One line the API groups by: every file that needs the name has the same cause.
+            $cause = "Missing on this page: {$missing}. Scripts that did not load: "
+                . implode(', ', array_slice(array_unique($failed), 0, 3)) . "\n";
+            $found['key'] = 'missing:' . $missing;
+        }
+    }
+    $found['log_line'] = "Uncaught {$type}: {$message}\n" . $cause . implode("\n", array_slice($frames, 0, 15));
 
     // A path inside the message must not redirect the report to another file.
     $expected = [$found['file'], $found['line']];
@@ -134,32 +174,27 @@ function patcherly_browser_error_to_log_line(array $report): ?array {
         : null;
 }
 
-/**
- * True when the file changed since its first report and the browser still ran the old copy.
- *
- * The address carries the file time after a change. One with no version at all comes from a
- * page cached earlier, or from a site that removes versions: there it counts as old for as
- * long as a cached page can report.
- */
-function patcherly_browser_error_from_old_copy(string $url, int $first_mtime, int $mtime): bool {
-    if ($first_mtime === $mtime || strpos($url, (string) $mtime) !== false) {
-        return false;
+/** Name a "not defined" or "not a function" message says is missing, in every browser's wording, or ''. */
+function patcherly_browser_error_missing_name(string $message): string {
+    $message = str_replace("\u{2026}", '...', $message);
+    if (!preg_match("/^(?:(\S{1,80}) is not (?:defined|a function)\b|Can't find variable: (\S{1,80}))/", $message, $m)) {
+        return '';
     }
-    return strpos($url, 'ver=') !== false
-        || time() - $mtime < PATCHERLY_BROWSER_ERROR_TOKEN_DAYS * DAY_IN_SECONDS;
+    $name = (string) preg_replace('/[^\w$.()\[\]-]+/', '', end($m));
+    return in_array($name, ['', 'undefined', 'null'], true) ? '' : $name;
 }
 
 /**
- * Count an accepted error: once per file and line per hour, with a cap for one
+ * Count an accepted error: once per place (or missing name) per hour, with a cap for one
  * visitor and for the site. Only accepted errors are written to the database.
  */
-function patcherly_browser_error_within_limits(string $location, string $visitor): bool {
+function patcherly_browser_error_within_limits(string $key, string $visitor): bool {
     $now = time();
     $state = get_transient('patcherly_browser_errors');
     if (!is_array($state) || ($state['until'] ?? 0) <= $now) {
         $state = ['until' => $now + HOUR_IN_SECONDS, 'seen' => [], 'visitors' => []];
     }
-    $seen_key = md5($location);
+    $seen_key = md5($key);
     $visitor_key = substr(hash_hmac('sha256', $visitor, wp_salt('nonce')), 0, 16);
     $from_visitor = $state['visitors'][$visitor_key] ?? 0;
     if (isset($state['seen'][$seen_key])

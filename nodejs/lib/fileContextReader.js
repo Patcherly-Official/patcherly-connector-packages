@@ -56,17 +56,29 @@ function isPathWithinAllowedRoots(candidatePath) {
     }
 }
 
+// Installed packages and the language's own files: never the code to fix.
+const LIBRARY_PATH =
+    /^<|[\\/](?:node_modules|site-packages|dist-packages|lib[\\/]python\d[\d.]*|python\d+[\\/]lib)[\\/]/i;
+
+/** First frame outside installed packages, or the throw site (`frames[0]`) when there is none. */
+function ownCodeFrame(frames) {
+    return frames.find((frame) => !LIBRARY_PATH.test(frame[1])) || frames[0];
+}
+
 function extractSourceLocation(errorContext) {
     // Deepest useful (path, line). Prefer last Python File/line; first Node at;
-    // PHP #0 (innermost). Mirrors server extract_source_location().
+    // PHP #0 (innermost). Python and Node frames of installed packages are passed over.
+    // Mirrors server extract_source_location().
     if (!errorContext) return { path: null, line: null };
     const text = String(errorContext);
 
     const pyRe = /File\s+["']([^"']+)["']\s*,\s*line\s+(\d+)/gi;
-    let pyLast = null;
+    const pyFrames = [...text.matchAll(pyRe)].reverse();
     let m;
-    while ((m = pyRe.exec(text)) !== null) pyLast = m;
-    if (pyLast) return { path: pyLast[1], line: parseInt(pyLast[2], 10) };
+    if (pyFrames.length) {
+        m = ownCodeFrame(pyFrames);
+        return { path: m[1], line: parseInt(m[2], 10) };
+    }
 
     // PHP fatals put the throw site in "in /path:line" before #0..#N callers.
     const phpInRe = /\bin\s+((?:\/|[A-Za-z]:[\\/])[^\s:]+?\.\w+)(?::(\d+)|\s+on line\s+(\d+))/gi;
@@ -87,12 +99,13 @@ function extractSourceLocation(errorContext) {
     }
     if (bestPhp) return { path: bestPhp.path, line: bestPhp.line };
 
-    const nodeParen = /\((?:file:\/\/)?((?:\/|[A-Za-z]:[\\/])[^\s()]+?\.\w+):(\d+)(?::\d+)?\)/;
-    m = text.match(nodeParen);
-    if (m) return { path: m[1], line: parseInt(m[2], 10) };
-    const nodeBare = /\bat\s+(?:file:\/\/)?((?:\/|[A-Za-z]:[\\/])[^\s()]+?\.\w+):(\d+)(?::\d+)?/;
-    m = text.match(nodeBare);
-    if (m) return { path: m[1], line: parseInt(m[2], 10) };
+    const nodeParen = /\((?:file:\/\/)?((?:\/|[A-Za-z]:[\\/])[^\n:]+\.\w+):(\d+)(?::\d+)?\)/g;
+    const nodeBare = /\bat\s+(?:async\s+)?(?:file:\/\/)?((?:\/|[A-Za-z]:[\\/])[^\s()]+?\.\w+):(\d+)(?::\d+)?/g;
+    const nodeFrames = [...text.matchAll(nodeParen), ...text.matchAll(nodeBare)].sort((a, b) => a.index - b.index);
+    if (nodeFrames.length) {
+        m = ownCodeFrame(nodeFrames);
+        return { path: m[1], line: parseInt(m[2], 10) };
+    }
 
     const ff = /@((?:\/|[A-Za-z]:[\\/])[^\s:@]+?\.\w+):(\d+)(?::\d+)?/;
     m = text.match(ff);

@@ -32,11 +32,23 @@ file_put_contents($site . '/secret.php', "<?php // secret\n");
 file_put_contents($root . '/outside.js', "boom();\n");
 $cart = $site . '/js/cart.js';
 $js = 'https://shop.test/js/cart.js';
-$report = static function (array $over) use ($js, $site): ?array {
-    return PatcherlyBrowserErrors::toLogLine($over + [
+/** What the page script sends: a checksum of each script, by its address in the stack. */
+$checksums = static function (string $stack) use ($site): string {
+    $files = [];
+    preg_match_all('~https?://[^\s()]+?(?=:\d+:\d+)~', $stack, $m);
+    foreach ($m[0] as $url) {
+        $file = $site . rawurldecode((string) parse_url($url, PHP_URL_PATH));
+        if (is_file($file)) { $files[$url] = hash_file('crc32b', $file); }
+    }
+    return (string) json_encode($files);
+};
+$report = static function (array $over) use ($js, $site, $checksums): ?array {
+    $report = $over + [
         'name' => 'TypeError', 'message' => "Cannot read properties of undefined (reading 'items')",
         'stack' => '', 'url' => $js, 'line' => '2', 'column' => '15',
-    ], $site, 'shop.test');
+    ];
+    $stack = is_string($report['url']) ? $report['stack'] . "\n" . $report['url'] . ':1:1' : '';
+    return PatcherlyBrowserErrors::toLogLine($report + ['files' => $checksums($stack)], $site, 'shop.test');
 };
 
 $stacks = [
@@ -67,15 +79,48 @@ foreach ($dropped as $label => $over) {
     check("dropped: {$label}", $report($over) === null);
 }
 
+// Only the copy that is on disk counts, and a script that did not load is named.
+file_put_contents($site . '/js/coupon.js', "function apply(code) {\n  return code.trim();\n}\n");
+$couponUrl = 'https://shop.test/js/coupon.js';
+$two = "TypeError: x\n    at apply ({$couponUrl}:2:15)\n    at total ({$js}:2:3)";
+$sum = hash_file('crc32b', $cart);
+check('both files of a stack are named', strpos((string) ($report(['stack' => $two])['log_line'] ?? ''), "coupon.js:2:15)\n    at total ({$cart}:2:3)") !== false);
+check('an old copy is dropped, also when the position fits another file of the stack',
+    $report(['stack' => $two, 'files' => json_encode([$couponUrl => '00000000', $js => $sum])]) === null);
+check('no checksum: dropped', $report(['stack' => $two, 'files' => '']) === null);
+$missing = ['name' => 'ReferenceError', 'message' => 'jQuery is not defined'];
+$got = $report($missing + ['failed' => 'https://code.jquery.com/jquery-3.7.1.min.js?x=1']);
+check('the script that did not load is named under the message', $got !== null && $got['key'] === 'missing:jQuery' && strpos($got['log_line'],
+    "Uncaught ReferenceError: jQuery is not defined\nMissing on this page: jQuery. Scripts that did not load: code.jquery.com/jquery-3.7.1.min.js\n    at ") === 0);
+check('own script that is on disk: a visitor\'s connection, dropped', $report($missing + ['failed' => 'https://shop.test/js/cart.min.js']) === null);
+
+// The address of a reported script carries the file time.
+$time = filemtime($cart);
+$followed = [$cart => 1];
+$addresses = [
+    '<script src="/js/cart.js"></script>'                => "<script src=\"/js/cart.js?patcherly={$time}\"></script>",
+    "<script defer SRC='../js/cart.js?v=2&amp;b=1'>"     => "<script defer SRC='../js/cart.js?v=2&amp;b=1&amp;patcherly={$time}'>",
+    '<script src="https://shop.test/js/cart.js#x">'      => "<script src=\"https://shop.test/js/cart.js?patcherly={$time}#x\">",
+    '<script src="//shop.test/js/cart.js">'              => "<script src=\"//shop.test/js/cart.js?patcherly={$time}\">",
+    '<script src="https://cdn.test/js/cart.js">'         => null,
+    '<script src="/js/coupon.js">'                       => null,
+    '<script src="cart.js">'                             => null,
+    '<script>var a = "<img src=\'/js/cart.js\'>";</script>' => null,
+    '<img src="/js/cart.js">'                            => null,
+];
+foreach ($addresses as $html => $expected) {
+    check("address: {$html}", PatcherlyBrowserErrors::addFileTimes($html, $followed, $site, 'shop.test', '/shop/cart') === ($expected ?? $html));
+}
+
 // Through the PHP log.
-check('log line survives the trip', PatcherlyBrowserErrors::decode('[26-Dec-2026 10:00:00 UTC] ' . PatcherlyBrowserErrors::encode($line) . ', referer: https://shop.test/') === $line);
+check('log line survives the trip', PatcherlyBrowserErrors::decode('[26-Dec-2026 10:00:00 UTC] ' . PatcherlyBrowserErrors::encode($line, 1790000000) . ', referer: https://shop.test/') === [$line, 1790000000]);
 $long = "Uncaught Error: x\n    at a ({$cart}:2:1)\n";
 for ($i = 0; $i < 14; $i++) { $long .= '    at ' . bin2hex(random_bytes(40)) . " ({$cart}:2:1)\n"; }
-$encoded = PatcherlyBrowserErrors::encode(rtrim($long));
+$encoded = PatcherlyBrowserErrors::encode(rtrim($long), time());
 check('long stacks are shortened to fit one log line', strlen($encoded) <= 900
-    && strpos((string) PatcherlyBrowserErrors::decode($encoded), "Uncaught Error: x\n    at a ({$cart}:2:1)") === 0);
+    && strpos((string) (PatcherlyBrowserErrors::decode($encoded)[0] ?? ''), "Uncaught Error: x\n    at a ({$cart}:2:1)") === 0);
 check('other log lines are left alone', PatcherlyBrowserErrors::decode('PHP Fatal error: x in /a.php:1') === null
-    && PatcherlyBrowserErrors::decode(PatcherlyBrowserErrors::LOG_MARKER . ' bm90IHppcHBlZA==') === null);
+    && PatcherlyBrowserErrors::decode(PatcherlyBrowserErrors::LOG_MARKER . ' 1790000000 bm90IHppcHBlZA==') === null);
 
 // Token and limits.
 $today = intdiv(time(), 86400);
@@ -105,7 +150,7 @@ do {
 check('token that looks like a number', PatcherlyBrowserErrors::tokenValid(PatcherlyBrowserErrors::token()));
 
 // A real site: PHP's web server with the documented auto_prepend_file line.
-file_put_contents($site . '/index.php', "<?php ?><!doctype html><html><head lang=\"en\"><title>\$1</title></head><body><header>x</header></body></html>");
+file_put_contents($site . '/index.php', "<?php ?><!doctype html><html><head lang=\"en\"><title>\$1</title></head><body><header>x</header><?php flush(); ?><script src=\"/js/cart.js\"></script></body></html>");
 file_put_contents($site . '/api.php', "<?php header('Content-Type: application/json'); echo '{\"html\":\"<head>\"}';");
 file_put_contents($site . '/length.php', "<?php header('Content-Length: 13'); echo '<head></head>';");
 $socket = stream_socket_server('tcp://127.0.0.1:0');
@@ -138,14 +183,18 @@ check('a page with a fixed length is left alone', $get('/length.php') === '<head
 $script = $get('/index.php?patcherly_browser_errors=js');
 check('script carries its settings', preg_match('/^window\.PATCHERLY_BROWSER_ERRORS=(\{.*\});$/m', $script, $m) === 1 && strpos($script, 'sendBeacon') !== false);
 $config = json_decode($m[1] ?? '{}', true);
-$post = ['token' => $config['token'] ?? '', 'name' => 'TypeError', 'message' => 'boom', 'stack' => "TypeError: boom\n    at total ({$base}/js/cart.js:2:15)"];
+$stack = "TypeError: boom\n    at total ({$base}/js/cart.js:2:15)";
+$post = ['token' => $config['token'] ?? '', 'name' => 'TypeError', 'message' => 'boom', 'stack' => $stack, 'files' => $checksums($stack)];
+check('no reported script: addresses are unchanged', strpos($page, 'src="/js/cart.js"') !== false);
 $get($config['url'] ?? '/', ['token' => 'x'] + $post);
 check('a forged report gets the same answer and no log line', $status === 204 && strpos((string) @file_get_contents($log), PatcherlyBrowserErrors::LOG_MARKER) === false);
 $get($config['url'] ?? '/', $post);
 check('a real report reaches the PHP log', $status === 204
-    && PatcherlyBrowserErrors::decode((string) @file_get_contents($log)) === "Uncaught TypeError: boom\n    at total ({$cart}:2:15)");
+    && (PatcherlyBrowserErrors::decode((string) @file_get_contents($log))[0] ?? '') === "Uncaught TypeError: boom\n    at total ({$cart}:2:15)");
 $get($config['url'] ?? '/', $post);
 check('and is logged once', substr_count((string) @file_get_contents($log), PatcherlyBrowserErrors::LOG_MARKER) === 1);
+touch($cart, $time - 500);
+check('from then on its address follows the file, also in a page sent in parts', strpos($get('/index.php'), 'src="/js/cart.js?patcherly=' . ($time - 500) . '"') !== false);
 array_map('unlink', $stateFiles);
 proc_terminate($server);
 proc_close($server);
@@ -157,7 +206,7 @@ require_once $connector . '/patcherly_agent.php';
 class BrowserProbeAgent extends PHPAgent {
     public $seen = [];
     public function __construct() {}
-    public function processError($errorContext, string $source = 'log_monitor') { $this->seen[] = [$source, $errorContext]; }
+    public function processError($errorContext, string $source = 'log_monitor', ?int $occurredAt = null) { $this->seen[] = [$source, $errorContext, abs(time() - $occurredAt) < 120]; }
 }
 $agent = new BrowserProbeAgent();
 $poll = new ReflectionMethod(PHPAgent::class, 'pollOneLogPath');
@@ -168,7 +217,10 @@ $poll->invoke($agent, $log);
 file_put_contents($log, $logged);
 clearstatcache();
 $poll->invoke($agent, $log);
-check('the agent takes it from the log', $agent->seen === [['browser', "Uncaught TypeError: boom\n    at total ({$cart}:2:15)"]]);
+check('the agent takes it from the log', $agent->seen === [['browser', "Uncaught TypeError: boom\n    at total ({$cart}:2:15)", true]]);
+$related = patcherly_shared_enrich_ingest_payload_with_file_context([], (string) $report(['stack' => $two])['log_line'], 'browser')['ingest_file_context'] ?? [];
+check('the other script of the stack is sent too', substr($related['file_path'] ?? '', -9) === 'coupon.js'
+    && array_column($related['related'] ?? [], 'file_path') === [$cart]);
 
 // The copies shared with the WordPress connector stay the same.
 $wp = dirname($connector) . '/patcherly';

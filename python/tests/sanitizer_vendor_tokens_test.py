@@ -42,6 +42,15 @@ def _assert_redacted(test, raw: str, secret: str, marker: str) -> str:
     return out
 
 
+class LongStringRedactionTest(unittest.TestCase):
+    def test_every_long_key_on_a_line_is_redacted_a_long_name_is_not(self):
+        keys = ["Zk3vQ9xLw7TpR2mNc8YbHd5JfGs1AeUq", "a_b9f86d081884c7d659a2feaa0c55ad015", "AbCdEfGhIjKlMnOpQrStUvWxYz_AbCdEfGh"]
+        out = sanitize_log_line_for_ingest(f"f('{keys[0]}', \"{keys[1]}\", '{keys[2]}', 'shop_format_customer_shipping_address')")
+        for key in keys:
+            self.assertNotIn(key, out)
+        self.assertIn("'shop_format_customer_shipping_address'", out)
+
+
 class AwsKeyRedactionTest(unittest.TestCase):
     def test_akia_in_bare_log(self):
         secret = "AKIAIOSFODNN7EXAMPLE"

@@ -49,7 +49,9 @@ MULTILINE_SENSITIVE_PATTERNS = [
 SENSITIVE_PATTERNS = [
     # Key and value may be quoted and joined by ``=``, ``:`` or ``=>`` (dict, JSON, YAML, PHP array).
     # API keys and tokens
-    (r'["\']([A-Za-z0-9_-]{32,})["\']', 'API_KEY_REDACTED'),  # Generic long alphanumeric strings
+    # Generic long strings. Not long names such as 'my_plugin_format_customer_address' (words of
+    # one case joined by "_"): without them the AI cannot write a patch that matches the file.
+    (r'["\'](?!(?-i:_?(?:[a-z]+(?:_[a-z]+)+|[A-Z]+(?:_[A-Z]+)+))["\'])([A-Za-z0-9_-]{32,})["\']', 'API_KEY_REDACTED'),
     (r'api[_-]?key["\']?\s*(?:=>|[=:])\s*["\']([^"\']+)["\']', 'API_KEY_REDACTED'),
     (r'secret[_-]?key["\']?\s*(?:=>|[=:])\s*["\']([^"\']+)["\']', 'SECRET_KEY_REDACTED'),
     (r'access[_-]?token["\']?\s*(?:=>|[=:])\s*["\']([^"\']+)["\']', 'ACCESS_TOKEN_REDACTED'),

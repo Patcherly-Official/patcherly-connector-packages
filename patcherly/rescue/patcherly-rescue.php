@@ -86,6 +86,8 @@ final class Patcherly_Rescue_Bootstrap {
     /** Ping action: only roll back and apply, in this request. */
     private const WRITES_ONLY = 'writes_only';
 
+    private static bool $ping_seen = false;
+
     public static function boot(): void {
         self::harden_debug_output();
         self::ensure_emergency_log_dir();
@@ -159,7 +161,7 @@ final class Patcherly_Rescue_Bootstrap {
         }
         self::ensure_emergency_log_dir();
         // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- scoped append; no global ini_set.
-        @error_log($line, 3, $path);
+        @error_log($line . "\n", 3, $path);
     }
 
     public static function on_shutdown(): void {
@@ -180,8 +182,15 @@ final class Patcherly_Rescue_Bootstrap {
             (string) ($err['file'] ?? ''),
             (int) ($err['line'] ?? 0)
         );
-        self::append_emergency_log($line);
-        self::ingest_fatal_shutdown($err, $line);
+        if (!self::ingest_fatal_shutdown($err, $line)) {
+            self::append_emergency_log($line); // Sent with the next poll.
+        }
+        self::maybe_apply_approved_after_fatal_shutdown();
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- answer_ping() checks the signature.
+        if (!self::$ping_seen && ($_GET['action'] ?? '') === 'patcherly_rescue_poll') {
+            // The site is down: WordPress stopped before admin-ajax could hand over the ping.
+            self::answer_ping();
+        }
     }
 
     /**
@@ -209,13 +218,22 @@ final class Patcherly_Rescue_Bootstrap {
         if (self::load_oauth_bundle() === null) {
             wp_send_json_error(['error' => 'not_paired'], 403);
         }
-        $raw = file_get_contents('php://input');
-        $body = is_string($raw) ? json_decode($raw, true) : null;
+        if (!self::answer_ping()) {
+            wp_send_json_error(['error' => 'invalid_signature'], 401);
+        }
+        wp_send_json_success(['ok' => true, 'rescue_version' => PATCHERLY_RESCUE_VERSION]);
+    }
+
+    /** @return bool False when the ping is not signed by Patcherly. */
+    private static function answer_ping(): bool {
+        self::$ping_seen = true;
+        $raw = (string) file_get_contents('php://input');
+        if (!self::verify_rescue_hmac($raw)) {
+            return false;
+        }
+        $body = json_decode($raw, true);
         if (!is_array($body)) {
             $body = [];
-        }
-        if (!self::verify_rescue_hmac($raw === false ? '' : $raw)) {
-            wp_send_json_error(['error' => 'invalid_signature'], 401);
         }
         // Patcherly pings only connected, enabled sites, so a stop is over.
         if (self::calls_stopped()) {
@@ -224,7 +242,7 @@ final class Patcherly_Rescue_Bootstrap {
         $force = !empty($body['force_ingest']);
         $actions = isset($body['actions']) && is_array($body['actions']) ? $body['actions'] : [];
         self::heavy_poll(true, $force, $actions);
-        wp_send_json_success(['ok' => true, 'rescue_version' => PATCHERLY_RESCUE_VERSION]);
+        return true;
     }
 
     public static function maybe_heavy_poll(): void {
@@ -693,41 +711,45 @@ final class Patcherly_Rescue_Bootstrap {
      * Shutdown fatal fast-path - ingest immediately with file excerpt (bypasses coord/throttle).
      *
      * @param array<string,mixed> $err error_get_last() payload
+     * @return bool False when it has to be sent again.
      */
-    private static function ingest_fatal_shutdown(array $err, string $formatted_line): void {
+    private static function ingest_fatal_shutdown(array $err, string $formatted_line): bool {
         $skip_reason = null;
         if (self::should_skip_new_error_ingest($skip_reason)) {
-            return;
+            return true;
         }
         $file = trim((string) ($err['file'] ?? ''));
         if ($file === '') {
-            return;
+            return true;
         }
-        $line_no = (int) ($err['line'] ?? 0);
-        $line_number = $line_no > 0 ? $line_no : null;
+        self::ensure_path_extract_helpers();
+        // The file to fix, like the API: not always the one that throws (WordPress core, a package).
+        [$path, $line_number] = function_exists('patcherly_extract_patch_candidate_location')
+            ? patcherly_extract_patch_candidate_location($formatted_line)
+            : [null, null];
         $payload_arr = self::build_rescue_ingest_payload_array(
             $formatted_line,
             'rescue_shutdown',
-            $file,
-            $line_number
+            $path ?? $file,
+            $path !== null ? $line_number : ((int) ($err['line'] ?? 0) ?: null)
         );
         if ($payload_arr === null) {
-            return;
+            return false;
         }
         $bundle = self::load_oauth_bundle();
         if ($bundle === null) {
-            return;
+            return false;
         }
         $server = self::server_url();
         if ($server === '') {
-            return;
+            return false;
         }
         $payload = wp_json_encode($payload_arr);
         if (!is_string($payload)) {
-            return;
+            return false;
         }
-        self::signed_request('POST', '/errors/ingest', $payload, $bundle, $server);
-        self::maybe_apply_approved_after_fatal_shutdown();
+        $resp = self::signed_request('POST', '/errors/ingest', $payload, $bundle, $server);
+        return $resp !== null && ($resp['ok'] || $resp['code'] === 409);
     }
 
     /**
@@ -1283,6 +1305,11 @@ final class Patcherly_Rescue_Bootstrap {
     }
 
     private static function load_oauth_bundle(): ?array {
+        if (!function_exists('wp_salt')) {
+            // A plugin that fails while it loads stops WordPress before this file, and the
+            // tokens can't be read without it. Rescue gets here only after plugins had their turn.
+            require_once ABSPATH . WPINC . '/pluggable.php';
+        }
         // Its hooks stop calls the API no longer wants, and note when it says so.
         $client = self::main_plugin_path('includes/oauth/oauth_client.php');
         if ($client !== '' && is_readable($client)) {

@@ -505,6 +505,15 @@ class AgentBackupManager {
         return backups;
     }
 
+    /** The newest backup made for this error (backup_dir and files), or null. */
+    async latestBackup(errorId) {
+        const backups = await this.listBackups(this._sanitizeErrorId(errorId));
+        const newest = backups.sort((a, b) => String(a.created_at).localeCompare(String(b.created_at))).pop();
+        if (!newest) return null;
+        const manifest = JSON.parse(await fs.readFile(path.join(newest.backup_dir, 'manifest.json'), 'utf8'));
+        return { ...newest, files: Object.keys(manifest.files) };
+    }
+
     // Note: cleanupOldBackups() was removed in v1.44. Connector pre-apply
     // backups are intentionally customer-managed with indefinite retention
     // (see help/connectors/nodejs.md and help/error-management/rollback.md).

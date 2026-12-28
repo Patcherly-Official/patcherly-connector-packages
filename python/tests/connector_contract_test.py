@@ -25,7 +25,9 @@ CONTRACT = json.loads(
 TMP = Path(tempfile.mkdtemp(prefix="patcherly-contract-")).resolve()
 os.environ["PATCHERLY_TARGET_ROOTS"] = str(TMP)
 
-from lib.file_context_reader import read_file_context_excerpt  # noqa: E402
+from lib.error_event_extract import extract_error_events  # noqa: E402
+from lib.file_context_reader import extract_source_location, read_file_context_excerpt  # noqa: E402
+from lib.ingest_severity import should_skip_log_line_for_ingest  # noqa: E402
 from patch_applicator import PatchApplicator  # noqa: E402
 from queue_manager import QueueManager, classify_ingest_status  # noqa: E402
 
@@ -39,6 +41,35 @@ def test_excerpts():
             assert out[key] == case[key], f"{case['name']} {key}: {out[key]}"
         for secret in case["secrets"]:
             assert secret not in out["content"], f"{case['name']}: {secret}"
+
+
+def test_log_events():
+    for case in CONTRACT["log_events"]:
+        events, leftover = extract_error_events([f"{line}\n" for line in case["lines"]])
+        assert not leftover, f"{case['name']}: {leftover}"
+        assert len(events) == len(case["events"]), f"{case['name']}: {events}"
+        for event, expected in zip(events, case["events"]):
+            assert extract_source_location(event) == (expected["path"], expected["line"]), f"{case['name']}: {event}"
+            for text in expected["contains"]:
+                assert text in event, f"{case['name']}: {event}"
+            assert not should_skip_log_line_for_ingest(event), f"{case['name']}: dropped as noise"
+
+
+def test_errors_queued_during_a_drain_are_kept():
+    queue = QueueManager(TMP / "busy.jsonl")
+    queue.enqueue({"log_line": "first"})
+    seen = []
+
+    async def process(payload):
+        seen.append(payload["log_line"])
+        if payload["log_line"] == "first":
+            queue.enqueue({"log_line": "second"})
+        return True
+
+    asyncio.run(queue.drain_queue(process))
+    asyncio.run(queue.drain_queue(process))
+    assert seen == ["first", "second"]
+    assert not queue.queue_path.exists()
 
 
 def test_ingest_status_outcomes():

@@ -42,7 +42,7 @@ test('patcherly_agent exposes lifecycle poll for approved+applying+rolling_back'
   assert.ok(applyParts.length > 1, 'applyApprovedError missing');
   const applyFn = applyParts[1].split('async function discoverApiUrl')[0];
   assert.ok(
-    applyFn.includes('await runTestsAndReport(errorId, applyResult.success)'),
+    applyFn.includes('await runTestsAndReport(errorId)'),
     'approved apply must call runTestsAndReport',
   );
   // post-apply-config/connector is unsigned - must not verify response HMAC

@@ -77,8 +77,11 @@ class FileLock:
         """Release lock."""
         if self.lock_fd:
             self.lock_fd.close()
-        if self.lock_file.exists():
-            self.lock_file.unlink()
+        try:
+            self.lock_file.unlink(missing_ok=True)
+        except OSError as e:
+            # The patch is already decided; the leftover counts as stale after LOCK_STALE_SECONDS.
+            logger.warning(f"Could not remove {self.lock_file}: {e}")
 
 
 def _line_core(line: str) -> str:

@@ -2,14 +2,14 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Patcherly – Error Monitoring & Bug Fixing 2.15.10\n"
+"Project-Id-Version: Patcherly – Error Monitoring & Bug Fixing 2.15.12\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/patcherly\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-27T16:21:04+00:00\n"
+"POT-Creation-Date: 2026-12-28T21:18:45+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: patcherly\n"
@@ -35,7 +35,7 @@ msgid "https://patcherly.com"
 msgstr ""
 
 #: demo/demo.php:88
-#: patcherly.php:1690
+#: patcherly.php:1689
 msgid "Demo (explore)"
 msgstr ""
 
@@ -64,7 +64,7 @@ msgid "Skip tour"
 msgstr ""
 
 #: demo/demo.php:117
-#: patcherly.php:1385
+#: patcherly.php:1384
 msgid "Back"
 msgstr ""
 
@@ -179,11 +179,11 @@ msgid "Home"
 msgstr ""
 
 #: demo/demo.php:191
-#: patcherly.php:1678
-#: patcherly.php:1779
-#: patcherly.php:3786
-#: patcherly.php:4029
-#: patcherly.php:4454
+#: patcherly.php:1677
+#: patcherly.php:1778
+#: patcherly.php:3793
+#: patcherly.php:4036
+#: patcherly.php:4461
 msgid "Settings"
 msgstr ""
 
@@ -445,41 +445,41 @@ msgid "Not found"
 msgstr ""
 
 #: includes/admin/api_messages.php:96
-#: patcherly.php:3420
-#: patcherly.php:4283
-#: patcherly.php:4678
-#: patcherly.php:4808
-#: patcherly.php:4830
-#: patcherly.php:4845
-#: patcherly.php:4862
-#: patcherly.php:5624
-#: patcherly.php:5737
-#: patcherly.php:5796
-#: patcherly.php:5829
-#: patcherly.php:5952
-#: patcherly.php:5990
-#: patcherly.php:6478
-#: patcherly.php:8223
-#: patcherly.php:8249
-#: patcherly.php:8311
-#: patcherly.php:8379
-#: patcherly.php:8563
-#: patcherly.php:8586
-#: patcherly.php:8709
-#: patcherly.php:8745
-#: patcherly.php:8860
-#: patcherly.php:8874
-#: patcherly.php:8888
-#: patcherly.php:8934
-#: patcherly.php:8980
-#: patcherly.php:9026
-#: patcherly.php:9049
-#: patcherly.php:9143
-#: patcherly.php:9156
-#: patcherly.php:9169
-#: patcherly.php:9199
-#: patcherly.php:9211
-#: patcherly.php:9290
+#: patcherly.php:3427
+#: patcherly.php:4290
+#: patcherly.php:4683
+#: patcherly.php:4813
+#: patcherly.php:4835
+#: patcherly.php:4850
+#: patcherly.php:4867
+#: patcherly.php:5633
+#: patcherly.php:5746
+#: patcherly.php:5805
+#: patcherly.php:5838
+#: patcherly.php:5961
+#: patcherly.php:5999
+#: patcherly.php:6487
+#: patcherly.php:8207
+#: patcherly.php:8233
+#: patcherly.php:8295
+#: patcherly.php:8363
+#: patcherly.php:8547
+#: patcherly.php:8570
+#: patcherly.php:8693
+#: patcherly.php:8729
+#: patcherly.php:8844
+#: patcherly.php:8858
+#: patcherly.php:8872
+#: patcherly.php:8918
+#: patcherly.php:8964
+#: patcherly.php:9010
+#: patcherly.php:9033
+#: patcherly.php:9127
+#: patcherly.php:9140
+#: patcherly.php:9153
+#: patcherly.php:9183
+#: patcherly.php:9195
+#: patcherly.php:9274
 msgid "Unauthorized"
 msgstr ""
 
@@ -768,9 +768,9 @@ msgid "Failed to copy rescue MU-plugin"
 msgstr ""
 
 #: includes/admin/debug.php:121
-#: patcherly.php:1706
-#: patcherly.php:4583
-#: patcherly.php:4595
+#: patcherly.php:1705
+#: patcherly.php:4588
+#: patcherly.php:4600
 msgid "Debug"
 msgstr ""
 
@@ -813,7 +813,7 @@ msgid "Showing %1$d of up to %2$d most-recent entries (ring buffer)."
 msgstr ""
 
 #: includes/admin/debug.php:160
-#: patcherly.php:1206
+#: patcherly.php:1205
 #: assets/js/patcherly-debug.js:75
 msgid "When"
 msgstr ""
@@ -854,339 +854,339 @@ msgstr ""
 msgid "Device authorization timed out"
 msgstr ""
 
-#: patcherly.php:658
+#: patcherly.php:657
 msgid "You do not have permission to clear the Patcherly debug log."
 msgstr ""
 
-#: patcherly.php:691
+#: patcherly.php:690
 msgid "Debug log flushed."
 msgstr ""
 
-#: patcherly.php:694
+#: patcherly.php:693
 msgid "wp-config.php updated with the Patcherly debug-log snippet (or logging was already enabled)."
 msgstr ""
 
-#: patcherly.php:697
+#: patcherly.php:696
 msgid "Could not write the wp-config.php snippet. Check file permissions, DISALLOW_FILE_MODS, or add the snippet manually."
 msgstr ""
 
-#: patcherly.php:700
+#: patcherly.php:699
 msgid "Autowrite is off. Tick “Allow Patcherly to write the snippet…”, then click Apply snippet now again."
 msgstr ""
 
-#: patcherly.php:703
+#: patcherly.php:702
 msgid "Site root .htaccess updated to block direct HTTP access to uploads/patcherly/."
 msgstr ""
 
-#: patcherly.php:706
+#: patcherly.php:705
 msgid "Could not update site root .htaccess. Check permissions or add the snippet manually."
 msgstr ""
 
-#: patcherly.php:709
+#: patcherly.php:708
 msgid "Root .htaccess autowrite is off. Enable it, then click Apply hardening snippet again."
 msgstr ""
 
-#: patcherly.php:712
+#: patcherly.php:711
 msgid "All pre-apply file backups were deleted from this site."
 msgstr ""
 
-#: patcherly.php:715
+#: patcherly.php:714
 msgid "Could not delete all backup files. Check permissions on wp-content/uploads/patcherly/backups/."
 msgstr ""
 
-#: patcherly.php:718
+#: patcherly.php:717
 msgid "Rescue must-use plugin installed."
 msgstr ""
 
-#: patcherly.php:721
+#: patcherly.php:720
 msgid "Emergency Rescue install failed. Check file permissions or enable autowrite in Settings."
 msgstr ""
 
-#: patcherly.php:804
+#: patcherly.php:803
 msgid "This site is disabled in Patcherly. Enable it on the Sites page of the dashboard, then refresh the status here."
 msgstr ""
 
-#: patcherly.php:819
-#: patcherly.php:4894
-#: patcherly.php:5670
+#: patcherly.php:818
+#: patcherly.php:4899
+#: patcherly.php:5679
 #: assets/js/patcherly-status.js:440
 msgid "Not connected. Use Connect with Patcherly on Home."
 msgstr ""
 
-#: patcherly.php:827
-#: patcherly.php:836
-#: patcherly.php:3760
-#: patcherly.php:5673
+#: patcherly.php:826
+#: patcherly.php:835
+#: patcherly.php:3767
+#: patcherly.php:5682
 msgid "Connection lost - reconnect required"
 msgstr ""
 
 #. translators: %d: HTTP status code returned by the server
-#: patcherly.php:851
+#: patcherly.php:850
 #, php-format
 msgid "Server returned HTTP %d"
 msgstr ""
 
-#: patcherly.php:862
+#: patcherly.php:861
 msgid "Connection unverified - status payload incomplete. Refresh status on Home."
 msgstr ""
 
-#: patcherly.php:1016
+#: patcherly.php:1015
 msgid "Contacting the Patcherly API"
 msgstr ""
 
-#: patcherly.php:1017
+#: patcherly.php:1016
 msgid "Requesting your connection code"
 msgstr ""
 
-#: patcherly.php:1018
+#: patcherly.php:1017
 msgid "Waiting for you to approve this site at the Patcherly dashboard"
 msgstr ""
 
-#: patcherly.php:1019
+#: patcherly.php:1018
 msgid "Saving your secure connection"
 msgstr ""
 
-#: patcherly.php:1020
+#: patcherly.php:1019
 msgid "Connection complete"
 msgstr ""
 
-#: patcherly.php:1023
+#: patcherly.php:1022
 msgid "Connected to"
 msgstr ""
 
-#: patcherly.php:1024
+#: patcherly.php:1023
 msgid "Code"
 msgstr ""
 
-#: patcherly.php:1025
+#: patcherly.php:1024
 msgid "Copy code"
 msgstr ""
 
-#: patcherly.php:1026
+#: patcherly.php:1025
 msgid "Copied"
 msgstr ""
 
-#: patcherly.php:1027
+#: patcherly.php:1026
 msgid "Confirm your code"
 msgstr ""
 
-#: patcherly.php:1028
+#: patcherly.php:1027
 msgid "Open the Patcherly dashboard to approve this site."
 msgstr ""
 
-#: patcherly.php:1029
+#: patcherly.php:1028
 msgid "All set - reloading the page."
 msgstr ""
 
-#: patcherly.php:1030
+#: patcherly.php:1029
 #: assets/js/patcherly-status.js:505
 #: assets/js/patcherly-status.js:727
 msgid "Connection failed"
 msgstr ""
 
-#: patcherly.php:1031
+#: patcherly.php:1030
 msgid "Your own site briefly couldn't talk to Patcherly. Reload and try again."
 msgstr ""
 
-#: patcherly.php:1032
+#: patcherly.php:1031
 msgid "Patcherly API is having trouble - try again in a minute."
 msgstr ""
 
 #. translators: %s: localised "Patcherly Support" link text, rendered as a mailto: anchor
-#: patcherly.php:1034
+#: patcherly.php:1033
 #, php-format
 msgid "Couldn't reach Patcherly. Check your internet connection and try again in a few minutes. If the issue persists contact %s."
 msgstr ""
 
-#: patcherly.php:1035
-#: patcherly.php:1535
+#: patcherly.php:1034
+#: patcherly.php:1534
 #: assets/js/patcherly-audit-format.js:730
 msgid "Patcherly Support"
 msgstr ""
 
-#: patcherly.php:1037
+#: patcherly.php:1036
 msgid "We couldn't reach the Patcherly API. The service may be temporarily down - please try again in a few minutes."
 msgstr ""
 
-#: patcherly.php:1038
+#: patcherly.php:1037
 msgid "Contact Patcherly if the problem persists →"
 msgstr ""
 
-#: patcherly.php:1039
+#: patcherly.php:1038
 msgid "API is reachable. Connect from Home before testing the signed connection."
 msgstr ""
 
-#: patcherly.php:1040
+#: patcherly.php:1039
 msgid "This site isn't on Patcherly yet."
 msgstr ""
 
-#: patcherly.php:1041
+#: patcherly.php:1040
 msgid "Sign up (or sign in), add this website as a Site, then click Connect with Patcherly again."
 msgstr ""
 
-#: patcherly.php:1042
+#: patcherly.php:1041
 msgid "Sign up to Patcherly"
 msgstr ""
 
-#: patcherly.php:1043
+#: patcherly.php:1042
 msgid "Add a Site"
 msgstr ""
 
-#: patcherly.php:1044
+#: patcherly.php:1043
 msgid "Open Patcherly Sites →"
 msgstr ""
 
-#: patcherly.php:1064
+#: patcherly.php:1063
 msgid "Delete ALL pre-apply file backups on this site? You will not be able to roll back applied fixes from the Patcherly dashboard after this."
 msgstr ""
 
-#: patcherly.php:1080
-#: patcherly.php:1145
+#: patcherly.php:1079
+#: patcherly.php:1144
 #: assets/js/patcherly-format.js:660
 msgid "Analyze with AI"
 msgstr ""
 
-#: patcherly.php:1080
+#: patcherly.php:1079
 #: assets/js/patcherly-format.js:660
 msgid "Ask the AI to find the cause and write a patch."
 msgstr ""
 
-#: patcherly.php:1081
-#: patcherly.php:1146
+#: patcherly.php:1080
+#: patcherly.php:1145
 #: assets/js/patcherly-format.js:661
 #: assets/js/patcherly-format.js:1307
 msgid "Retry analysis"
 msgstr ""
 
-#: patcherly.php:1081
+#: patcherly.php:1080
 #: assets/js/patcherly-format.js:661
 msgid "Run the analysis again after it failed."
 msgstr ""
 
-#: patcherly.php:1082
+#: patcherly.php:1081
 #: assets/js/patcherly-format.js:662
 #: assets/js/patcherly-format.js:1307
 msgid "Re-analyze"
 msgstr ""
 
-#: patcherly.php:1082
+#: patcherly.php:1081
 #: assets/js/patcherly-format.js:662
 msgid "Ask for a better patch when the last one was wrong."
 msgstr ""
 
-#: patcherly.php:1083
-#: patcherly.php:1147
+#: patcherly.php:1082
+#: patcherly.php:1146
 #: assets/js/patcherly-format.js:663
 msgid "Preview patch"
 msgstr ""
 
-#: patcherly.php:1083
+#: patcherly.php:1082
 #: assets/js/patcherly-format.js:663
 msgid "See the exact code change, then apply it from the error panel."
 msgstr ""
 
-#: patcherly.php:1084
-#: patcherly.php:1150
+#: patcherly.php:1083
+#: patcherly.php:1149
 #: assets/js/patcherly-audit-format.js:210
 #: assets/js/patcherly-format.js:664
 #: assets/js/patcherly-format.js:1515
 msgid "Retry Patch"
 msgstr ""
 
-#: patcherly.php:1084
+#: patcherly.php:1083
 #: assets/js/patcherly-format.js:664
 msgid "Try applying again when it did not finish."
 msgstr ""
 
-#: patcherly.php:1085
-#: patcherly.php:1151
-#: patcherly.php:1387
+#: patcherly.php:1084
+#: patcherly.php:1150
+#: patcherly.php:1386
 #: assets/js/patcherly-format.js:665
 msgid "Rollback patch"
 msgstr ""
 
-#: patcherly.php:1085
+#: patcherly.php:1084
 #: assets/js/patcherly-format.js:665
 msgid "Undo the patch by restoring the backup taken before it."
 msgstr ""
 
-#: patcherly.php:1086
-#: patcherly.php:1153
+#: patcherly.php:1085
+#: patcherly.php:1152
 #: assets/js/patcherly-format.js:666
 msgid "Unignore"
 msgstr ""
 
-#: patcherly.php:1086
+#: patcherly.php:1085
 #: assets/js/patcherly-format.js:666
 msgid "Bring an ignored error back to the main list."
 msgstr ""
 
-#: patcherly.php:1087
+#: patcherly.php:1086
 #: assets/js/patcherly-format.js:673
 msgid "Click the row"
 msgstr ""
 
-#: patcherly.php:1087
+#: patcherly.php:1086
 #: assets/js/patcherly-format.js:673
 msgid "Open the error panel: overview, analysis and patch."
 msgstr ""
 
-#: patcherly.php:1088
-#: patcherly.php:1154
+#: patcherly.php:1087
+#: patcherly.php:1153
 #: assets/js/patcherly-format.js:674
 msgid "Hide Error & Ignore"
 msgstr ""
 
-#: patcherly.php:1088
+#: patcherly.php:1087
 #: assets/js/patcherly-format.js:674
 msgid "Hide it from the main list. Shown when you point at the row."
 msgstr ""
 
-#: patcherly.php:1089
-#: patcherly.php:1156
+#: patcherly.php:1088
+#: patcherly.php:1155
 #: assets/js/patcherly-format.js:675
 msgid "Delete"
 msgstr ""
 
-#: patcherly.php:1089
+#: patcherly.php:1088
 #: assets/js/patcherly-format.js:675
 msgid "Remove an error that was never patched. Shown when you point at the row."
 msgstr ""
 
-#: patcherly.php:1090
+#: patcherly.php:1089
 #: assets/js/patcherly-format.js:676
 msgid "Working"
 msgstr ""
 
-#: patcherly.php:1090
+#: patcherly.php:1089
 #: assets/js/patcherly-format.js:676
 msgid "Analysis, apply or rollback is running."
 msgstr ""
 
-#: patcherly.php:1091
-#: patcherly.php:1163
+#: patcherly.php:1090
+#: patcherly.php:1162
 #: assets/js/patcherly-format.js:677
 msgid "Waiting"
 msgstr ""
 
-#: patcherly.php:1091
+#: patcherly.php:1090
 #: assets/js/patcherly-format.js:804
 msgid "Approved, not picked up yet."
 msgstr ""
 
-#: patcherly.php:1092
-#: patcherly.php:1148
+#: patcherly.php:1091
+#: patcherly.php:1147
 #: assets/js/patcherly-format.js:684
 msgid "Apply patch"
 msgstr ""
 
-#: patcherly.php:1092
+#: patcherly.php:1091
 msgid "Apply the patch, or open a GitHub pull request when Repo PRs are on."
 msgstr ""
 
-#: patcherly.php:1093
-#: patcherly.php:1149
-#: patcherly.php:1372
+#: patcherly.php:1092
+#: patcherly.php:1148
+#: patcherly.php:1371
 #: assets/js/patcherly-audit-format.js:82
 #: assets/js/patcherly-audit-format.js:203
 #: assets/js/patcherly-format.js:685
@@ -1194,75 +1194,75 @@ msgstr ""
 msgid "Reject patch"
 msgstr ""
 
-#: patcherly.php:1093
+#: patcherly.php:1092
 #: assets/js/patcherly-format.js:685
 msgid "Turn the patch down."
 msgstr ""
 
-#: patcherly.php:1094
-#: patcherly.php:1152
-#: patcherly.php:1386
+#: patcherly.php:1093
+#: patcherly.php:1151
+#: patcherly.php:1385
 #: assets/js/patcherly-format.js:686
 #: assets/js/patcherly-format.js:1318
 msgid "Mark as manually patched"
 msgstr ""
 
-#: patcherly.php:1094
+#: patcherly.php:1093
 #: assets/js/patcherly-format.js:686
 msgid "Close it because you fixed it yourself."
 msgstr ""
 
-#: patcherly.php:1095
-#: patcherly.php:1155
+#: patcherly.php:1094
+#: patcherly.php:1154
 #: assets/js/patcherly-format.js:687
 msgid "Ignore error"
 msgstr ""
 
-#: patcherly.php:1095
+#: patcherly.php:1094
 #: assets/js/patcherly-format.js:687
 msgid "Hide a pending error from the main list."
 msgstr ""
 
-#: patcherly.php:1096
-#: patcherly.php:1157
+#: patcherly.php:1095
+#: patcherly.php:1156
 #: assets/js/patcherly-format.js:688
 msgid "Delete error"
 msgstr ""
 
-#: patcherly.php:1096
+#: patcherly.php:1095
 #: assets/js/patcherly-format.js:688
 msgid "Remove an error that was never patched."
 msgstr ""
 
-#: patcherly.php:1127
+#: patcherly.php:1126
 msgid "Needs action"
 msgstr ""
 
-#: patcherly.php:1128
+#: patcherly.php:1127
 msgid "Resolved"
 msgstr ""
 
-#: patcherly.php:1129
+#: patcherly.php:1128
 msgid "Ignored & excluded"
 msgstr ""
 
-#: patcherly.php:1130
+#: patcherly.php:1129
 msgid "All"
 msgstr ""
 
-#: patcherly.php:1131
-#: patcherly.php:1165
-#: patcherly.php:1292
+#: patcherly.php:1130
+#: patcherly.php:1164
+#: patcherly.php:1291
 #: assets/js/patcherly-errors-ui.js:265
 #: assets/js/patcherly-home.js:749
 msgid "Error"
 msgstr ""
 
-#: patcherly.php:1132
+#: patcherly.php:1131
 msgid "Fatal error"
 msgstr ""
 
-#: patcherly.php:1133
+#: patcherly.php:1132
 #: assets/js/patcherly-audit-format.js:291
 #: assets/js/patcherly-audit-format.js:656
 #: assets/js/patcherly-audit-format.js:662
@@ -1270,2341 +1270,2342 @@ msgstr ""
 msgid "Unknown"
 msgstr ""
 
+#: patcherly.php:1133
+#: patcherly.php:1263
+msgid "Critical"
+msgstr ""
+
 #: patcherly.php:1134
 #: patcherly.php:1264
-msgid "Critical"
+msgid "High"
 msgstr ""
 
 #: patcherly.php:1135
 #: patcherly.php:1265
-msgid "High"
+msgid "Medium"
 msgstr ""
 
 #: patcherly.php:1136
 #: patcherly.php:1266
-msgid "Medium"
-msgstr ""
-
-#: patcherly.php:1137
-#: patcherly.php:1267
 msgid "Low"
 msgstr ""
 
-#: patcherly.php:1138
+#: patcherly.php:1137
 msgid "severity"
 msgstr ""
 
-#: patcherly.php:1139
+#: patcherly.php:1138
 msgid "event"
 msgstr ""
 
-#: patcherly.php:1140
+#: patcherly.php:1139
 msgid "events"
 msgstr ""
 
-#: patcherly.php:1141
+#: patcherly.php:1140
 #: assets/js/patcherly-format.js:847
 msgid "Suspicious"
 msgstr ""
 
-#: patcherly.php:1142
+#: patcherly.php:1141
 #: assets/js/patcherly-format.js:846
 msgid "Possible prompt injection. Do not apply its patch."
 msgstr ""
 
-#: patcherly.php:1143
+#: patcherly.php:1142
 msgid "Complimentary AI fix used - upgrade on the Patcherly dashboard"
 msgstr ""
 
-#: patcherly.php:1144
+#: patcherly.php:1143
 msgid "Analysis quota reached"
 msgstr ""
 
-#: patcherly.php:1158
-#: patcherly.php:1221
+#: patcherly.php:1157
+#: patcherly.php:1220
 #: assets/js/patcherly-format.js:28
 msgid "Analyzing"
 msgstr ""
 
-#: patcherly.php:1159
+#: patcherly.php:1158
 msgid "Retrying"
 msgstr ""
 
-#: patcherly.php:1160
-#: patcherly.php:1227
+#: patcherly.php:1159
+#: patcherly.php:1226
 #: assets/js/patcherly-format.js:34
 msgid "Applying"
 msgstr ""
 
-#: patcherly.php:1161
+#: patcherly.php:1160
 #: assets/js/patcherly-format.js:150
 msgid "Awaiting PR merge"
 msgstr ""
 
-#: patcherly.php:1162
-#: patcherly.php:1230
+#: patcherly.php:1161
+#: patcherly.php:1229
 #: assets/js/patcherly-format.js:37
 msgid "Rolling back"
 msgstr ""
 
-#: patcherly.php:1164
+#: patcherly.php:1163
 msgid "Waiting for the connector to fetch and apply the fix"
 msgstr ""
 
-#: patcherly.php:1166
-#: patcherly.php:1191
-#: patcherly.php:1271
-#: patcherly.php:1293
+#: patcherly.php:1165
+#: patcherly.php:1190
+#: patcherly.php:1270
+#: patcherly.php:1292
 #: assets/js/patcherly-errors-ui.js:266
 msgid "Language"
 msgstr ""
 
-#: patcherly.php:1167
-#: patcherly.php:1187
-#: patcherly.php:1294
+#: patcherly.php:1166
+#: patcherly.php:1186
+#: patcherly.php:1293
 #: assets/js/patcherly-errors-ui.js:267
 msgid "Last seen"
 msgstr ""
 
-#: patcherly.php:1168
-#: patcherly.php:1295
+#: patcherly.php:1167
+#: patcherly.php:1294
 #: assets/js/patcherly-errors-ui.js:268
 msgid "Detected"
 msgstr ""
 
-#: patcherly.php:1169
-#: patcherly.php:1252
-#: patcherly.php:1296
+#: patcherly.php:1168
+#: patcherly.php:1251
+#: patcherly.php:1295
 #: assets/js/patcherly-errors-ui.js:269
 #: demo/assets/js/patcherly-demo.js:249
 msgid "Status"
 msgstr ""
 
-#: patcherly.php:1170
-#: patcherly.php:1297
+#: patcherly.php:1169
+#: patcherly.php:1296
 #: assets/js/patcherly-errors-ui.js:270
 msgid "Action"
 msgstr ""
 
-#: patcherly.php:1171
+#: patcherly.php:1170
 msgid "Show all"
 msgstr ""
 
-#: patcherly.php:1172
+#: patcherly.php:1171
 msgid "Reset"
 msgstr ""
 
-#: patcherly.php:1173
+#: patcherly.php:1172
 msgid "Select error"
 msgstr ""
 
-#: patcherly.php:1174
+#: patcherly.php:1173
 msgid "Open details"
 msgstr ""
 
-#: patcherly.php:1175
-#: patcherly.php:1278
+#: patcherly.php:1174
+#: patcherly.php:1277
 msgid "Delete selected"
 msgstr ""
 
-#: patcherly.php:1176
+#: patcherly.php:1175
 msgid "Showing"
 msgstr ""
 
-#: patcherly.php:1177
+#: patcherly.php:1176
 msgid "of"
 msgstr ""
 
-#: patcherly.php:1178
+#: patcherly.php:1177
 msgid "0 items"
 msgstr ""
 
-#: patcherly.php:1179
-#: patcherly.php:1301
+#: patcherly.php:1178
+#: patcherly.php:1300
 #: assets/js/patcherly-errors.js:285
 #: assets/js/patcherly-settings.js:295
 msgid "Loading…"
 msgstr ""
 
-#: patcherly.php:1180
+#: patcherly.php:1179
 msgid "Error detail sections"
 msgstr ""
 
-#: patcherly.php:1181
-#: patcherly.php:1659
-#: patcherly.php:1762
-#: patcherly.php:4443
+#: patcherly.php:1180
+#: patcherly.php:1658
+#: patcherly.php:1761
+#: patcherly.php:4450
 msgid "Overview"
 msgstr ""
 
-#: patcherly.php:1182
+#: patcherly.php:1181
 msgid "Analysis & Patch"
 msgstr ""
 
-#: patcherly.php:1183
+#: patcherly.php:1182
 msgid "Detail & history on the dashboard"
 msgstr ""
 
-#: patcherly.php:1184
+#: patcherly.php:1183
 msgid "Error log"
 msgstr ""
 
-#: patcherly.php:1185
+#: patcherly.php:1184
 msgid "Details"
 msgstr ""
 
-#: patcherly.php:1186
+#: patcherly.php:1185
 msgid "First seen"
 msgstr ""
 
-#: patcherly.php:1188
+#: patcherly.php:1187
 msgid "Events"
 msgstr ""
 
-#: patcherly.php:1189
+#: patcherly.php:1188
 msgid "Error type"
 msgstr ""
 
-#: patcherly.php:1190
-#: patcherly.php:1261
+#: patcherly.php:1189
+#: patcherly.php:1260
 msgid "Severity"
 msgstr ""
 
-#: patcherly.php:1192
+#: patcherly.php:1191
 msgid "Detected in"
 msgstr ""
 
-#: patcherly.php:1193
+#: patcherly.php:1192
 msgid "What the AI found"
 msgstr ""
 
-#: patcherly.php:1194
+#: patcherly.php:1193
 msgid "AI confidence"
 msgstr ""
 
-#: patcherly.php:1195
+#: patcherly.php:1194
 msgid "Proposed patch"
 msgstr ""
 
-#: patcherly.php:1196
+#: patcherly.php:1195
 msgid "file"
 msgstr ""
 
-#: patcherly.php:1197
+#: patcherly.php:1196
 msgid "files"
 msgstr ""
 
-#: patcherly.php:1198
+#: patcherly.php:1197
 msgid "line changed"
 msgstr ""
 
-#: patcherly.php:1199
+#: patcherly.php:1198
 msgid "lines changed"
 msgstr ""
 
-#: patcherly.php:1200
+#: patcherly.php:1199
 msgid "Changed files are backed up on this server first."
 msgstr ""
 
-#: patcherly.php:1201
+#: patcherly.php:1200
 msgid "Patch memory used"
 msgstr ""
 
-#: patcherly.php:1202
+#: patcherly.php:1201
 msgid "A similar patch failed on your site before, so the AI avoided it."
 msgstr ""
 
-#: patcherly.php:1203
+#: patcherly.php:1202
 msgid "Prior error"
 msgstr ""
 
-#: patcherly.php:1204
+#: patcherly.php:1203
 msgid "File"
 msgstr ""
 
-#: patcherly.php:1205
+#: patcherly.php:1204
 msgid "Why it failed"
 msgstr ""
 
-#: patcherly.php:1207
+#: patcherly.php:1206
 msgid "Could not load the analysis:"
 msgstr ""
 
-#: patcherly.php:1220
+#: patcherly.php:1219
 #: assets/js/patcherly-format.js:27
 msgid "Pending"
 msgstr ""
 
-#: patcherly.php:1222
+#: patcherly.php:1221
 #: assets/js/patcherly-format.js:29
 msgid "Analysis failed"
 msgstr ""
 
-#: patcherly.php:1223
+#: patcherly.php:1222
 #: assets/js/patcherly-format.js:30
 msgid "Analyzed"
 msgstr ""
 
-#: patcherly.php:1224
+#: patcherly.php:1223
 #: assets/js/patcherly-format.js:31
 msgid "Ready to Patch"
 msgstr ""
 
-#: patcherly.php:1225
+#: patcherly.php:1224
 #: assets/js/patcherly-format.js:32
 msgid "Manual review"
 msgstr ""
 
-#: patcherly.php:1226
+#: patcherly.php:1225
 #: assets/js/patcherly-format.js:33
 msgid "Approved"
 msgstr ""
 
-#: patcherly.php:1228
+#: patcherly.php:1227
 #: assets/js/patcherly-format.js:35
 msgid "Patched"
 msgstr ""
 
-#: patcherly.php:1229
+#: patcherly.php:1228
 #: assets/js/patcherly-format.js:36
 msgid "Apply failed"
 msgstr ""
 
-#: patcherly.php:1231
+#: patcherly.php:1230
 #: assets/js/patcherly-format.js:38
 msgid "Rolled back"
 msgstr ""
 
-#: patcherly.php:1232
+#: patcherly.php:1231
 #: assets/js/patcherly-format.js:39
 msgid "Rollback failed"
 msgstr ""
 
-#: patcherly.php:1233
+#: patcherly.php:1232
 #: assets/js/patcherly-format.js:41
 msgid "Ignored"
 msgstr ""
 
-#: patcherly.php:1234
+#: patcherly.php:1233
 #: assets/js/patcherly-format.js:42
 msgid "Excluded"
 msgstr ""
 
-#: patcherly.php:1248
-#: patcherly.php:1642
-#: patcherly.php:1753
-#: patcherly.php:4448
-#: patcherly.php:4621
+#: patcherly.php:1247
+#: patcherly.php:1641
+#: patcherly.php:1752
+#: patcherly.php:4455
+#: patcherly.php:4626
 msgid "Errors"
 msgstr ""
 
-#: patcherly.php:1249
+#: patcherly.php:1248
 msgid "Error status"
 msgstr ""
 
-#: patcherly.php:1250
+#: patcherly.php:1249
 #: demo/assets/js/patcherly-demo.js:252
 msgid "Filters"
 msgstr ""
 
-#: patcherly.php:1254
-#: patcherly.php:1263
+#: patcherly.php:1253
+#: patcherly.php:1262
 msgid "Any"
 msgstr ""
 
-#: patcherly.php:1272
+#: patcherly.php:1271
 msgid "e.g. php"
 msgstr ""
 
-#: patcherly.php:1274
+#: patcherly.php:1273
 msgid "Clear filters"
 msgstr ""
 
-#: patcherly.php:1282
+#: patcherly.php:1281
 msgid "Columns"
 msgstr ""
 
-#: patcherly.php:1291
+#: patcherly.php:1290
 msgid "Select all errors on this page"
 msgstr ""
 
-#: patcherly.php:1307
-#: patcherly.php:1339
+#: patcherly.php:1306
+#: patcherly.php:1338
 msgid "Legend"
 msgstr ""
 
-#: patcherly.php:1311
+#: patcherly.php:1310
 msgid "Rows per page"
 msgstr ""
 
-#: patcherly.php:1319
+#: patcherly.php:1318
 msgid "First page"
 msgstr ""
 
-#: patcherly.php:1320
+#: patcherly.php:1319
 msgid "Previous page"
 msgstr ""
 
-#: patcherly.php:1322
+#: patcherly.php:1321
 msgid "Next page"
 msgstr ""
 
-#: patcherly.php:1323
+#: patcherly.php:1322
 msgid "Last page"
 msgstr ""
 
-#: patcherly.php:1337
+#: patcherly.php:1336
 msgid "Actions"
 msgstr ""
 
-#: patcherly.php:1338
+#: patcherly.php:1337
 msgid "Status badges"
 msgstr ""
 
-#: patcherly.php:1340
+#: patcherly.php:1339
 msgid "What the badges and buttons mean"
 msgstr ""
 
-#: patcherly.php:1341
+#: patcherly.php:1340
 msgid "Status badges show where each error is. Actions are the buttons in each row and in the error panel."
 msgstr ""
 
-#: patcherly.php:1342
-#: patcherly.php:1397
+#: patcherly.php:1341
+#: patcherly.php:1396
 msgid "Close"
 msgstr ""
 
-#: patcherly.php:1353
+#: patcherly.php:1352
 msgid "Bad patch"
 msgstr ""
 
-#: patcherly.php:1354
+#: patcherly.php:1353
 msgid "You rejected the patch as wrong."
 msgstr ""
 
-#: patcherly.php:1355
+#: patcherly.php:1354
 #: assets/js/patcherly-format.js:792
 msgid "You rejected the patch as wrong. Re-analyze for a better one."
 msgstr ""
 
-#: patcherly.php:1356
+#: patcherly.php:1355
 msgid "Source changed"
 msgstr ""
 
+#: patcherly.php:1356
 #: patcherly.php:1357
-#: patcherly.php:1358
 #: assets/js/patcherly-format.js:793
 msgid "The code changed since the error was logged."
 msgstr ""
 
-#: patcherly.php:1359
+#: patcherly.php:1358
 msgid "Stale patch"
 msgstr ""
 
+#: patcherly.php:1359
 #: patcherly.php:1360
-#: patcherly.php:1361
 #: assets/js/patcherly-format.js:794
 msgid "The file changed after the patch was written."
 msgstr ""
 
-#: patcherly.php:1362
+#: patcherly.php:1361
 msgid "Patch not needed"
 msgstr ""
 
-#: patcherly.php:1363
+#: patcherly.php:1362
 #: assets/js/patcherly-format.js:830
 msgid "You rejected the patch as not needed."
 msgstr ""
 
-#: patcherly.php:1364
+#: patcherly.php:1363
 msgid "Manually fixed"
 msgstr ""
 
-#: patcherly.php:1365
+#: patcherly.php:1364
 msgid "You closed it as fixed."
 msgstr ""
 
-#: patcherly.php:1366
+#: patcherly.php:1365
 msgid "Not patchable"
 msgstr ""
 
-#: patcherly.php:1367
+#: patcherly.php:1366
 #: assets/js/patcherly-format.js:1241
 msgid "No safe patch."
 msgstr ""
 
-#: patcherly.php:1368
+#: patcherly.php:1367
 #: assets/js/patcherly-format.js:791
 msgid "No safe patch. Fix it yourself, then mark it fixed or delete it."
 msgstr ""
 
-#: patcherly.php:1369
+#: patcherly.php:1368
 msgid "Insufficient context"
 msgstr ""
 
-#: patcherly.php:1370
+#: patcherly.php:1369
 #: assets/js/patcherly-format.js:1232
 msgid "The AI needs more source code."
 msgstr ""
 
-#: patcherly.php:1371
+#: patcherly.php:1370
 #: assets/js/patcherly-format.js:790
 msgid "The AI needs more source code: use Provide materials on your dashboard."
 msgstr ""
 
-#: patcherly.php:1373
+#: patcherly.php:1372
 #: assets/js/patcherly-errors-ui.js:740
 msgid "I fixed it myself"
 msgstr ""
 
-#: patcherly.php:1374
+#: patcherly.php:1373
 #: assets/js/patcherly-errors-ui.js:741
 msgid "The patch is wrong"
 msgstr ""
 
-#: patcherly.php:1375
-#: patcherly.php:1377
-#: patcherly.php:1379
+#: patcherly.php:1374
+#: patcherly.php:1376
+#: patcherly.php:1378
 #: assets/js/patcherly-errors-ui.js:741
 #: assets/js/patcherly-errors-ui.js:742
 #: assets/js/patcherly-errors-ui.js:743
 msgid "Re-analyze for a better one."
 msgstr ""
 
-#: patcherly.php:1376
+#: patcherly.php:1375
 #: assets/js/patcherly-errors-ui.js:742
 msgid "The analysis is wrong"
 msgstr ""
 
-#: patcherly.php:1378
+#: patcherly.php:1377
 #: assets/js/patcherly-errors-ui.js:743
 msgid "Both are wrong"
 msgstr ""
 
-#: patcherly.php:1380
+#: patcherly.php:1379
 #: assets/js/patcherly-errors-ui.js:744
 msgid "I don’t want or need to fix this"
 msgstr ""
 
-#: patcherly.php:1381
+#: patcherly.php:1380
 #: assets/js/patcherly-errors-ui.js:744
 msgid "Moves to Ignored."
 msgstr ""
 
-#: patcherly.php:1382
+#: patcherly.php:1381
 msgid "How did you fix it?"
 msgstr ""
 
-#: patcherly.php:1383
+#: patcherly.php:1382
 #: assets/js/patcherly-errors-ui.js:687
 msgid "Used Patcherly fix suggestion"
 msgstr ""
 
-#: patcherly.php:1384
+#: patcherly.php:1383
 #: assets/js/patcherly-errors-ui.js:688
 msgid "My own code"
 msgstr ""
 
-#: patcherly.php:1388
+#: patcherly.php:1387
 msgid "Why are you rolling back?"
 msgstr ""
 
-#: patcherly.php:1389
+#: patcherly.php:1388
 #: assets/js/patcherly-errors-ui.js:774
 msgid "Patch didn’t fix the issue"
 msgstr ""
 
-#: patcherly.php:1390
+#: patcherly.php:1389
 #: assets/js/patcherly-errors-ui.js:775
 msgid "Patch caused new problems"
 msgstr ""
 
-#: patcherly.php:1391
+#: patcherly.php:1390
 #: assets/js/patcherly-errors-ui.js:776
 msgid "Personal or operational decision"
 msgstr ""
 
-#: patcherly.php:1392
+#: patcherly.php:1391
 #: assets/js/patcherly-errors-ui.js:777
 #: assets/js/patcherly-format.js:826
 msgid "Other"
 msgstr ""
 
-#: patcherly.php:1393
+#: patcherly.php:1392
 msgid "Comment (optional)"
 msgstr ""
 
-#: patcherly.php:1394
+#: patcherly.php:1393
 msgid "Shown in the error history."
 msgstr ""
 
-#: patcherly.php:1395
+#: patcherly.php:1394
 msgid "Moved to Ignored."
 msgstr ""
 
-#: patcherly.php:1396
+#: patcherly.php:1395
 msgid "Marked as fixed."
 msgstr ""
 
-#: patcherly.php:1503
+#: patcherly.php:1502
 msgid "Last 30 days (demo)"
 msgstr ""
 
-#: patcherly.php:1506
+#: patcherly.php:1505
 msgid "Connect to see metrics"
 msgstr ""
 
-#: patcherly.php:1507
+#: patcherly.php:1506
 msgid "Connect to see audit events"
 msgstr ""
 
-#: patcherly.php:1508
+#: patcherly.php:1507
 msgid "No audit events yet for this site"
 msgstr ""
 
-#: patcherly.php:1509
+#: patcherly.php:1508
 msgid "Connect to see recent errors"
 msgstr ""
 
-#: patcherly.php:1510
+#: patcherly.php:1509
 msgid "No recent errors for this site"
 msgstr ""
 
 #. translators: %d: number of days of logs scanned when the site was connected
-#: patcherly.php:1512
+#: patcherly.php:1511
 #, php-format
 msgid "From the last %d days of your logs, read once when you connected. These old errors are not in your error list; if one happens again, Patcherly catches it."
 msgstr ""
 
-#: patcherly.php:1513
+#: patcherly.php:1512
 msgid "Issues"
 msgstr ""
 
-#: patcherly.php:1514
+#: patcherly.php:1513
 msgid "Fatal errors"
 msgstr ""
 
-#: patcherly.php:1515
+#: patcherly.php:1514
 msgid "Last 7 days"
 msgstr ""
 
-#: patcherly.php:1516
+#: patcherly.php:1515
 msgid "1 deprecation warning that will break on a newer PHP version."
 msgstr ""
 
 #. translators: %d: number of deprecation warnings found in the logs
-#: patcherly.php:1518
+#: patcherly.php:1517
 #, php-format
 msgid "%d deprecation warnings that will break on a newer PHP version."
 msgstr ""
 
-#: patcherly.php:1519
+#: patcherly.php:1518
 msgid "By hand"
 msgstr ""
 
-#: patcherly.php:1520
+#: patcherly.php:1519
 msgid "With Patcherly"
 msgstr ""
 
-#: patcherly.php:1521
+#: patcherly.php:1520
 msgid "Fixing the fatal errors"
 msgstr ""
 
-#: patcherly.php:1522
+#: patcherly.php:1521
 msgid "review"
 msgstr ""
 
-#: patcherly.php:1523
+#: patcherly.php:1522
 msgid "Lost sales while the store was down"
 msgstr ""
 
 #. translators: %s: money lost per hour while the store is down
-#: patcherly.php:1525
+#: patcherly.php:1524
 #, php-format
 msgid "%s lost per hour down"
 msgstr ""
 
-#: patcherly.php:1526
+#: patcherly.php:1525
 msgid "No fatal errors in your logs: the store line shows one typical fatal error."
 msgstr ""
 
-#: patcherly.php:1527
+#: patcherly.php:1526
 #: assets/js/patcherly-status.js:429
 #: assets/js/patcherly-status.js:528
 #: assets/js/patcherly-status.js:736
 msgid "Unavailable"
 msgstr ""
 
-#: patcherly.php:1528
-#: patcherly.php:3065
+#: patcherly.php:1527
+#: patcherly.php:3072
 msgid "Plan"
 msgstr ""
 
-#: patcherly.php:1529
-#: patcherly.php:3772
+#: patcherly.php:1528
+#: patcherly.php:3779
 msgid "Loading Workspace info"
 msgstr ""
 
-#: patcherly.php:1530
-#: patcherly.php:3910
+#: patcherly.php:1529
+#: patcherly.php:3917
 msgid "Last 30 days"
 msgstr ""
 
-#: patcherly.php:1531
+#: patcherly.php:1530
 msgid "Usage resets on"
 msgstr ""
 
-#: patcherly.php:1532
+#: patcherly.php:1531
 msgid "Fixes used: unlimited on your plan"
 msgstr ""
 
-#: patcherly.php:1533
+#: patcherly.php:1532
 #: assets/js/patcherly-audit-format.js:290
 #: assets/js/patcherly-audit-format.js:727
 #: assets/js/patcherly-audit-format.js:740
 msgid "System"
 msgstr ""
 
-#: patcherly.php:1534
-#: patcherly.php:3778
+#: patcherly.php:1533
+#: patcherly.php:3785
 #: assets/js/patcherly-audit-format.js:285
 #: assets/js/patcherly-audit-format.js:728
 #: assets/js/patcherly-audit-format.js:741
 msgid "Connector"
 msgstr ""
 
-#: patcherly.php:1536
+#: patcherly.php:1535
 msgid "Superadmin"
 msgstr ""
 
-#: patcherly.php:1537
+#: patcherly.php:1536
 msgid "Workspace admin"
 msgstr ""
 
-#: patcherly.php:1538
+#: patcherly.php:1537
 msgid "View in dashboard"
 msgstr ""
 
-#: patcherly.php:1539
-#: patcherly.php:3839
+#: patcherly.php:1538
+#: patcherly.php:3846
 msgid "Monitoring live for bugs"
 msgstr ""
 
-#: patcherly.php:1540
-#: patcherly.php:3840
+#: patcherly.php:1539
+#: patcherly.php:3847
 msgid "Monitoring paused"
 msgstr ""
 
-#: patcherly.php:1541
+#: patcherly.php:1540
 msgid "All systems OK"
 msgstr ""
 
-#: patcherly.php:1542
+#: patcherly.php:1541
 msgid "Patcherly is monitoring this site"
 msgstr ""
 
-#: patcherly.php:1543
+#: patcherly.php:1542
 msgid "Finish setup to stay protected"
 msgstr ""
 
-#: patcherly.php:1544
-#: patcherly.php:3834
+#: patcherly.php:1543
+#: patcherly.php:3841
 msgid "Not monitoring yet"
 msgstr ""
 
-#: patcherly.php:1545
+#: patcherly.php:1544
 #: assets/js/patcherly-status.js:478
 #: assets/js/patcherly-status.js:511
 msgid "Connection unverified"
 msgstr ""
 
-#: patcherly.php:1546
+#: patcherly.php:1545
 msgid "Cannot reach Patcherly"
 msgstr ""
 
-#: patcherly.php:1547
+#: patcherly.php:1546
 msgid "Log monitoring needs attention"
 msgstr ""
 
-#: patcherly.php:1548
+#: patcherly.php:1547
 msgid "No errors detected. <strong>Keep this plugin active</strong>."
 msgstr ""
 
-#: patcherly.php:1549
+#: patcherly.php:1548
 msgid "Open bugs are waiting for your review."
 msgstr ""
 
-#: patcherly.php:1550
-#: patcherly.php:3837
+#: patcherly.php:1549
+#: patcherly.php:3844
 msgid "Connect this site above."
 msgstr ""
 
-#: patcherly.php:1551
+#: patcherly.php:1550
 msgid "Use Re-Connect Account above."
 msgstr ""
 
-#: patcherly.php:1552
+#: patcherly.php:1551
 msgid "Turn on Emergency Rescue in Settings, for when the site cannot load."
 msgstr ""
 
-#: patcherly.php:1553
+#: patcherly.php:1552
 msgid "The plugin keeps trying. Check the server URL in Settings."
 msgstr ""
 
-#: patcherly.php:1554
+#: patcherly.php:1553
 msgid "No log is monitored. Check the log paths in Settings."
 msgstr ""
 
-#: patcherly.php:1555
+#: patcherly.php:1554
 msgid "Open Settings →"
 msgstr ""
 
-#: patcherly.php:1556
-#: patcherly.php:4469
+#: patcherly.php:1555
+#: patcherly.php:4476
 msgid "Connected"
 msgstr ""
 
-#: patcherly.php:1557
+#: patcherly.php:1556
 msgid "Logs watched"
 msgstr ""
 
-#: patcherly.php:1559
+#: patcherly.php:1558
 msgid "PHP and JavaScript files"
 msgstr ""
 
-#: patcherly.php:1560
+#: patcherly.php:1559
 msgid "PHP files"
 msgstr ""
 
-#: patcherly.php:1561
+#: patcherly.php:1560
 msgid "Emergency Rescue"
 msgstr ""
 
-#: patcherly.php:1562
+#: patcherly.php:1561
 msgid "No open bugs"
 msgstr ""
 
-#: patcherly.php:1563
+#: patcherly.php:1562
 msgid "Open bugs"
 msgstr ""
 
-#: patcherly.php:1564
+#: patcherly.php:1563
 msgid "Connect required"
 msgstr ""
 
-#: patcherly.php:1565
+#: patcherly.php:1564
 msgid "Rescue off"
 msgstr ""
 
-#: patcherly.php:1566
+#: patcherly.php:1565
 msgid "Rescue pending"
 msgstr ""
 
-#: patcherly.php:1597
+#: patcherly.php:1596
 msgid "API is down: Retry in a few minutes."
 msgstr ""
 
-#: patcherly.php:1599
+#: patcherly.php:1598
 #: assets/js/patcherly-errors-ui.js:505
 msgid "AI fixes can be wrong. Applying this patch is your decision, so review it first."
 msgstr ""
 
-#: patcherly.php:1600
-#: patcherly.php:4526
+#: patcherly.php:1599
+#: patcherly.php:4531
 msgid "Terms"
 msgstr ""
 
-#: patcherly.php:1636
-#: patcherly.php:1743
-#: patcherly.php:1748
+#: patcherly.php:1635
+#: patcherly.php:1742
+#: patcherly.php:1747
 msgid "Patcherly"
 msgstr ""
 
-#: patcherly.php:1646
-#: patcherly.php:1658
+#: patcherly.php:1645
+#: patcherly.php:1657
 msgid "Patcherly - Home"
 msgstr ""
 
-#: patcherly.php:1668
+#: patcherly.php:1667
 msgid "Patcherly - Errors"
 msgstr ""
 
-#: patcherly.php:1677
+#: patcherly.php:1676
 msgid "Patcherly - Settings"
 msgstr ""
 
-#: patcherly.php:1689
+#: patcherly.php:1688
 msgid "Patcherly - Demo"
 msgstr ""
 
-#: patcherly.php:1705
+#: patcherly.php:1704
 msgid "Patcherly - Debug"
 msgstr ""
 
-#: patcherly.php:1799
-#: patcherly.php:4525
+#: patcherly.php:1798
+#: patcherly.php:4530
 msgid "Dashboard"
 msgstr ""
 
-#: patcherly.php:1806
-#: patcherly.php:4496
-#: patcherly.php:4523
+#: patcherly.php:1805
+#: patcherly.php:4501
+#: patcherly.php:4528
 msgid "Help"
 msgstr ""
 
-#: patcherly.php:1814
+#: patcherly.php:1813
 msgid "Support"
 msgstr ""
 
 #. translators: 1: HTTP status code, 2: API error detail
-#: patcherly.php:2030
+#: patcherly.php:2037
 #, php-format
 msgid "Upstream HTTP %1$d: %2$s"
 msgstr ""
 
 #. translators: %d: HTTP status code returned by the server
-#: patcherly.php:2036
+#: patcherly.php:2043
 #, php-format
 msgid "Upstream HTTP %d"
 msgstr ""
 
-#: patcherly.php:2227
+#: patcherly.php:2234
 msgid "Patcherly storage web exposure"
 msgstr ""
 
-#: patcherly.php:2235
+#: patcherly.php:2242
 msgid "Patcherly storage is not publicly downloadable"
 msgstr ""
 
-#: patcherly.php:2238
+#: patcherly.php:2245
 #: assets/js/patcherly-audit-format.js:289
 msgid "Security"
 msgstr ""
 
-#: patcherly.php:2241
+#: patcherly.php:2248
 msgid "Backup and cache files under uploads/patcherly are blocked from direct HTTP access."
 msgstr ""
 
-#: patcherly.php:2252
+#: patcherly.php:2259
 msgid "Optional vhost hardening recommended"
 msgstr ""
 
-#: patcherly.php:2254
+#: patcherly.php:2261
 msgid "Patcherly has already secured storage folders with .htaccess and web.config, but a canary file under uploads/patcherly returned HTTP 200 - common on Nginx or Apache with AllowOverride None. For defense in depth (recommended for any plugin that stores backups), add a vhost deny for uploads/patcherly. PATCHERLY_BACKUP_ROOT only moves backups; queue, fix-cache, locks, and emergency.log stay under uploads."
 msgstr ""
 
-#: patcherly.php:2256
-#: patcherly.php:4093
+#: patcherly.php:2263
+#: patcherly.php:4100
 msgid "Hardening guide"
 msgstr ""
 
-#: patcherly.php:2290
+#: patcherly.php:2297
 msgid "Patcherly API endpoint"
 msgstr ""
 
-#: patcherly.php:2291
+#: patcherly.php:2298
 msgid "Errors cache TTL (seconds)"
 msgstr ""
 
-#: patcherly.php:2292
+#: patcherly.php:2299
 msgid "Cleanup on uninstall"
 msgstr ""
 
-#: patcherly.php:2293
+#: patcherly.php:2300
 msgid "Demo submenu"
 msgstr ""
 
-#: patcherly.php:2294
+#: patcherly.php:2301
 msgid "Admin top bar shield"
 msgstr ""
 
-#: patcherly.php:2295
+#: patcherly.php:2302
 msgid "JavaScript errors"
 msgstr ""
 
-#: patcherly.php:2296
+#: patcherly.php:2303
 msgid "Debug mode (local diagnostics)"
 msgstr ""
 
-#: patcherly.php:2298
+#: patcherly.php:2305
 msgid "Emergency debug log (wp-config)"
 msgstr ""
 
-#: patcherly.php:2301
+#: patcherly.php:2308
 msgid "Rescue must-use plugin"
 msgstr ""
 
-#: patcherly.php:2304
+#: patcherly.php:2311
 msgid "Block public access to storage"
 msgstr ""
 
-#: patcherly.php:2306
+#: patcherly.php:2313
 msgid "Pre-apply file backups"
 msgstr ""
 
-#: patcherly.php:2307
+#: patcherly.php:2314
 msgid "Site context for the AI"
 msgstr ""
 
-#: patcherly.php:2311
+#: patcherly.php:2318
 msgid "The defaults work for nearly every site."
 msgstr ""
 
 #. translators: %s: default production API host
-#: patcherly.php:2363
+#: patcherly.php:2370
 #, php-format
 msgid "Change it only if Patcherly Support asks you to. Empty means %s."
 msgstr ""
 
-#: patcherly.php:2372
+#: patcherly.php:2379
 msgid "Show the Demo submenu in the Patcherly admin menu"
 msgstr ""
 
-#: patcherly.php:2373
+#: patcherly.php:2380
 msgid "An Errors page with sample data."
 msgstr ""
 
-#: patcherly.php:2382
+#: patcherly.php:2389
 msgid "Show the Patcherly shield in the WordPress admin top bar"
 msgstr ""
 
-#: patcherly.php:2383
+#: patcherly.php:2390
 msgid "With the number of pending errors."
 msgstr ""
 
-#: patcherly.php:2395
+#: patcherly.php:2402
 msgid "Catch JavaScript errors in the browser"
 msgstr ""
 
-#: patcherly.php:2396
+#: patcherly.php:2403
 msgid "Adds a small script to your pages that reports errors in your plugin and theme JavaScript files. It sets no cookies and never sends visitor IP addresses to Patcherly."
 msgstr ""
 
-#: patcherly.php:2408
+#: patcherly.php:2415
 msgid "Enable local debug log of Patcherly API calls"
 msgstr ""
 
 #. translators: %d is the maximum number of debug entries kept locally
-#: patcherly.php:2411
+#: patcherly.php:2418
 #, php-format
 msgid "Logs call metadata only (no tokens or bodies), up to %d entries, stored locally and deleted when you turn this off."
 msgstr ""
 
-#: patcherly.php:2415
+#: patcherly.php:2422
 msgid "Open the Debug page →"
 msgstr ""
 
-#: patcherly.php:2421
+#: patcherly.php:2428
 msgid "Delete all locally captured Patcherly debug log entries?"
 msgstr ""
 
-#: patcherly.php:2421
+#: patcherly.php:2428
 msgid "Flush all debug logs"
 msgstr ""
 
-#: patcherly.php:2433
+#: patcherly.php:2440
 msgid "We only collect technical site info (versions, and optionally plugin and theme names). No database content or user data is sent."
 msgstr ""
 
-#: patcherly.php:2439
+#: patcherly.php:2446
 msgid "Full - share your active plugins, theme, custom post types, WooCommerce status, and server / database info. Recommended for the best AI suggestions."
 msgstr ""
 
-#: patcherly.php:2442
+#: patcherly.php:2449
 msgid "Minimal - share only the WordPress version, PHP version, and database version."
 msgstr ""
 
-#: patcherly.php:2445
+#: patcherly.php:2452
 msgid "Off (default) - share nothing. The AI sees only the error message itself."
 msgstr ""
 
 #. translators: %s: anchor link to the help page section on context collection
-#: patcherly.php:2450
+#: patcherly.php:2457
 #, php-format
 msgid "You can change this at any time. %s"
 msgstr ""
 
-#: patcherly.php:2451
+#: patcherly.php:2458
 msgid "Read what each tier sends →"
 msgstr ""
 
-#: patcherly.php:2470
+#: patcherly.php:2477
 msgid "View collected context →"
 msgstr ""
 
-#: patcherly.php:2473
-#: patcherly.php:2640
+#: patcherly.php:2480
+#: patcherly.php:2647
 msgid "Refresh site context"
 msgstr ""
 
-#: patcherly.php:2492
+#: patcherly.php:2499
 msgid "Never"
 msgstr ""
 
-#: patcherly.php:2495
+#: patcherly.php:2502
 msgid "Collected site context"
 msgstr ""
 
-#: patcherly.php:2497
+#: patcherly.php:2504
 msgid "What this site shares now (based on your consent tier) and the last copy stored on Patcherly after an upload."
 msgstr ""
 
-#: patcherly.php:2500
+#: patcherly.php:2507
 msgid "Last collected:"
 msgstr ""
 
-#: patcherly.php:2526
+#: patcherly.php:2533
 msgid "Current Plan:"
 msgstr ""
 
-#: patcherly.php:2536
-#: patcherly.php:2544
+#: patcherly.php:2543
+#: patcherly.php:2551
 #: assets/js/patcherly-status.js:282
 #: assets/js/patcherly-status.js:312
 msgid "Billing"
 msgstr ""
 
-#: patcherly.php:2545
+#: patcherly.php:2552
 msgid "upgrade for more limits & features"
 msgstr ""
 
-#: patcherly.php:2627
+#: patcherly.php:2634
 msgid "Site connected to Patcherly"
 msgstr ""
 
-#: patcherly.php:2639
-#: patcherly.php:3788
+#: patcherly.php:2646
+#: patcherly.php:3795
 msgid "Disconnect"
 msgstr ""
 
-#: patcherly.php:2643
+#: patcherly.php:2650
 msgid "Sends an optional plugin/theme/environment snapshot to improve AI fixes. Nothing uploads automatically."
 msgstr ""
 
-#: patcherly.php:2652
+#: patcherly.php:2659
 msgid "Sign-in expired. Click <strong>Re-Connect Account</strong> to clear the old connection and pair this site again."
 msgstr ""
 
-#: patcherly.php:2656
+#: patcherly.php:2663
 msgid "Re-Connect Account"
 msgstr ""
 
-#: patcherly.php:2666
+#: patcherly.php:2673
 msgid "Not connected. Click <strong>Connect with Patcherly</strong> to link this site."
 msgstr ""
 
-#: patcherly.php:2669
-#: patcherly.php:8553
+#: patcherly.php:2676
+#: patcherly.php:8537
 msgid "Connect with Patcherly"
 msgstr ""
 
-#: patcherly.php:2685
+#: patcherly.php:2692
 msgid "0 disables caching"
 msgstr ""
 
-#: patcherly.php:2694
+#: patcherly.php:2701
 msgid "Remove all Patcherly data on uninstall"
 msgstr ""
 
-#: patcherly.php:2695
+#: patcherly.php:2702
 msgid "Deletes saved settings and the wp-content/uploads/patcherly/ folder (including pre-apply backups). The Rescue must-use file is always removed on uninstall; deactivating only removes Rescue while keeping your settings and backups."
 msgstr ""
 
-#: patcherly.php:2707
+#: patcherly.php:2714
 msgid "Patcherly snippet present"
 msgstr ""
 
-#: patcherly.php:2708
+#: patcherly.php:2715
 msgid "Logging already configured (manual)"
 msgstr ""
 
-#: patcherly.php:2709
+#: patcherly.php:2716
 msgid "Snippet not present"
 msgstr ""
 
-#: patcherly.php:2710
+#: patcherly.php:2717
 msgid "wp-config.php not readable"
 msgstr ""
 
-#: patcherly.php:2715
+#: patcherly.php:2722
 msgid "Logs PHP fatal errors in wp-content/debug.log even when the theme cannot load. Nothing is shown on screen. Apply snippet now replaces conflicting WP_DEBUG and ini_set lines in wp-config.php."
 msgstr ""
 
-#: patcherly.php:2719
-#: patcherly.php:2754
+#: patcherly.php:2726
+#: patcherly.php:2761
 msgid "Status:"
 msgstr ""
 
-#: patcherly.php:2721
-#: patcherly.php:2725
+#: patcherly.php:2728
+#: patcherly.php:2732
 msgid "Your wp-config.php already logs PHP errors, so no snippet is needed."
 msgstr ""
 
-#: patcherly.php:2729
+#: patcherly.php:2736
 msgid "Allow Patcherly to write the snippet to wp-config.php when I click Apply snippet now"
 msgstr ""
 
-#: patcherly.php:2730
+#: patcherly.php:2737
 msgid "Saved when you click Apply snippet now."
 msgstr ""
 
-#: patcherly.php:2732
+#: patcherly.php:2739
 msgid "Apply snippet now"
 msgstr ""
 
-#: patcherly.php:2742
+#: patcherly.php:2749
 msgid "Root .htaccess hardening present"
 msgstr ""
 
-#: patcherly.php:2743
+#: patcherly.php:2750
 msgid "Not hardened in root .htaccess (storage may be web-readable)"
 msgstr ""
 
-#: patcherly.php:2744
+#: patcherly.php:2751
 msgid "Site root .htaccess not readable"
 msgstr ""
 
-#: patcherly.php:2745
+#: patcherly.php:2752
 msgid "Storage canary is not HTTP 200 - likely blocked by server or vhost"
 msgstr ""
 
-#: patcherly.php:2750
+#: patcherly.php:2757
 msgid "Some servers ignore the deny rules in uploads/patcherly/. This adds a rule to the .htaccess in your site root."
 msgstr ""
 
 #. translators: %d: HTTP status code from the storage canary probe
-#: patcherly.php:2758
+#: patcherly.php:2765
 #, php-format
 msgid "Storage canary probe returned HTTP %d."
 msgstr ""
 
-#: patcherly.php:2763
+#: patcherly.php:2770
 msgid "Allow Patcherly to write the hardening snippet to site root .htaccess when I click Apply hardening snippet"
 msgstr ""
 
-#: patcherly.php:2765
+#: patcherly.php:2772
 msgid "Apply hardening snippet"
 msgstr ""
 
-#: patcherly.php:2774
+#: patcherly.php:2781
 msgid "Files are copied here before each fix, and stay until you delete them."
 msgstr ""
 
-#: patcherly.php:2778
+#: patcherly.php:2785
 msgid "Disk used:"
 msgstr ""
 
-#: patcherly.php:2779
+#: patcherly.php:2786
 msgid "Backup sets:"
 msgstr ""
 
-#: patcherly.php:2780
+#: patcherly.php:2787
 msgid "Delete all file backups"
 msgstr ""
 
-#: patcherly.php:2781
+#: patcherly.php:2788
 msgid "You will not be able to roll back the fixes applied so far."
 msgstr ""
 
-#: patcherly.php:2795
+#: patcherly.php:2802
 msgid "Installs a small must-use helper so Patcherly can still roll back if the main plugin cannot load."
 msgstr ""
 
-#: patcherly.php:2801
+#: patcherly.php:2808
 msgid "Keep Emergency Rescue enabled (must-use plugin)"
 msgstr ""
 
-#: patcherly.php:2804
+#: patcherly.php:2811
 msgid "Rescue MU-plugin is installed."
 msgstr ""
 
-#: patcherly.php:2809
+#: patcherly.php:2816
 msgid "Reinstall Rescue MU-plugin"
 msgstr ""
 
-#: patcherly.php:2812
+#: patcherly.php:2819
 msgid "Emergency Rescue could not install. Check file permissions, then retry from Settings."
 msgstr ""
 
-#: patcherly.php:2818
+#: patcherly.php:2825
 msgid "Install Rescue MU-plugin now"
 msgstr ""
 
-#: patcherly.php:3014
-#: patcherly.php:3140
+#: patcherly.php:3021
+#: patcherly.php:3147
 #: assets/js/patcherly-status.js:327
 msgid "Not connected yet. Connect on Home to load status."
 msgstr ""
 
-#: patcherly.php:3018
-#: patcherly.php:3760
-#: patcherly.php:4470
-#: patcherly.php:8621
+#: patcherly.php:3025
+#: patcherly.php:3767
+#: patcherly.php:4477
+#: patcherly.php:8605
 #: assets/js/patcherly-status.js:407
 msgid "Not connected"
 msgstr ""
 
-#: patcherly.php:3052
+#: patcherly.php:3059
 msgid "Plugin version"
 msgstr ""
 
-#: patcherly.php:3053
+#: patcherly.php:3060
 msgid "API"
 msgstr ""
 
-#: patcherly.php:3054
+#: patcherly.php:3061
 msgid "OAuth"
 msgstr ""
 
-#: patcherly.php:3057
+#: patcherly.php:3064
 msgid "Scopes"
 msgstr ""
 
-#: patcherly.php:3058
+#: patcherly.php:3065
 msgid "Permissions from when you connected. They stay until you disconnect."
 msgstr ""
 
-#: patcherly.php:3063
+#: patcherly.php:3070
 msgid "Request signing"
 msgstr ""
 
-#: patcherly.php:3064
-#: patcherly.php:3770
+#: patcherly.php:3071
+#: patcherly.php:3777
 msgid "Workspace"
 msgstr ""
 
-#: patcherly.php:3066
-#: patcherly.php:3776
+#: patcherly.php:3073
+#: patcherly.php:3783
 msgid "Site"
 msgstr ""
 
-#: patcherly.php:3067
+#: patcherly.php:3074
 msgid "Last connected"
 msgstr ""
 
-#: patcherly.php:3068
+#: patcherly.php:3075
 msgid "Rescue mode"
 msgstr ""
 
-#: patcherly.php:3072
-#: patcherly.php:3111
+#: patcherly.php:3079
+#: patcherly.php:3118
 msgid "Change in Settings →"
 msgstr ""
 
-#: patcherly.php:3079
+#: patcherly.php:3086
 msgid "Test Mode"
 msgstr ""
 
 #. translators: %s: anchor link to /targets on the Patcherly dashboard
 #. translators: %s: "Patcherly dashboard", shown as a link
-#: patcherly.php:3087
+#: patcherly.php:3094
 #: assets/js/patcherly-status.js:105
 #: assets/js/patcherly-status.js:120
 #, php-format,js-format
 msgid "Off - open from %s to send a sample event."
 msgstr ""
 
-#: patcherly.php:3088
+#: patcherly.php:3095
 #: assets/js/patcherly-status.js:105
 #: assets/js/patcherly-status.js:126
 msgid "Patcherly dashboard"
 msgstr ""
 
-#: patcherly.php:3099
+#: patcherly.php:3106
 msgid "Dry-run"
 msgstr ""
 
-#: patcherly.php:3103
+#: patcherly.php:3110
 msgid "Context sharing"
 msgstr ""
 
-#: patcherly.php:3122
-#: patcherly.php:3168
+#: patcherly.php:3129
+#: patcherly.php:3175
 #: assets/js/patcherly-status.js:390
 msgid "Not checked yet."
 msgstr ""
 
-#: patcherly.php:3124
+#: patcherly.php:3131
 msgid "Not connected. Use Connect with Patcherly above, or click Refresh to check API reachability without connecting."
 msgstr ""
 
-#: patcherly.php:3127
-#: patcherly.php:3173
-#: patcherly.php:4624
+#: patcherly.php:3134
+#: patcherly.php:3180
+#: patcherly.php:4629
 msgid "Refresh"
 msgstr ""
 
-#: patcherly.php:3144
+#: patcherly.php:3151
 msgid "Path Management"
 msgstr ""
 
-#: patcherly.php:3146
+#: patcherly.php:3153
 msgid "Customize opens these settings in your Patcherly dashboard."
 msgstr ""
 
-#: patcherly.php:3153
+#: patcherly.php:3160
 msgid "Monitored paths"
 msgstr ""
 
-#: patcherly.php:3157
+#: patcherly.php:3164
 msgid "Excluded paths"
 msgstr ""
 
-#: patcherly.php:3161
+#: patcherly.php:3168
 msgid "Patch exclusion paths"
 msgstr ""
 
-#: patcherly.php:3170
+#: patcherly.php:3177
 msgid "Not connected. Pair on Home, or click Refresh to check API reachability without connecting."
 msgstr ""
 
-#: patcherly.php:3302
+#: patcherly.php:3309
 msgid "WordPress error logging is not set up yet. Apply the Patcherly wp-config debug snippet (Settings → Advanced) so fatals land in a monitored log."
 msgstr ""
 
-#: patcherly.php:3307
+#: patcherly.php:3314
 msgid "wp-config logging help"
 msgstr ""
 
-#: patcherly.php:3381
+#: patcherly.php:3388
 msgid "Custom error log found"
 msgstr ""
 
 #. translators: %s: relative log file path(s)
-#: patcherly.php:3386
+#: patcherly.php:3393
 #, php-format
 msgid "A custom error log was found (%s) but you need to upgrade your plan to monitor custom logs."
 msgstr ""
 
-#: patcherly.php:3390
+#: patcherly.php:3397
 msgid "View billing & upgrade"
 msgstr ""
 
 #. translators: %s: relative log file path(s)
-#: patcherly.php:3395
+#: patcherly.php:3402
 #, php-format
 msgid "A custom error log was found and added to the monitored logs list (%s)."
 msgstr ""
 
-#: patcherly.php:3400
-#: patcherly.php:8554
+#: patcherly.php:3407
+#: patcherly.php:8538
 msgid "Dismiss"
 msgstr ""
 
-#: patcherly.php:3423
-#: patcherly.php:4286
-#: patcherly.php:4681
-#: patcherly.php:4811
-#: patcherly.php:4833
-#: patcherly.php:4848
-#: patcherly.php:4865
-#: patcherly.php:5627
-#: patcherly.php:5740
-#: patcherly.php:5799
-#: patcherly.php:5832
-#: patcherly.php:5955
-#: patcherly.php:5993
-#: patcherly.php:8226
-#: patcherly.php:8566
-#: patcherly.php:8589
-#: patcherly.php:8712
-#: patcherly.php:8748
-#: patcherly.php:8863
-#: patcherly.php:8877
-#: patcherly.php:8891
-#: patcherly.php:8937
-#: patcherly.php:8983
-#: patcherly.php:9029
-#: patcherly.php:9052
-#: patcherly.php:9146
-#: patcherly.php:9159
-#: patcherly.php:9172
-#: patcherly.php:9202
-#: patcherly.php:9214
-#: patcherly.php:9293
+#: patcherly.php:3430
+#: patcherly.php:4293
+#: patcherly.php:4686
+#: patcherly.php:4816
+#: patcherly.php:4838
+#: patcherly.php:4853
+#: patcherly.php:4870
+#: patcherly.php:5636
+#: patcherly.php:5749
+#: patcherly.php:5808
+#: patcherly.php:5841
+#: patcherly.php:5964
+#: patcherly.php:6002
+#: patcherly.php:8210
+#: patcherly.php:8550
+#: patcherly.php:8573
+#: patcherly.php:8696
+#: patcherly.php:8732
+#: patcherly.php:8847
+#: patcherly.php:8861
+#: patcherly.php:8875
+#: patcherly.php:8921
+#: patcherly.php:8967
+#: patcherly.php:9013
+#: patcherly.php:9036
+#: patcherly.php:9130
+#: patcherly.php:9143
+#: patcherly.php:9156
+#: patcherly.php:9186
+#: patcherly.php:9198
+#: patcherly.php:9277
 msgid "Invalid nonce"
 msgstr ""
 
-#: patcherly.php:3568
+#: patcherly.php:3575
 msgid "Could not register the custom log path."
 msgstr ""
 
-#: patcherly.php:3601
+#: patcherly.php:3608
 msgid "The custom log path was rejected (plan limit or path rule)."
 msgstr ""
 
 #. translators: %d: HTTP status code returned by the server
-#: patcherly.php:3608
+#: patcherly.php:3615
 #, php-format
 msgid "Could not register the custom log path (HTTP %d)."
 msgstr ""
 
-#: patcherly.php:3683
-#: patcherly.php:4225
+#: patcherly.php:3690
+#: patcherly.php:4232
 #: assets/js/patcherly-oauth.js:525
 #: assets/js/patcherly-settings.js:229
 msgid "Full"
 msgstr ""
 
-#: patcherly.php:3684
+#: patcherly.php:3691
 msgid "Active plugins, theme, WooCommerce status, custom post types, and server / database info are shared with Patcherly."
 msgstr ""
 
-#: patcherly.php:3689
-#: patcherly.php:4226
+#: patcherly.php:3696
+#: patcherly.php:4233
 #: assets/js/patcherly-oauth.js:526
 #: assets/js/patcherly-settings.js:230
 msgid "Minimal"
 msgstr ""
 
-#: patcherly.php:3690
+#: patcherly.php:3697
 msgid "Only WordPress, PHP and database versions are shared with Patcherly."
 msgstr ""
 
-#: patcherly.php:3695
-#: patcherly.php:4227
+#: patcherly.php:3702
+#: patcherly.php:4234
 #: assets/js/patcherly-oauth.js:527
 #: assets/js/patcherly-settings.js:231
 msgid "Off"
 msgstr ""
 
-#: patcherly.php:3696
+#: patcherly.php:3703
 msgid "Nothing is shared. Patcherly sees only the error message itself."
 msgstr ""
 
-#: patcherly.php:3701
+#: patcherly.php:3708
 #: assets/js/patcherly-oauth.js:528
 #: assets/js/patcherly-settings.js:232
 msgid "Not set"
 msgstr ""
 
-#: patcherly.php:3702
+#: patcherly.php:3709
 msgid "Choose a tier here or finish setup on Home."
 msgstr ""
 
-#: patcherly.php:3721
-#: patcherly.php:4656
+#: patcherly.php:3728
+#: patcherly.php:4661
+#: assets/js/patcherly-errors.js:387
 msgid "This site is in Dry-run mode: fixes are only previewed."
 msgstr ""
 
-#: patcherly.php:3723
+#: patcherly.php:3730
 msgid "Open Sites"
 msgstr ""
 
-#: patcherly.php:3744
+#: patcherly.php:3751
 msgid "Connector Status"
 msgstr ""
 
-#: patcherly.php:3759
-#: patcherly.php:5732
+#: patcherly.php:3766
+#: patcherly.php:5741
 msgid "Connected to Patcherly"
 msgstr ""
 
-#: patcherly.php:3765
+#: patcherly.php:3772
 msgid "Connection"
 msgstr ""
 
-#: patcherly.php:3783
+#: patcherly.php:3790
 #: assets/js/patcherly-home.js:852
 msgid "Turn Dry-run off"
 msgstr ""
 
-#: patcherly.php:3784
+#: patcherly.php:3791
 #: assets/js/patcherly-home.js:853
 msgid "Turn Test Mode off"
 msgstr ""
 
-#: patcherly.php:3790
+#: patcherly.php:3797
 msgid "Connect"
 msgstr ""
 
-#: patcherly.php:3801
+#: patcherly.php:3808
 msgid "Fixes"
 msgstr ""
 
-#: patcherly.php:3801
+#: patcherly.php:3808
 msgid "AI analyses that counted toward your plan this billing period (whole workspace)."
 msgstr ""
 
-#: patcherly.php:3802
+#: patcherly.php:3809
 msgid "Sites"
 msgstr ""
 
-#: patcherly.php:3802
+#: patcherly.php:3809
 msgid "Sites connected to your workspace."
 msgstr ""
 
-#: patcherly.php:3803
+#: patcherly.php:3810
 msgid "Users"
 msgstr ""
 
-#: patcherly.php:3803
+#: patcherly.php:3810
 msgid "Active members in your workspace."
 msgstr ""
 
-#: patcherly.php:3808
+#: patcherly.php:3815
 msgid "Plan usage"
 msgstr ""
 
-#: patcherly.php:3817
+#: patcherly.php:3824
 msgid "Opens Profile → Billing in the dashboard (workspace owner)"
 msgstr ""
 
-#: patcherly.php:3818
+#: patcherly.php:3825
 msgid "Plan & upgrades"
 msgstr ""
 
-#: patcherly.php:3833
+#: patcherly.php:3840
 msgid "Checking monitoring…"
 msgstr ""
 
-#: patcherly.php:3836
+#: patcherly.php:3843
 msgid "Confirming connection, log watchers, and Rescue…"
 msgstr ""
 
-#: patcherly.php:3880
+#: patcherly.php:3887
 msgid "What already happened on this site"
 msgstr ""
 
-#: patcherly.php:3886
+#: patcherly.php:3893
 msgid "See the full breakdown on your dashboard →"
 msgstr ""
 
-#: patcherly.php:3899
+#: patcherly.php:3906
 msgid "Bugs Pending"
 msgstr ""
 
-#: patcherly.php:3899
+#: patcherly.php:3906
 msgid "Live open bugs on this site waiting for analysis or a fix (not limited to the 30-day Overview window)."
 msgstr ""
 
-#: patcherly.php:3900
+#: patcherly.php:3907
 msgid "Errors fixed"
 msgstr ""
 
-#: patcherly.php:3900
+#: patcherly.php:3907
 msgid "Errors successfully fixed by AI on this site."
 msgstr ""
 
-#: patcherly.php:3901
+#: patcherly.php:3908
 msgid "Time saved"
 msgstr ""
 
-#: patcherly.php:3901
+#: patcherly.php:3908
 msgid "Estimated hours saved by AI fixes vs manual work."
 msgstr ""
 
-#: patcherly.php:3902
+#: patcherly.php:3909
 msgid "Money saved"
 msgstr ""
 
-#: patcherly.php:3902
+#: patcherly.php:3909
 msgid "Time saved converted to money using your dashboard hourly rate."
 msgstr ""
 
-#: patcherly.php:3903
+#: patcherly.php:3910
 msgid "Bugs caught"
 msgstr ""
 
-#: patcherly.php:3903
+#: patcherly.php:3910
 msgid "Unique errors detected on this site in the Overview window."
 msgstr ""
 
-#: patcherly.php:3904
+#: patcherly.php:3911
 msgid "Errors analyzed"
 msgstr ""
 
-#: patcherly.php:3904
+#: patcherly.php:3911
 msgid "Errors where AI analysis completed on this site. Excludes still-pending errors and analysis that could not finish for technical reasons."
 msgstr ""
 
-#: patcherly.php:3909
+#: patcherly.php:3916
 msgid "This site"
 msgstr ""
 
-#: patcherly.php:3913
+#: patcherly.php:3920
 msgid "Full metrics on the dashboard"
 msgstr ""
 
-#: patcherly.php:3917
+#: patcherly.php:3924
 msgid "Demo metrics - upgrade your plan to see real numbers for this site."
 msgstr ""
 
-#: patcherly.php:3918
+#: patcherly.php:3925
 msgid "Opens Profile → Billing (workspace owner)"
 msgstr ""
 
-#: patcherly.php:3919
+#: patcherly.php:3926
 msgid "Upgrade plan"
 msgstr ""
 
-#: patcherly.php:3928
+#: patcherly.php:3935
 msgid "View errors →"
 msgstr ""
 
 #. translators: 1: card label, 2: explanation
-#: patcherly.php:3948
+#: patcherly.php:3955
 #, php-format
 msgid "%1$s - %2$s"
 msgstr ""
 
-#: patcherly.php:3969
+#: patcherly.php:3976
 msgid "Connect this site to Patcherly"
 msgstr ""
 
-#: patcherly.php:3970
+#: patcherly.php:3977
 msgid "Connect this WordPress site to monitor errors and apply AI-generated fixes - safely, with one-click rollback."
 msgstr ""
 
-#: patcherly.php:3985
+#: patcherly.php:3992
 msgid "Recent errors"
 msgstr ""
 
-#: patcherly.php:3988
+#: patcherly.php:3995
 msgid "All errors"
 msgstr ""
 
-#: patcherly.php:4005
+#: patcherly.php:4012
 msgid "Recent activity"
 msgstr ""
 
-#: patcherly.php:4008
+#: patcherly.php:4015
 msgid "Audit log"
 msgstr ""
 
-#: patcherly.php:4032
+#: patcherly.php:4039
 msgid "All saved configuration has been reset. Enter new values and save."
 msgstr ""
 
-#: patcherly.php:4035
+#: patcherly.php:4042
 msgid "Settings saved."
 msgstr ""
 
-#: patcherly.php:4040
+#: patcherly.php:4047
 msgid "Pause site"
 msgstr ""
 
-#: patcherly.php:4042
+#: patcherly.php:4049
 msgid "Stops error detection and fixes for 4 hours, e.g. during a deploy."
 msgstr ""
 
-#: patcherly.php:4047
+#: patcherly.php:4054
 msgid "Pause site for 4 hours"
 msgstr ""
 
-#: patcherly.php:4051
+#: patcherly.php:4058
 msgid "Checking connection…"
 msgstr ""
 
-#: patcherly.php:4060
+#: patcherly.php:4067
 msgid "Save Settings"
 msgstr ""
 
-#: patcherly.php:4062
+#: patcherly.php:4069
 msgid "Reset all Patcherly settings? You will need to connect again."
 msgstr ""
 
-#: patcherly.php:4065
+#: patcherly.php:4072
 msgid "Reset all configuration"
 msgstr ""
 
-#: patcherly.php:4083
+#: patcherly.php:4090
 msgid "Diagnostics"
 msgstr ""
 
-#: patcherly.php:4086
+#: patcherly.php:4093
 msgid "Troubleshooting tools for support."
 msgstr ""
 
-#: patcherly.php:4089
+#: patcherly.php:4096
 msgid "Storage folders are protected."
 msgstr ""
 
-#: patcherly.php:4090
+#: patcherly.php:4097
 msgid "Patcherly automatically writes .htaccess, web.config, and silent index.php files in every folder under uploads/patcherly (backups, locks, queue, cache) - the same pattern used by other backup plugins on Apache and IIS."
 msgstr ""
 
-#: patcherly.php:4092
+#: patcherly.php:4099
 msgid "Site Health found those files may still be reachable over HTTP on your server (common on Nginx or Apache with AllowOverride None). Patcherly has secured the folders; for defense in depth we recommend also blocking uploads/patcherly in your web server vhost - the same extra step you would take for any plugin that stores backups on the site. PATCHERLY_BACKUP_ROOT moves backups only; queue, fix-cache, locks, and emergency.log stay under uploads."
 msgstr ""
 
-#: patcherly.php:4094
+#: patcherly.php:4101
 msgid "Site Health"
 msgstr ""
 
 #. translators: %s: link to Site Health
-#: patcherly.php:4100
+#: patcherly.php:4107
 #, php-format
 msgid "Use %s to confirm files are not publicly downloadable (especially on Nginx)."
 msgstr ""
 
-#: patcherly.php:4101
+#: patcherly.php:4108
 msgid "Tools → Site Health"
 msgstr ""
 
-#: patcherly.php:4115
+#: patcherly.php:4122
 msgid "Checks the API responds and your connection is valid."
 msgstr ""
 
-#: patcherly.php:4120
+#: patcherly.php:4127
 msgid "Test Connection"
 msgstr ""
 
-#: patcherly.php:4127
+#: patcherly.php:4134
 msgid "Re-uploads site context (if shared) and clears the local errors cache."
 msgstr ""
 
-#: patcherly.php:4130
+#: patcherly.php:4137
 msgid "Force Resync"
 msgstr ""
 
-#: patcherly.php:4137
+#: patcherly.php:4144
 msgid "Dumps the resolved API routes + host metadata. Useful for support."
 msgstr ""
 
-#: patcherly.php:4140
+#: patcherly.php:4147
 msgid "Debug Endpoints"
 msgstr ""
 
-#: patcherly.php:4170
+#: patcherly.php:4177
 msgid "Patcherly plugin update available"
 msgstr ""
 
 #. translators: 1: current plugin version, 2: latest WordPress.org version
-#: patcherly.php:4175
+#: patcherly.php:4182
 #, php-format
 msgid "You have version %1$s. WordPress reports %2$s is available."
 msgstr ""
 
 #. translators: %s: latest WordPress.org version
-#: patcherly.php:4184
+#: patcherly.php:4191
 #, php-format
 msgid "WordPress reports version %s is available."
 msgstr ""
 
-#: patcherly.php:4190
+#: patcherly.php:4197
 msgid "View plugin updates"
 msgstr ""
 
-#: patcherly.php:4219
+#: patcherly.php:4226
 msgid "Connected - a few quick choices"
 msgstr ""
 
-#: patcherly.php:4220
+#: patcherly.php:4227
 msgid "These help Patcherly protect and fix your site. You can change them later on the Home page or in Settings."
 msgstr ""
 
-#: patcherly.php:4222
+#: patcherly.php:4229
 msgid "1. Site context for the AI (recommended: Full)"
 msgstr ""
 
-#: patcherly.php:4223
+#: patcherly.php:4230
 msgid "Sharing a little about your plugins, theme, and environment helps Patcherly suggest safer, smarter fixes."
 msgstr ""
 
-#: patcherly.php:4225
+#: patcherly.php:4232
 msgid "active plugins, theme, WooCommerce status, custom post types, and server / database info. Best AI suggestions."
 msgstr ""
 
-#: patcherly.php:4226
+#: patcherly.php:4233
 msgid "only WordPress, PHP, and database versions."
 msgstr ""
 
-#: patcherly.php:4227
+#: patcherly.php:4234
 msgid "nothing is shared. The AI sees only the error message itself."
 msgstr ""
 
-#: patcherly.php:4230
+#: patcherly.php:4237
 msgid "Use Full context"
 msgstr ""
 
-#: patcherly.php:4231
+#: patcherly.php:4238
 msgid "Use Minimal context"
 msgstr ""
 
-#: patcherly.php:4232
+#: patcherly.php:4239
 msgid "Off - don't share"
 msgstr ""
 
-#: patcherly.php:4233
+#: patcherly.php:4240
 msgid "What does each tier send? →"
 msgstr ""
 
-#: patcherly.php:4236
+#: patcherly.php:4243
 msgid "2. Emergency Rescue (recommended - on by default)"
 msgstr ""
 
-#: patcherly.php:4237
+#: patcherly.php:4244
 msgid "If a bad update leaves a white screen, this must-use helper lets Patcherly still roll back."
 msgstr ""
 
-#: patcherly.php:4240
+#: patcherly.php:4247
 msgid "Enable Emergency Rescue"
 msgstr ""
 
-#: patcherly.php:4245
+#: patcherly.php:4252
 msgid "3. wp-config snippet (recommended - on by default)"
 msgstr ""
 
-#: patcherly.php:4246
+#: patcherly.php:4253
 msgid "3. wp-config snippet"
 msgstr ""
 
-#: patcherly.php:4250
+#: patcherly.php:4257
 msgid "The Patcherly debug snippet is already in wp-config.php. Emergency Rescue is a must-use file; this snippet is separate."
 msgstr ""
 
-#: patcherly.php:4252
+#: patcherly.php:4259
 msgid "This site already has PHP error logging configured. Patcherly will use that log (and register a custom path when your plan allows). You can still apply the Patcherly snippet later in Settings → Advanced if you want."
 msgstr ""
 
-#: patcherly.php:4254
+#: patcherly.php:4261
 msgid "Without debug logging, many PHP errors never reach a file Patcherly can watch. This enables wp-content/debug.log and turns off on-screen PHP errors. Pairing never writes wp-config - only Get started (or Settings) with your consent."
 msgstr ""
 
-#: patcherly.php:4261
+#: patcherly.php:4268
 msgid "wp-config snippet already applied"
 msgstr ""
 
-#: patcherly.php:4263
+#: patcherly.php:4270
 msgid "Logging already configured - skip snippet"
 msgstr ""
 
-#: patcherly.php:4265
+#: patcherly.php:4272
 msgid "Allow Patcherly to activate the wp-config snippet"
 msgstr ""
 
-#: patcherly.php:4271
+#: patcherly.php:4278
 msgid "Get started"
 msgstr ""
 
-#: patcherly.php:4289
+#: patcherly.php:4296
 msgid "Site not connected yet."
 msgstr ""
 
-#: patcherly.php:4296
+#: patcherly.php:4303
 msgid "Choose Full, Minimal, or Off for site context."
 msgstr ""
 
-#: patcherly.php:4328
+#: patcherly.php:4335
 msgid "Emergency Rescue install failed - check file permissions."
 msgstr ""
 
-#: patcherly.php:4354
+#: patcherly.php:4361
 msgid "Could not write the wp-config snippet. Apply it later in Settings → Advanced."
 msgstr ""
 
-#: patcherly.php:4461
-#: patcherly.php:4557
-#: patcherly.php:4565
+#: patcherly.php:4468
+#: patcherly.php:4562
+#: patcherly.php:4570
 msgid "Demo"
 msgstr ""
 
-#: patcherly.php:4470
+#: patcherly.php:4477
 msgid "Reconnect needed"
 msgstr ""
 
-#: patcherly.php:4480
+#: patcherly.php:4485
 msgid "You build, we fix."
 msgstr ""
 
-#: patcherly.php:4483
+#: patcherly.php:4488
 msgid "Patcherly plugin"
 msgstr ""
 
-#: patcherly.php:4499
+#: patcherly.php:4504
 msgid "Open Dashboard"
 msgstr ""
 
-#: patcherly.php:4520
+#: patcherly.php:4525
 msgid "Pricing"
 msgstr ""
 
-#: patcherly.php:4521
+#: patcherly.php:4526
 msgid "About"
 msgstr ""
 
-#: patcherly.php:4522
+#: patcherly.php:4527
 msgid "Contact"
 msgstr ""
 
-#: patcherly.php:4527
+#: patcherly.php:4532
 msgid "Privacy"
 msgstr ""
 
-#: patcherly.php:4530
+#: patcherly.php:4535
 msgid "Sign up"
 msgstr ""
 
-#: patcherly.php:4533
+#: patcherly.php:4538
 msgid "Login"
 msgstr ""
 
 #. translators: 1: starting year, 2: current year, 3: Shambix link tag, 4: closing anchor
-#: patcherly.php:4539
+#: patcherly.php:4544
 #, php-format
 msgid "© %1$s - %2$s Patcherly, by %3$sShambix%4$s. All rights reserved."
 msgstr ""
 
-#: patcherly.php:4558
+#: patcherly.php:4563
 msgid "The Demo submenu is currently hidden. Turn \"Show the Demo submenu\" back on in Settings → Advanced settings to re-enable it."
 msgstr ""
 
-#: patcherly.php:4558
-#: patcherly.php:4588
+#: patcherly.php:4563
+#: patcherly.php:4593
 msgid "Open Settings"
 msgstr ""
 
-#: patcherly.php:4566
+#: patcherly.php:4571
 msgid "The demo files are not bundled with this build."
 msgstr ""
 
 #. translators: %s: link label
-#: patcherly.php:4586
+#: patcherly.php:4591
 #, php-format
 msgid "Debug Mode is currently OFF. Turn it on in Settings → Advanced settings to view captured API calls (%s)."
 msgstr ""
 
-#: patcherly.php:4587
+#: patcherly.php:4592
 msgid "opens the Settings page"
 msgstr ""
 
-#: patcherly.php:4596
+#: patcherly.php:4601
 msgid "The debug helper file is missing."
 msgstr ""
 
-#: patcherly.php:4631
+#: patcherly.php:4636
 msgid "This site isn't connected to Patcherly yet, so there are no errors to show."
 msgstr ""
 
-#: patcherly.php:4633
+#: patcherly.php:4638
 msgid "Open Home to connect"
 msgstr ""
 
-#: patcherly.php:4647
+#: patcherly.php:4652
 msgid "Patcherly rejected this connection. The site may have been removed from your dashboard."
 msgstr ""
 
-#: patcherly.php:4649
+#: patcherly.php:4654
 msgid "Open Home to reconnect"
 msgstr ""
 
-#: patcherly.php:4658
+#: patcherly.php:4663
 msgid "Manage Site"
 msgstr ""
 
 #. translators: %s: transport error message from wp_remote_
-#: patcherly.php:4723
+#: patcherly.php:4728
 #, php-format
 msgid "API server unavailable: %s"
 msgstr ""
 
 #. translators: %s: transport error message from wp_remote_
-#: patcherly.php:4727
+#: patcherly.php:4732
 #, php-format
 msgid "API server timeout: %s"
 msgstr ""
 
 #. translators: %s: transport error message from wp_remote_
-#: patcherly.php:4733
+#: patcherly.php:4738
 #, php-format
 msgid "API server connection failed: %s"
 msgstr ""
 
-#: patcherly.php:4880
+#: patcherly.php:4885
 msgid "Cached"
 msgstr ""
 
-#: patcherly.php:4885
-#: patcherly.php:5631
-#: patcherly.php:5744
-#: patcherly.php:5803
-#: patcherly.php:5836
-#: patcherly.php:6481
-#: patcherly.php:8615
-#: patcherly.php:8821
-#: patcherly.php:8898
-#: patcherly.php:8944
-#: patcherly.php:8990
-#: patcherly.php:9066
+#: patcherly.php:4890
+#: patcherly.php:5640
+#: patcherly.php:5753
+#: patcherly.php:5812
+#: patcherly.php:5845
+#: patcherly.php:6490
+#: patcherly.php:8599
+#: patcherly.php:8805
+#: patcherly.php:8882
+#: patcherly.php:8928
+#: patcherly.php:8974
+#: patcherly.php:9050
 msgid "Missing Patcherly Server URL"
 msgstr ""
 
-#: patcherly.php:5676
+#: patcherly.php:5685
 msgid "Reconnecting… temporary network issue. Patcherly will retry automatically."
 msgstr ""
 
 #. translators: %s: HTTP error message from the server
-#: patcherly.php:5726
+#: patcherly.php:5735
 #, php-format
 msgid "Cannot reach Patcherly server: %s"
 msgstr ""
 
-#: patcherly.php:5751
+#: patcherly.php:5760
 msgid "Cache cleared. Refresh status to reconnect."
 msgstr ""
 
-#: patcherly.php:5757
+#: patcherly.php:5766
 msgid "Site context re-uploaded and local errors cache cleared."
 msgstr ""
 
-#: patcherly.php:5760
+#: patcherly.php:5769
 msgid "Cache cleared. Context re-upload failed - check Settings → Diagnostics."
 msgstr ""
 
 #. translators: %s: HTTP error message from the server
-#: patcherly.php:5856
+#: patcherly.php:5865
 #, php-format
 msgid "Connection failed: %s"
 msgstr ""
 
-#: patcherly.php:5932
+#: patcherly.php:5941
 msgid "Server rejected the connection request."
 msgstr ""
 
 #. translators: shown when both api.patcherly.com and the dev fallback are unreachable during OAuth pairing
-#: patcherly.php:5944
+#: patcherly.php:5953
 msgid "Patcherly API is currently unreachable. Please retry in a few minutes."
 msgstr ""
 
-#: patcherly.php:5958
+#: patcherly.php:5967
 msgid "Connect this site to Patcherly first."
 msgstr ""
 
-#: patcherly.php:5966
+#: patcherly.php:5975
 msgid "Site context collection is turned off. Enable it under Patcherly → Advanced settings."
 msgstr ""
 
-#: patcherly.php:5972
+#: patcherly.php:5981
 msgid "Choose a context-collection tier (Full, Minimal, or Off) before refreshing."
 msgstr ""
 
-#: patcherly.php:6024
+#: patcherly.php:6033
 msgid "Live preview on this site (Minimal tier)"
 msgstr ""
 
-#: patcherly.php:6032
+#: patcherly.php:6041
 msgid "Local cache on this site (Full tier)"
 msgstr ""
 
-#: patcherly.php:6038
+#: patcherly.php:6047
 msgid "Live preview on this site (Full tier)"
 msgstr ""
 
-#: patcherly.php:6065
-#: patcherly.php:9471
+#: patcherly.php:6074
+#: patcherly.php:9455
 msgid "Patcherly Server URL is not configured."
 msgstr ""
 
-#: patcherly.php:6069
-#: patcherly.php:9475
+#: patcherly.php:6078
+#: patcherly.php:9459
 msgid "OAuth token is missing or expired; please reconnect."
 msgstr ""
 
 #. translators: %d: HTTP status code
-#: patcherly.php:6088
+#: patcherly.php:6097
 #, php-format
 msgid "Server returned HTTP %d while reading stored context."
 msgstr ""
 
-#: patcherly.php:6094
+#: patcherly.php:6103
 msgid "Server returned an invalid context response."
 msgstr ""
 
-#: patcherly.php:6098
+#: patcherly.php:6107
 #: assets/js/patcherly-settings.js:259
 #: assets/js/patcherly-settings.js:262
 msgid "Stored on Patcherly"
 msgstr ""
 
-#: patcherly.php:6104
+#: patcherly.php:6113
 msgid "Stored on Patcherly (last upload)"
 msgstr ""
 
-#: patcherly.php:6195
-#: patcherly.php:6270
-#: patcherly.php:6292
-#: patcherly.php:6315
-#: patcherly.php:6338
-#: patcherly.php:6430
+#: patcherly.php:6204
+#: patcherly.php:6279
+#: patcherly.php:6301
+#: patcherly.php:6324
+#: patcherly.php:6347
+#: patcherly.php:6439
 msgid "You do not have sufficient permissions to perform this action."
 msgstr ""
 
-#: patcherly.php:6198
-#: patcherly.php:6433
+#: patcherly.php:6207
+#: patcherly.php:6442
 msgid "Security check failed. Please try again."
 msgstr ""
 
-#: patcherly.php:6496
+#: patcherly.php:6505
 msgid "Hint: from inside Docker containers, use http://host.docker.internal:8000 instead of localhost."
 msgstr ""
 
 #. translators: 1: HTTP error message from the server, 2: the API endpoint URL that was requested, 3: optional hint suffix
-#: patcherly.php:6500
+#: patcherly.php:6509
 #, php-format
 msgid "Connection failed: %1$s (GET %2$s)%3$s"
 msgstr ""
 
 #. translators: 1: HTTP status code (e.g. 500), 2: the API endpoint URL that was requested, 3: response body snippet (may be empty)
-#: patcherly.php:6512
+#: patcherly.php:6521
 #, php-format
 msgid "Unexpected status %1$d from %2$s%3$s"
 msgstr ""
 
-#: patcherly.php:6515
+#: patcherly.php:6524
 msgid "Body:"
 msgstr ""
 
-#: patcherly.php:6528
+#: patcherly.php:6537
 msgid "Connection OK"
 msgstr ""
 
-#: patcherly.php:7101
+#: patcherly.php:7097
 msgid "Could not save the fix on this site for local apply."
 msgstr ""
 
-#: patcherly.php:7151
+#: patcherly.php:7147
 msgid "Local fix cache is present but the connector OAuth bundle is unavailable - reload the page and try again."
 msgstr ""
 
-#: patcherly.php:7163
+#: patcherly.php:7159
 msgid "Local fix cache could not be verified - open Preview patch again, then Retry Patch."
 msgstr ""
 
-#: patcherly.php:7186
+#: patcherly.php:7182
 msgid "Another apply is in progress on this site - wait a few seconds and click Retry Patch again."
 msgstr ""
 
-#: patcherly.php:8238
-#: patcherly.php:8717
-#: patcherly.php:8752
-#: patcherly.php:8867
-#: patcherly.php:8881
-#: patcherly.php:8895
-#: patcherly.php:8941
-#: patcherly.php:8987
-#: patcherly.php:9033
-#: patcherly.php:9056
-#: patcherly.php:9150
-#: patcherly.php:9163
+#: patcherly.php:8222
+#: patcherly.php:8701
+#: patcherly.php:8736
+#: patcherly.php:8851
+#: patcherly.php:8865
+#: patcherly.php:8879
+#: patcherly.php:8925
+#: patcherly.php:8971
+#: patcherly.php:9017
+#: patcherly.php:9040
+#: patcherly.php:9134
+#: patcherly.php:9147
 msgid "Missing error_id"
 msgstr ""
 
-#: patcherly.php:8252
-#: patcherly.php:8314
-#: patcherly.php:8382
+#: patcherly.php:8236
+#: patcherly.php:8298
+#: patcherly.php:8366
 msgid "Invalid or expired nonce. Reload the settings page and try again."
 msgstr ""
 
-#: patcherly.php:8293
+#: patcherly.php:8277
 msgid "Failed to start device flow."
 msgstr ""
 
-#: patcherly.php:8320
+#: patcherly.php:8304
 msgid "Missing device_code"
 msgstr ""
 
-#: patcherly.php:8534
+#: patcherly.php:8518
 msgid "This site's address changed"
 msgstr ""
 
-#: patcherly.php:8535
+#: patcherly.php:8519
 msgid "Patcherly cleared the local connection because the WordPress site URL no longer matches the site that was paired. Update the URL on Sites in your Patcherly dashboard if needed, then connect again."
 msgstr ""
 
-#: patcherly.php:8542
+#: patcherly.php:8526
 msgid "Old URL:"
 msgstr ""
 
-#: patcherly.php:8548
+#: patcherly.php:8532
 msgid "New URL:"
 msgstr ""
 
-#: patcherly.php:8609
-#: patcherly.php:8761
-#: patcherly.php:9042
-#: patcherly.php:9061
+#: patcherly.php:8593
+#: patcherly.php:8745
+#: patcherly.php:9026
+#: patcherly.php:9045
 msgid "Invalid request body"
 msgstr ""
 
-#: patcherly.php:8757
-#: patcherly.php:9038
+#: patcherly.php:8741
+#: patcherly.php:9022
 msgid "Choose one of the listed reasons."
 msgstr ""
 
 #. translators: %d: HTTP status code returned by the server
-#: patcherly.php:8773
-#: patcherly.php:8798
+#: patcherly.php:8757
+#: patcherly.php:8782
 #, php-format
 msgid "HTTP %d"
 msgstr ""
 
 #. translators: shown when the WP server cannot reach the Patcherly API
-#: patcherly.php:8840
-#: patcherly.php:8908
-#: patcherly.php:8956
-#: patcherly.php:8998
-#: patcherly.php:9084
+#: patcherly.php:8824
+#: patcherly.php:8892
+#: patcherly.php:8940
+#: patcherly.php:8982
+#: patcherly.php:9068
 msgid "Could not reach Patcherly. Try again in a moment."
 msgstr ""
 
-#: patcherly.php:9179
+#: patcherly.php:9163
 msgid "No errors selected."
 msgstr ""
 
 #. translators: %d: number of errors sent from the local queue
-#: patcherly.php:9282
+#: patcherly.php:9266
 #, php-format
 msgid "%d queued error sent."
 msgid_plural "%d queued errors sent."
 msgstr[0] ""
 msgstr[1] ""
 
-#: patcherly.php:9446
+#: patcherly.php:9430
 msgid "Site is not connected to Patcherly."
 msgstr ""
 
-#: patcherly.php:9451
+#: patcherly.php:9435
 msgid "Site context collection is turned off in Patcherly → Advanced settings."
 msgstr ""
 
-#: patcherly.php:9454
+#: patcherly.php:9438
 msgid "Choose a context-collection tier (Full, Minimal, or Off) in Patcherly → Advanced settings before uploading site context."
 msgstr ""
 
-#: patcherly.php:9457
+#: patcherly.php:9441
 msgid "Invalid context-collection consent value; please re-save the Advanced settings."
 msgstr ""
 
 #. translators: %d: HTTP status code returned by the server
-#: patcherly.php:9503
+#: patcherly.php:9487
 #, php-format
 msgid "Server returned HTTP %d while uploading site context."
 msgstr ""
 
-#: patcherly.php:9541
+#: patcherly.php:9525
 msgid "Patcherly connector install is incomplete."
 msgstr ""
 
-#: patcherly.php:9542
+#: patcherly.php:9526
 msgid "Delete the plugin folder and re-upload the complete patcherly.zip from your Patcherly release - do not copy individual PHP files over an older install."
 msgstr ""
 
 #. translators: %s: notice message produced by a Patcherly admin handler
-#: patcherly.php:9559
+#: patcherly.php:9543
 #, php-format
 msgid "Patcherly Connector: %s"
 msgstr ""
 
-#: patcherly.php:9579
+#: patcherly.php:9563
 msgid "Patcherly could not activate because required plugin files are missing. Delete the plugin folder and upload the complete patcherly.zip release package."
 msgstr ""
 
-#: patcherly.php:9583
+#: patcherly.php:9567
 msgid "Patcherly - incomplete install"
 msgstr ""
 
-#: patcherly.php:9659
+#: patcherly.php:9643
 msgid "To start catching bugs on this site, pair your site with your Patcherly account"
 msgstr ""
 
@@ -4737,79 +4738,79 @@ msgstr ""
 msgid "Failed: %s"
 msgstr ""
 
-#: assets/js/patcherly-errors.js:387
+#: assets/js/patcherly-errors.js:389
 msgid "Fix fetched and applied on this site."
 msgstr ""
 
-#: assets/js/patcherly-errors.js:387
+#: assets/js/patcherly-errors.js:389
 msgid "Patch applied from local cache on this site."
 msgstr ""
 
 #. translators: %s: error message
-#: assets/js/patcherly-errors.js:390
+#: assets/js/patcherly-errors.js:392
 #, js-format
 msgid "Local cache apply failed: %s"
 msgstr ""
 
-#: assets/js/patcherly-errors.js:390
+#: assets/js/patcherly-errors.js:392
 msgid "Local cache apply failed."
 msgstr ""
 
-#: assets/js/patcherly-errors.js:411
+#: assets/js/patcherly-errors.js:413
 #: assets/js/patcherly-format.js:1575
 msgid "Patch approved."
 msgstr ""
 
-#: assets/js/patcherly-errors.js:418
+#: assets/js/patcherly-errors.js:420
 #: assets/js/patcherly-format.js:1600
 msgid "Retry Patch failed to dispatch."
 msgstr ""
 
-#: assets/js/patcherly-errors.js:422
+#: assets/js/patcherly-errors.js:424
 #: assets/js/patcherly-format.js:1613
 msgid "Apply re-dispatched - waiting for the connector."
 msgstr ""
 
-#: assets/js/patcherly-errors.js:452
+#: assets/js/patcherly-errors.js:454
 msgid "Reject patch is only available after analysis. Use Hide Error & Ignore or Delete."
 msgstr ""
 
-#: assets/js/patcherly-errors.js:483
+#: assets/js/patcherly-errors.js:485
 msgid "Delete is not allowed for this error."
 msgstr ""
 
-#: assets/js/patcherly-errors.js:490
+#: assets/js/patcherly-errors.js:492
 msgid "Error deleted."
 msgstr ""
 
-#: assets/js/patcherly-errors.js:501
+#: assets/js/patcherly-errors.js:503
 msgid "Hide Error & Ignore failed."
 msgstr ""
 
-#: assets/js/patcherly-errors.js:523
+#: assets/js/patcherly-errors.js:525
 msgid "Prior error is not on this page - opening its fix preview."
 msgstr ""
 
-#: assets/js/patcherly-errors.js:537
+#: assets/js/patcherly-errors.js:539
 msgid "Fix saved on this site."
 msgstr ""
 
-#: assets/js/patcherly-errors.js:546
+#: assets/js/patcherly-errors.js:548
 msgid "Selected errors cannot be deleted after apply. Use Hide Error & Ignore instead."
 msgstr ""
 
 #. translators: 1: errors that can be deleted, 2: selected errors, 3: errors that cannot be deleted
-#: assets/js/patcherly-errors.js:551
+#: assets/js/patcherly-errors.js:553
 #, js-format
 msgid "Delete %1$d of %2$d selected errors? %3$d cannot be deleted after apply - use Hide Error & Ignore for those."
 msgstr ""
 
-#: assets/js/patcherly-errors.js:563
+#: assets/js/patcherly-errors.js:565
 msgid "Delete failed."
 msgstr ""
 
 #. translators: %d: number of errors
-#: assets/js/patcherly-errors.js:570
+#: assets/js/patcherly-errors.js:572
 #, js-format
 msgid "%d error deleted."
 msgid_plural "%d errors deleted."
@@ -4817,12 +4818,12 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: error message
-#: assets/js/patcherly-errors.js:573
+#: assets/js/patcherly-errors.js:575
 #, js-format
 msgid "Delete failed: %s"
 msgstr ""
 
-#: assets/js/patcherly-errors.js:573
+#: assets/js/patcherly-errors.js:575
 #: assets/js/patcherly-oauth.js:485
 #: assets/js/patcherly-oauth.js:520
 #: assets/js/patcherly-settings.js:179
@@ -4833,7 +4834,7 @@ msgstr ""
 msgid "Unknown error"
 msgstr ""
 
-#: assets/js/patcherly-errors.js:602
+#: assets/js/patcherly-errors.js:604
 msgid "Refreshing…"
 msgstr ""
 

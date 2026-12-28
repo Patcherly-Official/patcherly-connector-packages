@@ -38,6 +38,17 @@ $cases = [
     ['at handler (/srv/app/index.js:9:3)', '/srv/app/index.js'],
     ['at /srv/app/anon.js:5:1', '/srv/app/anon.js'],
     ['worker@/srv/app/worker.js:88:15', '/srv/app/worker.js'],
+    [
+        "PHP Fatal error:  Uncaught InvalidArgumentException: bad in /w/wp-content/plugins/shop/vendor/acme/slugger/Slugger.php:9\n"
+        . "Stack trace:\n#0 /w/wp-content/plugins/shop/product.php(4): Acme\\Slugger::slug(NULL)\n#1 {main}\n"
+        . "  thrown in /w/wp-content/plugins/shop/vendor/acme/slugger/Slugger.php on line 9",
+        '/w/wp-content/plugins/shop/product.php',
+    ],
+    [
+        "PHP Fatal error:  Uncaught Error: bad in /w/wp-content/plugins/shop/vendor/acme/pdf/Pdf.php:9\nStack trace:\n#0 {main}\n"
+        . "  thrown in /w/wp-content/plugins/shop/vendor/acme/pdf/Pdf.php on line 9",
+        '/w/wp-content/plugins/shop/vendor/acme/pdf/Pdf.php',
+    ],
     ['Connection reset by peer', null],
     ['', null],
 ];
@@ -104,6 +115,20 @@ if ($self_cand !== '/var/www/wp-content/plugins/other/x.php') {
 }
 if (!patcherly_path_is_patcherly_self((string) $self_throw)) {
     path_extract_fail('self path must match patcherly_path_is_patcherly_self');
+}
+
+// JavaScript stacks: Chrome, Firefox and Safari frames, each file once; names without a path are skipped.
+$js = "Uncaught TypeError: x is null\n"
+    . "    at total (/var/www/wp-content/plugins/shop/cart.js:5:23)\n"
+    . "    at /var/www/wp-content/plugins/shop/menu.js:9:1\n"
+    . "show@/var/www/wp-content/themes/foo/theme.js:12:3\n"
+    . "    at e [jquery.min.js]";
+if (array_map(static fn($row) => $row[0] . ':' . $row[1], patcherly_collect_stack_locations($js)) !== [
+    '/var/www/wp-content/plugins/shop/cart.js:5',
+    '/var/www/wp-content/plugins/shop/menu.js:9',
+    '/var/www/wp-content/themes/foo/theme.js:12',
+]) {
+    path_extract_fail('JavaScript frames, got ' . json_encode(patcherly_collect_stack_locations($js)));
 }
 
 echo "OK patcherly_extract_file_path\n";

@@ -37,10 +37,10 @@ _PATH_PATTERNS = (
     re.compile(r"@((?:/|[A-Za-z]:[\\/])[^\s:@]+?\.\w+):\d+(?::\d+)?"),
 )
 _NODE_AT = re.compile(
-    r"\((?:file://)?((?:/|[A-Za-z]:[\\/])[^\s()]+?\.\w+):(\d+)(?::\d+)?\)"
+    r"\((?:file://)?((?:/|[A-Za-z]:[\\/])[^\n:]+\.\w+):(\d+)(?::\d+)?\)"
 )
 _NODE_AT_BARE = re.compile(
-    r"\bat\s+(?:file://)?((?:/|[A-Za-z]:[\\/])[^\s()]+?\.\w+):(\d+)(?::\d+)?"
+    r"\bat\s+(?:async\s+)?(?:file://)?((?:/|[A-Za-z]:[\\/])[^\s()]+?\.\w+):(\d+)(?::\d+)?"
 )
 _PHP_STACK = re.compile(r"#(\d+)\s+((?:/|[A-Za-z]:[\\/])[^\s(]+?\.\w+)\((\d+)\)")
 _PHP_IN = re.compile(
@@ -48,6 +48,12 @@ _PHP_IN = re.compile(
     re.IGNORECASE,
 )
 _FIREFOX_AT = re.compile(r"@((?:/|[A-Za-z]:[\\/])[^\s:@]+?\.\w+):(\d+)(?::\d+)?")
+
+# Installed packages and the language's own files: never the code to fix.
+_LIBRARY_PATH = re.compile(
+    r"^<|[\\/](?:node_modules|site-packages|dist-packages|lib[\\/]python\d[\d.]*|python\d+[\\/]lib)[\\/]",
+    re.IGNORECASE,
+)
 
 
 def _allowed_roots() -> List[Path]:
@@ -81,17 +87,23 @@ def path_is_allowed(candidate: Path) -> bool:
     return any(path_is_within(resolved, root) for root in _allowed_roots())
 
 
+def _own_code_frame(frames: List[re.Match]) -> re.Match:
+    """First frame outside installed packages, or the throw site (``frames[0]``) when there is none."""
+    return next((m for m in frames if not _LIBRARY_PATH.search(m.group(1))), frames[0])
+
+
 def extract_source_location(error_context: str) -> Tuple[Optional[str], Optional[int]]:
     """Deepest useful (path, line) from a log/traceback fragment.
 
     Prefer the last Python ``File "…", line N`` (outer handlers print first).
     Node/Firefox: first absolute frame. PHP ``#N``: lowest index (``#0``).
+    Python and Node frames of installed packages are passed over. Mirrors the server's.
     """
     if not error_context:
         return None, None
     py = list(_PYTHON_FILE_LINE.finditer(error_context))
     if py:
-        m = py[-1]
+        m = _own_code_frame(py[::-1])
         return m.group(1), int(m.group(2))
     # PHP fatals put the throw site in "in /path:line" before #0..#N callers.
     php_in = list(_PHP_IN.finditer(error_context))
@@ -103,9 +115,9 @@ def extract_source_location(error_context: str) -> Tuple[Optional[str], Optional
     if php_num:
         best = min(php_num, key=lambda m: int(m.group(1)))
         return best.group(2), int(best.group(3))
-    node = list(_NODE_AT.finditer(error_context)) + list(_NODE_AT_BARE.finditer(error_context))
+    node = [*_NODE_AT.finditer(error_context), *_NODE_AT_BARE.finditer(error_context)]
     if node:
-        m = node[0]
+        m = _own_code_frame(sorted(node, key=lambda m: m.start()))
         return m.group(1), int(m.group(2))
     ff = list(_FIREFOX_AT.finditer(error_context))
     if ff:

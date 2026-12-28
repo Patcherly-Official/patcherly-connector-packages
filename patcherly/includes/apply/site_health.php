@@ -84,7 +84,7 @@ if (!function_exists('patcherly_apply_result_attach_local_site_health')) {
      * @return array<string, mixed>
      */
     function patcherly_apply_result_attach_local_site_health(array $payload): array {
-        if (empty($payload['success'])) {
+        if (empty($payload['success']) || !empty($payload['dry_run'])) {
             return $payload;
         }
         if (!function_exists('patcherly_should_use_edge_workarounds')

@@ -104,79 +104,15 @@ class Patcherly_QueueManager {
                 $payload['idempotency_key'] = bin2hex(random_bytes(16));
             }
         }
-        try {
-            // WP_Filesystem has no flock() equivalent; keep low-level primitives for the advisory lock.
-            // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen,WordPress.PHP.NoSilencedErrors.Discouraged -- advisory file lock; @ suppresses noise when the lockfile already exists.
-            $lockHandle = @fopen($this->lockPath, 'c+');
-            if (!$lockHandle || !flock($lockHandle, LOCK_EX | LOCK_NB)) {
-                // Lock held - best-effort atomic append fallback.
-                // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- disk-full conditions fall through to the DLQ branch below.
-                $result = @file_put_contents($this->queuePath, wp_json_encode($payload) . "\n", FILE_APPEND | LOCK_EX);
-                if ($result === false) {
-                    $lastError = error_get_last();
-                    if ($lastError && (strpos($lastError['message'] ?? '', 'disk') !== false ||
-                        strpos($lastError['message'] ?? '', 'No space') !== false)) {
-                        $this->moveToDLQ(wp_json_encode($payload));
-                    }
-                }
-                if ($lockHandle) {
-                    // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose,WordPress.PHP.NoSilencedErrors.Discouraged -- closing the advisory lock handle.
-                    @fclose($lockHandle);
-                }
-                return $result !== false;
-            }
-
-            // Read existing queue
-            $queueLines = [];
-            if (file_exists($this->queuePath)) {
-                try {
-                    $content = file_get_contents($this->queuePath);
-                    if ($content !== false) {
-                        $queueLines = array_filter(array_map('trim', explode("\n", $content)));
-                    }
-                } catch (\Throwable $e) {
-                    patcherly_debug_log('Patcherly QueueManager: Queue file corruption detected, attempting recovery');
-                    // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- recovery path; failures are handled below.
-                    $content = @file_get_contents($this->queuePath);
-                    if ($content !== false) {
-                        foreach (explode("\n", $content) as $line) {
-                            $line = trim($line);
-                            if ($line) {
-                                json_decode($line, true);
-                                if (json_last_error() === JSON_ERROR_NONE) {
-                                    $queueLines[] = $line;
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Check queue size limit
-            if (count($queueLines) >= self::MAX_QUEUE_SIZE) {
-                $evicted = array_slice($queueLines, 0, count($queueLines) - self::MAX_QUEUE_SIZE + 1);
-                $queueLines = array_slice($queueLines, count($queueLines) - self::MAX_QUEUE_SIZE + 1);
-                $this->moveToDLQ(implode("\n", $evicted) . "\n");
-                patcherly_debug_log('Patcherly QueueManager: Queue full, moved ' . count($evicted) . ' entries to dead letter queue');
-            }
-
-            // Append + persist
-            $queueLines[] = wp_json_encode($payload);
-            file_put_contents($this->queuePath, implode("\n", $queueLines) . "\n");
-
-            flock($lockHandle, LOCK_UN);
-            // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- closing the advisory lock handle.
-            fclose($lockHandle);
+        $line = (string) wp_json_encode($payload);
+        // Append only, under the file's own lock: visitors report browser errors at the same moment, also during a drain.
+        // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- failure is handled below.
+        if (@file_put_contents($this->queuePath, $line . "\n", FILE_APPEND | LOCK_EX) !== false) {
             return true;
-        } catch (\Throwable $e) {
-            if (strpos($e->getMessage(), 'disk') !== false || strpos($e->getMessage(), 'No space') !== false) {
-                patcherly_debug_log('Patcherly QueueManager: Disk full, moving to dead letter queue');
-                $this->moveToDLQ(wp_json_encode($payload));
-            } else {
-                patcherly_debug_log("Patcherly QueueManager: Failed writing queue file: {$e->getMessage()}");
-            }
-            return false;
         }
+        patcherly_debug_log('Patcherly QueueManager: Failed writing queue file, moving to dead letter queue');
+        $this->moveToDLQ($line);
+        return false;
     }
 
     /** Queue outcome for an ingest response status. */
@@ -241,34 +177,14 @@ class Patcherly_QueueManager {
         $processed = 0;
 
         try {
-            $lines = [];
-            try {
-                $content = file_get_contents($this->queuePath);
-                if ($content !== false) {
-                    $lines = array_filter(array_map('trim', explode("\n", $content)));
-                }
-            } catch (\Throwable $e) {
-                patcherly_debug_log('Patcherly QueueManager: Queue file corruption detected during drain');
-                // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- recovery path; failure is recoverable.
-                $content = @file_get_contents($this->queuePath);
-                if ($content !== false) {
-                    foreach (explode("\n", $content) as $line) {
-                        $line = trim($line);
-                        if ($line) {
-                            json_decode($line, true);
-                            if (json_last_error() === JSON_ERROR_NONE) {
-                                $lines[] = $line;
-                            }
-                        }
-                    }
-                }
-            }
-
-            if (empty($lines)) {
-                flock($lockHandle, LOCK_UN);
-                // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- closing advisory lock handle.
-                fclose($lockHandle);
-                return 0;
+            $content = (string) file_get_contents($this->queuePath);
+            // A line still being written stays for the next drain.
+            $content = substr($content, 0, (int) strrpos("\n" . $content, "\n"));
+            $lines = array_values(array_filter(array_map('trim', explode("\n", $content))));
+            if (count($lines) > self::MAX_QUEUE_SIZE) {
+                $evicted = array_splice($lines, 0, count($lines) - self::MAX_QUEUE_SIZE);
+                $this->moveToDLQ(implode("\n", $evicted));
+                patcherly_debug_log('Patcherly QueueManager: Queue full, moved ' . count($evicted) . ' entries to dead letter queue');
             }
 
             $remaining = [];
@@ -312,14 +228,8 @@ class Patcherly_QueueManager {
 
             $remaining = array_merge($remaining, $retryLater);
 
-            try {
-                if (!empty($remaining)) {
-                    file_put_contents($this->queuePath, implode("\n", $remaining) . "\n");
-                } else {
-                    wp_delete_file($this->queuePath);
-                }
-            } catch (\Throwable $e) {
-                patcherly_debug_log("Patcherly QueueManager: Failed to write queue file: {$e->getMessage()}");
+            if ($content !== '') {
+                $this->replaceDrained(strlen($content), $remaining);
             }
 
             flock($lockHandle, LOCK_UN);
@@ -338,6 +248,22 @@ class Patcherly_QueueManager {
         return $processed;
     }
     
+    /** Put what is left of a drain in place of what was read; keep what was added meanwhile. */
+    private function replaceDrained(int $readBytes, array $remaining): void {
+        // phpcs:disable WordPress.WP.AlternativeFunctions -- needs flock() on the open file, which WP_Filesystem lacks.
+        $handle = fopen($this->queuePath, 'r+');
+        if (!$handle || !flock($handle, LOCK_EX)) {
+            patcherly_debug_log('Patcherly QueueManager: Failed to write queue file');
+            return;
+        }
+        $added = (string) stream_get_contents($handle, -1, $readBytes);
+        rewind($handle);
+        ftruncate($handle, 0);
+        fwrite($handle, ($remaining === [] ? '' : implode("\n", $remaining) . "\n") . $added);
+        fclose($handle);
+        // phpcs:enable
+    }
+
     /**
      * Default processing for queue items: send to ingest endpoint.
      * 

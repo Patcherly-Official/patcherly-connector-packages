@@ -354,8 +354,18 @@ async function signalReconnectPhaseBestEffort({
   }
 }
 
-/** High-level convenience: returns a fresh access token, refreshing if needed. */
-async function ensureFreshToken({ apiBase, clientId, store }) {
+let _pending = null;
+
+/**
+ * High-level convenience: returns a fresh access token, refreshing if needed.
+ * The agent's timers can ask at the same moment. A refresh token works once, so they share one refresh.
+ */
+function ensureFreshToken(options) {
+  if (!_pending) _pending = loadFreshToken(options).finally(() => { _pending = null; });
+  return _pending;
+}
+
+async function loadFreshToken({ apiBase, clientId, store }) {
   const creds = store.load();
   if (!creds) {
     throw new Error(

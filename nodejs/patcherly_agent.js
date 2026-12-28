@@ -134,7 +134,7 @@ const { sanitizeLogLineForIngest } = require('./sanitizer');
 // subset of server/app/core/log_path_policy.py). A compromised dashboard
 // tenant must not be able to make the connector fopen() arbitrary files.
 const ALLOWED_LOG_PATH_ROOTS = [
-    '/var/log/', '/srv/', '/opt/', '/home/', '/tmp/', '/app/',
+    '/var/log/', '/var/www/', '/srv/', '/opt/', '/home/', '/tmp/', '/app/',
     'logs/', 'log/', 'storage/logs/', 'app/logs/',
 ];
 
@@ -237,7 +237,7 @@ const { DEFAULT_API_URL, getConfiguredServerUrl, isExplicitApiBaseConfigured } =
  * update-release-latest.yml workflow so the value baked into every released tarball matches
  * the connector release version. Reported to the API on every context upload.
  */
-const PATCHERLY_CONNECTOR_VERSION = '2.15.8';
+const PATCHERLY_CONNECTOR_VERSION = '2.15.13';
 // So auth_provider User-Agent matches the agent version anchor (not only package.json).
 if (!process.env.PATCHERLY_CONNECTOR_VERSION) {
     process.env.PATCHERLY_CONNECTOR_VERSION = PATCHERLY_CONNECTOR_VERSION;
@@ -590,10 +590,19 @@ async function loadOrDiscoverIds(cb){
 
 // All server-provided log paths (custom first, then preset). LOG_FILE is the primary path.
 let SERVER_LOG_PATHS = [];
-/** @type {Record<string, number>} */
-const LOG_OFFSETS = Object.create(null);
-/** @type {Record<string, number>} */
-const LOG_MTIMES = Object.create(null);
+/**
+ * Per log path: bytes read so far, the last of those bytes, and the size seen last.
+ * @type {Map<string, { offset: number, tail: Buffer, size: number }>}
+ */
+const LOG_POSITIONS = new Map();
+/** Read at most this much of a log per poll; the rest follows on the next one. */
+const LOG_READ_LIMIT = 8 * 1024 * 1024;
+/**
+ * The last bytes read are compared on the next poll: other bytes mean another file. Enough for the
+ * date above a stack trace, as an emptied log may get the very same error again.
+ */
+const LOG_TAIL_BYTES = 4096;
+const UNREADABLE_LOGS = new Set();
 
 /**
  * Prefer DEMO_LOG_PATH / first existing readable path over missing presets.
@@ -845,60 +854,33 @@ function runNpmTestWithHardTimeout(appRoot, timeoutMs) {
 }
 
 /**
- * Run tests (npm test if package.json has a test script, else skip) and POST to /v1/errors/{id}/test/results.
+ * Run the site's tests after a fix (npm test if package.json has a test script, else skip) and
+ * POST to /v1/errors/{id}/test/results.
  * Always reports (pass/fail/skip) so advanced_agent_testing cannot leave status on applying forever.
  */
-async function runTestsAndReport(errorId, applySuccess) {
+async function runTestsAndReport(errorId) {
     try {
-        let totalTests = 0;
-        let passed = 0;
-        let failed = 0;
-        let skipped = 0;
-        let resultsList = [];
-        let framework = 'npm';
+        let status = 'skipped';
+        let message;
         const appRoot = resolveCustomerAppRootForTests();
-        if (!packageJsonHasTestScript(appRoot)) {
-            totalTests = 1;
-            passed = 0;
-            failed = 0;
-            skipped = 1;
-            resultsList = [{
-                test_name: 'npm_test',
-                status: 'skipped',
-                duration: 0,
-                message: appRoot
-                    ? 'No scripts.test in package.json; npm test not run'
-                    : 'No customer app root for npm test; skipped',
-            }];
+        if (packageJsonHasTestScript(appRoot)) {
+            const run = runNpmTestWithHardTimeout(appRoot, npmTestTimeoutMs());
+            status = run.ok ? 'passed' : 'failed';
+            message = run.ok ? 'npm test completed' : (run.error || 'npm test failed').slice(0, 500);
         } else {
-            const timeoutMs = npmTestTimeoutMs();
-            const run = runNpmTestWithHardTimeout(appRoot, timeoutMs);
-            totalTests = 1;
-            if (run.ok) {
-                passed = 1;
-                failed = 0;
-                resultsList = [{ test_name: 'npm_test', status: 'passed', duration: 0, message: 'npm test completed' }];
-            } else {
-                passed = 0;
-                failed = 1;
-                resultsList = [{
-                    test_name: 'npm_test',
-                    status: 'failed',
-                    duration: 0,
-                    error: (run.error || 'npm test failed').slice(0, 500),
-                    timed_out: !!run.timedOut,
-                }];
-            }
+            message = appRoot
+                ? 'No scripts.test in package.json; npm test not run'
+                : 'No customer app root for npm test; skipped';
         }
         const payload = {
             error_id: errorId,
-            total_tests: totalTests,
-            passed,
-            failed,
-            skipped,
+            total_tests: 1,
+            passed: Number(status === 'passed'),
+            failed: Number(status === 'failed'),
+            skipped: Number(status === 'skipped'),
             execution_time: 0,
-            results: resultsList,
-            framework,
+            results: [{ test_name: 'npm_test', status, duration: 0, message }],
+            framework: 'npm',
             language: 'javascript',
             executed_by: 'agent',
         };
@@ -909,30 +891,9 @@ async function runTestsAndReport(errorId, applySuccess) {
         const r = await fetch(endpoint, { method: 'POST', headers, body });
         if (r.status === 402) return; // Entitlement not enabled
         if (!r.ok) console.warn('test/results POST failed:', r.status);
-        else console.log(`Test results reported: ${passed} passed, ${failed} failed, ${skipped} skipped`);
+        else console.log(`Test results reported: ${status}`);
     } catch (e) {
-        // Fallback: synthetic result
-        try {
-            const payload = {
-                error_id: errorId,
-                total_tests: 1,
-                passed: applySuccess ? 1 : 0,
-                failed: applySuccess ? 0 : 1,
-                skipped: 0,
-                execution_time: 0,
-                results: [{ test_name: 'connector_smoke', status: applySuccess ? 'passed' : 'failed', duration: 0, message: applySuccess ? 'Apply success' : 'Apply failed or rolled back' }],
-                framework: 'connector_smoke',
-                language: 'javascript',
-                executed_by: 'agent',
-            };
-            const path = appPath('errors', String(errorId), 'test', 'results');
-            const body = JSON.stringify(payload);
-            const headers = await signRequest('POST', path, body, { 'Content-Type': 'application/json' });
-            const endpoint = buildApiEndpoint(path);
-            await fetch(endpoint, { method: 'POST', headers, body });
-        } catch (err) {
-            console.warn('Run tests and report failed:', err.message);
-        }
+        console.warn('Run tests and report failed:', e.message);
     }
 }
 
@@ -1223,9 +1184,8 @@ function isPathExcluded(filePath) {
         
         // Simple glob matching (basic implementation)
         const regexPattern = normalizedPattern
-            .replace(/\*\*/g, '.*')
-            .replace(/\*/g, '[^/]*')
-            .replace(/\?/g, '.');
+            .replace(/[.+^${}()|[\]\\]/g, '\\$&')
+            .replace(/\*\*|\*|\?/g, (glob) => ({ '**': '.*', '*': '[^/]*' })[glob] || '.');
         const regex = new RegExp(`^${regexPattern}$`);
         if (regex.test(normalizedPath) || regex.test(filePath)) {
             return true;
@@ -1457,60 +1417,68 @@ function monitoredLogPaths() {
     return out;
 }
 
-function consumeNewLogBytesForPath(logPath) {
-    let data;
-    let st;
+function readBytes(fd, start, length) {
+    const buffer = Buffer.alloc(length);
+    return buffer.subarray(0, fs.readSync(fd, buffer, 0, length, start));
+}
+
+/**
+ * Complete lines written to `logPath` since the last call.
+ *
+ * The first look at a log starts at its end: old errors are not sent. A last line that is still
+ * being written waits, unless a poll (`isPoll`) finds that the log did not grow since the last one.
+ */
+function readNewLogLines(logPath, isPoll) {
+    let fd;
     try {
-        st = fs.statSync(logPath);
-        data = fs.readFileSync(logPath, 'utf8');
+        fd = fs.openSync(logPath, 'r');
+        UNREADABLE_LOGS.delete(logPath);
     } catch (err) {
-        // Missing path is normal for unused presets; keep polling.
-        return;
-    }
-    const buf = Buffer.from(data, 'utf8');
-    const totalSize = buf.length;
-    const mtimeMs = Number(st.mtimeMs) || 0;
-    if (LOG_OFFSETS[logPath] === undefined) {
-        // First observation starts at EOF (do not replay historical file).
-        LOG_OFFSETS[logPath] = totalSize;
-        LOG_MTIMES[logPath] = mtimeMs;
-        return;
-    }
-    let lastSize = LOG_OFFSETS[logPath] || 0;
-    const lastMtime = LOG_MTIMES[logPath] || 0;
-    if (totalSize < lastSize) {
-        lastSize = 0; // truncated / rotated
-        logEventCarry.clear(logPath);
-    } else if (
-        totalSize === lastSize &&
-        lastMtime > 0 &&
-        mtimeMs > lastMtime + 0.001
-    ) {
-        lastSize = 0;
-        logEventCarry.clear(logPath);
-    }
-    let appended = '';
-    if (totalSize > lastSize) {
-        appended = buf.slice(lastSize, totalSize).toString('utf8');
-        LOG_OFFSETS[logPath] = totalSize;
-    }
-    LOG_MTIMES[logPath] = mtimeMs;
-
-    const rawLines = appended ? appended.split(/\r?\n/) : [];
-    const lines = [];
-    const hadTrailingNewline = !appended || /(?:\r?\n)$/.test(appended);
-    for (let i = 0; i < rawLines.length; i++) {
-        const rawLine = rawLines[i];
-        if (hadTrailingNewline && i === rawLines.length - 1 && rawLine === '') continue;
-        for (const occurrence of splitLogOccurrences(rawLine)) {
-            lines.push(occurrence);
+        if (err.code === 'ENOENT') {
+            // Normal for unused presets. When the log appears, all of it is new.
+            LOG_POSITIONS.set(logPath, { offset: 0, tail: Buffer.alloc(0), size: 0 });
+        } else if (!UNREADABLE_LOGS.has(logPath)) {
+            UNREADABLE_LOGS.add(logPath);
+            console.warn(`Cannot read log path ${logPath}: ${err.message}`);
         }
+        return [];
     }
+    try {
+        const { size } = fs.fstatSync(fd);
+        const position = LOG_POSITIONS.get(logPath) || { offset: size, tail: Buffer.alloc(0), size };
+        let { offset } = position;
+        if (size < offset || !readBytes(fd, offset - position.tail.length, position.tail.length).equals(position.tail)) {
+            offset = 0; // truncated, or another file took its place
+            logEventCarry.clear(logPath);
+        }
+        let data = readBytes(fd, offset, Math.min(size - offset, LOG_READ_LIMIT));
+        const settled = (isPoll && position.size === size) || data.length === LOG_READ_LIMIT;
+        const end = data.lastIndexOf(10) + 1;
+        if (end || !settled) data = data.subarray(0, end);
+        offset += data.length;
+        const tailLength = Math.min(offset, LOG_TAIL_BYTES);
+        LOG_POSITIONS.set(logPath, {
+            offset,
+            tail: readBytes(fd, offset - tailLength, tailLength),
+            size: isPoll ? size : position.size,
+        });
+        const text = data.toString('utf8').replace(/\r?\n$/, '');
+        return data.length ? text.split(/\r?\n/).flatMap(splitLogOccurrences) : [];
+    } finally {
+        fs.closeSync(fd);
+    }
+}
 
-    const errorEvents = logEventCarry.ingestNewLines(logPath, lines);
-    if (errorEvents.length > 0) {
-        errorEvents.forEach((ctx) => processError(ctx));
+function consumeNewLogBytesForPath(logPath, isPoll) {
+    let lines;
+    try {
+        lines = readNewLogLines(logPath, isPoll);
+    } catch (err) {
+        console.warn(`Cannot read log path ${logPath}: ${err.message}`);
+        return;
     }
+    // Also with no new lines: flushes an aged incomplete fragment.
+    logEventCarry.ingestNewLines(logPath, lines).forEach((ctx) => processError(ctx));
 }
 
 function consumeNewLogBytes() {
@@ -1520,17 +1488,14 @@ function consumeNewLogBytes() {
         } catch (e) {
             continue;
         }
-        consumeNewLogBytesForPath(p);
+        consumeNewLogBytesForPath(p, true);
     }
 }
 
 function monitorLogs() {
     const paths = monitoredLogPaths();
-    if (!paths.length) {
-        console.warn('No log paths to monitor');
-        return;
-    }
-    console.log(`Monitoring log file(s): ${paths.join(', ')}`);
+    if (paths.length) console.log(`Monitoring log file(s): ${paths.join(', ')}`);
+    else console.warn('No log paths to monitor yet');
 
     for (const p of paths) {
         try {
@@ -1544,7 +1509,7 @@ function monitorLogs() {
         }
         try {
             fs.watch(p, () => {
-                consumeNewLogBytesForPath(p);
+                consumeNewLogBytesForPath(p, false);
             });
         } catch (e) {
             console.warn(`fs.watch unavailable for ${p}: ${e.message || e}`);
@@ -1566,7 +1531,7 @@ function monitorLogs() {
 function splitLogOccurrences(text) {
     // Preserve leading whitespace - stack frames need indent for multi-line grouping.
     const raw = String(text || '').replace(/[\r\n]+$/, '');
-    if (!raw.trim()) return [];
+    if (!raw.trim()) return ['']; // A blank line ends an error or separates chained ones.
     const parts = raw.split(
         /(?=\[\d{4}-\d{2}-\d{2}[Tt]\d{2}:\d{2}:\d{2}|\[\d{1,2}-[A-Za-z]{3}-\d{4}\s+\d{2}:\d{2}:\d{2})/
     );
@@ -1864,7 +1829,7 @@ async function processError(errorContext) {
             console.log('Site silence standby active (protection mode or Pause); skipping ingest/fix for this error.');
             return;
         }
-        await new Promise(resolve=>loadOrDiscoverIds(resolve));
+        if (!TENANT_ID || !TARGET_ID) await new Promise((resolve) => loadOrDiscoverIds(resolve));
 
         // Upload environment context (throttled) for better AI analysis
         await collectAndUploadContext();
@@ -1912,222 +1877,120 @@ async function processError(errorContext) {
             console.warn('Enqueued ingest due to network failure');
             return;
         }
-        const errorId = item.id;
-        // v1.49: auto_analyze and auto_apply are independent flags returned by the API.
-        //   - auto_analyze=true,  auto_apply=true  -> full pipeline (analyze → approve → apply).
-        //   - auto_analyze=true,  auto_apply=false -> analyze, then stop. Dashboard approves & applies.
-        //   - auto_analyze=false                   -> stop after ingest. Dashboard runs everything.
-        // Older API builds that don't return `auto_apply` default to false here, so the connector
-        // stops after analyze rather than chain into auto-apply. The server-side approve gate
-        // (409 auto_apply_not_enabled) is the authoritative safety net for any drift.
-        const autoAnalyze = item.auto_analyze === true;
-        const autoApply = item.auto_apply === true;
-        const ingestedStatus = item.status || 'pending';
-
-        if (!autoAnalyze || ['ignored', 'excluded', 'fixed', 'analysis_failed'].includes(ingestedStatus)) {
-            console.log(`Auto-analysis not enabled or error skipped (status=${ingestedStatus}); stopping after ingest.`);
-            return;
-        }
-
-        // analyze (always runs when autoAnalyze is true) - central retry via analyze-async + analysis-wait
-        const analyzeOutcome = await analyzeAndWait(errorId);
-        if (analyzeOutcome.status === 'analysis_failed') {
-            console.warn('Analysis permanently failed after automatic retries; stopping auto-pipeline.');
-            return;
-        }
-        if (analyzeOutcome.status === 'protection_mode') {
-            return;
-        }
-
-        // v1.49: only chain into approve+apply when autoApply is also true. Otherwise the
-        // human approves & applies the analyzed fix from the dashboard.
-        if (!autoApply) {
-            console.log('Auto-apply not enabled for this site; stopping after analyze. ' +
-                'Review & approve from the dashboard.');
-            return;
-        }
-
-        const waitStatus = String(analyzeOutcome.status || '');
-        const alreadyApproved = ALREADY_APPROVED_APPLY_STATUSES.has(waitStatus);
-        if (!alreadyApproved && !FIX_APPROVE_STATUSES.has(waitStatus)) {
-            console.log(
-                `Analysis finished without an approvable draft (status=${waitStatus || 'unknown'}); ` +
-                    'stopping auto-pipeline.',
-            );
-            return;
-        }
-
-        if (alreadyApproved) {
-            console.log(`Error already approved (status=${waitStatus}); fetching fix payload...`);
-        } else {
-            // Approve the fix before fetching it. Soft-stop on nested/top-level 409 codes.
-            const pathApprove = appPath('errors', String(errorId), 'approve');
-            const signedHeadersApprove = await signRequest('POST', pathApprove, '', { 'Content-Type': 'application/json' });
-            const endpointApprove = buildApiEndpoint(pathApprove);
-            const rApprove = await fetch(endpointApprove, { method: 'POST', headers: signedHeadersApprove });
-            if (handleProtectionModeHttp(rApprove.status, await rApprove.clone().text())) return;
-            if (rApprove.status === 409) {
-                let parsed = {};
-                try { parsed = await rApprove.json(); } catch (_) {}
-                const detail = httpErrorDetail(parsed);
-                const code = httpErrorCode(parsed);
-                if (code === 'low_confidence_confirmation_required') {
-                    console.warn(
-                        `Fix confidence too low to auto-approve ` +
-                        `(${detail.confidence ?? '?'}% < ${detail.threshold ?? '?'}%); ` +
-                        'stopping auto-pipeline - review and approve from the dashboard.'
-                    );
-                    return;
-                }
-                if (code === 'auto_apply_not_enabled') {
-                    console.warn(
-                        'Auto-apply not enabled for this site (server-side gate); stopping ' +
-                        'auto-pipeline - review and approve from the dashboard.'
-                    );
-                    return;
-                }
-                if (code === 'empty_fix') {
-                    console.warn('No analysis fix available to approve (empty_fix); stopping auto-pipeline.');
-                    return;
-                }
-                if (code === 'error_path_blocked') {
-                    console.warn('Approve blocked by path rules (error_path_blocked); stopping auto-pipeline.');
-                    return;
-                }
-                if (code === 'approve_requires_post_analysis') {
-                    console.warn(
-                        'Approve requires post-analysis status (approve_requires_post_analysis); ' +
-                        'stopping auto-pipeline.',
-                    );
-                    return;
-                }
-                if (code && APPROVE_409_SOFT_STOP_CODES.has(code)) {
-                    console.warn(`approve soft-stop (${code}); stopping auto-pipeline.`);
-                    return;
-                }
-                console.warn(`approve returned 409 (${code || 'unknown'}); stopping auto-pipeline.`);
-                return;
-            }
-            if (!rApprove.ok) throw new Error(`approve failed: ${rApprove.status}`);
-            console.log('Fix approved; fetching fix payload...');
-        }
-
-        // get fix
-        const path3 = appPath('errors', String(errorId), 'fix');
-        const signedHeaders3 = await signRequest('GET', path3, '', { 'Content-Type': 'application/json' });
-        const endpoint3 = buildApiEndpoint(path3);
-        const r3 = await fetch(endpoint3, { headers: signedHeaders3 });
-        if (handleProtectionModeHttp(r3.status, await r3.clone().text())) return;
-        if (!r3.ok) throw new Error(`get fix failed: ${r3.status}`);
-        
-        // Get response body and headers for HMAC verification
-        const responseBody = await r3.text();
-        const responseSignature = r3.headers.get('X-Patcherly-Signature');
-        const responseTimestamp = r3.headers.get('X-Patcherly-Timestamp');
-        
-        // Verify HMAC signature (MANDATORY - always required)
-        if (!verifyResponseHmac('GET', path3, responseBody, responseSignature, responseTimestamp)) {
-            throw new Error('HMAC signature verification failed for fix response - patch rejected for security');
-        }
-        
-        const result = JSON.parse(responseBody);
-        console.log('Fix result:', result);
-
-        if (result && result.suspicious === true) {
-            console.warn(SUSPICIOUS_REFUSAL_MSG);
-            await postRefusedApplyResult(errorId, SUSPICIOUS_REFUSAL_MSG, 'suspicious patch');
-            return;
-        }
-
-        // Fail-closed: missing/non-bool dry_run on /fix → treat as preview-only.
-        const targetDryRun = result && typeof result.dry_run === 'boolean' ? result.dry_run : true;
-
-        const fixText = result && typeof result.fix === 'string' ? result.fix.trim() : '';
-        let applyResult = { success: false, message: 'empty_fix', backup_metadata: null };
-        /** Set inside lock when a fix ran; used for optional delay before agent tests (same flow as Python). */
-        let postApplyResult = null;
-        if (!fixText) {
-            const applyPayload = {
-                success: false,
-                fix_path: LOG_FILE,
-                message: 'empty_fix',
-            };
-            const path4 = appPath('errors', String(errorId), 'fix', 'apply-result');
-            const body = JSON.stringify(applyPayload);
-            const signedHeaders4 = await signRequest('POST', path4, body, { 'Content-Type': 'application/json' });
-            const endpoint4 = buildApiEndpoint(path4);
-            try {
-                const r4 = await fetch(endpoint4, { method: 'POST', headers: signedHeaders4, body });
-                await reportApplyResultResponse('empty_fix', errorId, r4);
-            } catch (e) {
-                console.warn('apply-result (empty_fix) failed:', e.message || e);
-            }
-            return;
-        }
-        try {
-            await withApplyRestartLock(async () => {
-                applyResult = await applyFix(fixText, errorId, targetDryRun);
-                // In dry-run we skip post-apply restart entirely (no writes happened, so a
-                // restart would be misleading and could itself bounce the app).
-                if (applyResult.success && !targetDryRun) {
-                    postApplyResult = await maybeRunPostApply(errorId, result);
-                }
-                const applyPayload = {
-                    success: applyResult.success,
-                    fix_path: LOG_FILE,
-                    message: applyResult.message,
-                };
-                if (applyResult.reason) {
-                    applyPayload.reason = applyResult.reason;
-                }
-                if (targetDryRun) {
-                    applyPayload.dry_run = true;
-                }
-                if (applyResult.backup_metadata) {
-                    applyPayload.backup_path = applyResult.backup_metadata.backup_dir;
-                }
-                const filesAff =
-                    (applyResult.backup_metadata && Array.isArray(applyResult.backup_metadata.files)
-                        ? applyResult.backup_metadata.files
-                        : null)
-                    || extractFilesFromFix(fixText);
-                if (filesAff && filesAff.length) {
-                    applyPayload.files_affected = filesAff;
-                }
-                if (postApplyResult != null) applyPayload.post_apply = postApplyResult;
-                const path4 = appPath('errors', String(errorId), 'fix', 'apply-result');
-                const body = JSON.stringify(applyPayload);
-                const signedHeaders4 = await signRequest('POST', path4, body, { 'Content-Type': 'application/json' });
-                const endpoint4 = buildApiEndpoint(path4);
-                const r4 = await fetch(endpoint4, { method: 'POST', headers: signedHeaders4, body });
-                await reportApplyResultResponse('', errorId, r4);
-            });
-        } catch (e) {
-            if (e && e.message === 'LOCK_TIMEOUT') {
-                console.error(
-                    'Workflow lock wait timed out - another workflow holds the lock; reporting restart_in_progress',
-                );
-                await postApplyResultRestartInProgress(errorId);
-                return;
-            }
-            throw e;
-        }
-        const delaySec = parseFloat(process.env.PATCHERLY_POST_APPLY_TEST_DELAY_SEC || '0');
-        if (
-            delaySec > 0
-            && postApplyResult
-            && postApplyResult.ran
-            && !postApplyResult.dry_run
-        ) {
-            await new Promise((r) => setTimeout(r, delaySec * 1000));
-        }
-
-        // Run tests and report results (required when advanced_agent_testing entitlement is enabled)
-        await runTestsAndReport(errorId, applyResult.success);
-
+        startAutoPipeline(item);
     } catch (error) {
         console.error('Error communicating with central server:', error);
     }
+}
+
+/** Run what the site's settings allow after ingest, beside the log monitor. */
+function startAutoPipeline(item) {
+    runAutoPipeline(item).catch((error) => console.error('Error during the automatic fix:', error));
+}
+
+/** Analyze, approve and apply an ingested error, as far as the API says. */
+async function runAutoPipeline(item) {
+    const errorId = item.id;
+    // v1.49: auto_analyze and auto_apply are independent flags returned by the API.
+    //   - auto_analyze=true,  auto_apply=true  -> full pipeline (analyze → approve → apply).
+    //   - auto_analyze=true,  auto_apply=false -> analyze, then stop. Dashboard approves & applies.
+    //   - auto_analyze=false                   -> stop after ingest. Dashboard runs everything.
+    // Older API builds that don't return `auto_apply` default to false here, so the connector
+    // stops after analyze rather than chain into auto-apply. The server-side approve gate
+    // (409 auto_apply_not_enabled) is the authoritative safety net for any drift.
+    const autoAnalyze = item.auto_analyze === true;
+    const autoApply = item.auto_apply === true;
+    const ingestedStatus = item.status || 'pending';
+
+    if (!autoAnalyze || ['ignored', 'excluded', 'fixed', 'analysis_failed'].includes(ingestedStatus)) {
+        console.log(`Auto-analysis not enabled or error skipped (status=${ingestedStatus}); stopping after ingest.`);
+        return;
+    }
+
+    // analyze (always runs when autoAnalyze is true) - central retry via analyze-async + analysis-wait
+    const analyzeOutcome = await analyzeAndWait(errorId);
+    if (analyzeOutcome.status === 'analysis_failed') {
+        console.warn('Analysis permanently failed after automatic retries; stopping auto-pipeline.');
+        return;
+    }
+    if (analyzeOutcome.status === 'protection_mode') {
+        return;
+    }
+
+    // v1.49: only chain into approve+apply when autoApply is also true. Otherwise the
+    // human approves & applies the analyzed fix from the dashboard.
+    if (!autoApply) {
+        console.log('Auto-apply not enabled for this site; stopping after analyze. ' +
+            'Review & approve from the dashboard.');
+        return;
+    }
+
+    const waitStatus = String(analyzeOutcome.status || '');
+    const alreadyApproved = ALREADY_APPROVED_APPLY_STATUSES.has(waitStatus);
+    if (!alreadyApproved && !FIX_APPROVE_STATUSES.has(waitStatus)) {
+        console.log(
+            `Analysis finished without an approvable draft (status=${waitStatus || 'unknown'}); ` +
+                'stopping auto-pipeline.',
+        );
+        return;
+    }
+
+    if (alreadyApproved) {
+        console.log(`Error already approved (status=${waitStatus}); fetching fix payload...`);
+    } else {
+        // Approve the fix before fetching it. Soft-stop on nested/top-level 409 codes.
+        const pathApprove = appPath('errors', String(errorId), 'approve');
+        const signedHeadersApprove = await signRequest('POST', pathApprove, '', { 'Content-Type': 'application/json' });
+        const endpointApprove = buildApiEndpoint(pathApprove);
+        const rApprove = await fetch(endpointApprove, { method: 'POST', headers: signedHeadersApprove });
+        if (handleProtectionModeHttp(rApprove.status, await rApprove.clone().text())) return;
+        if (rApprove.status === 409) {
+            let parsed = {};
+            try { parsed = await rApprove.json(); } catch (_) {}
+            const detail = httpErrorDetail(parsed);
+            const code = httpErrorCode(parsed);
+            if (code === 'low_confidence_confirmation_required') {
+                console.warn(
+                    `Fix confidence too low to auto-approve ` +
+                    `(${detail.confidence ?? '?'}% < ${detail.threshold ?? '?'}%); ` +
+                    'stopping auto-pipeline - review and approve from the dashboard.'
+                );
+                return;
+            }
+            if (code === 'auto_apply_not_enabled') {
+                console.warn(
+                    'Auto-apply not enabled for this site (server-side gate); stopping ' +
+                    'auto-pipeline - review and approve from the dashboard.'
+                );
+                return;
+            }
+            if (code === 'empty_fix') {
+                console.warn('No analysis fix available to approve (empty_fix); stopping auto-pipeline.');
+                return;
+            }
+            if (code === 'error_path_blocked') {
+                console.warn('Approve blocked by path rules (error_path_blocked); stopping auto-pipeline.');
+                return;
+            }
+            if (code === 'approve_requires_post_analysis') {
+                console.warn(
+                    'Approve requires post-analysis status (approve_requires_post_analysis); ' +
+                    'stopping auto-pipeline.',
+                );
+                return;
+            }
+            if (code && APPROVE_409_SOFT_STOP_CODES.has(code)) {
+                console.warn(`approve soft-stop (${code}); stopping auto-pipeline.`);
+                return;
+            }
+            console.warn(`approve returned 409 (${code || 'unknown'}); stopping auto-pipeline.`);
+            return;
+        }
+        if (!rApprove.ok) throw new Error(`approve failed: ${rApprove.status}`);
+        console.log('Fix approved; fetching fix payload...');
+    }
+
+    await applyApprovedFixOnce(errorId);
 }
 
 function resolvePatchText(fix) {
@@ -2393,6 +2256,16 @@ async function applyFix(fix, errorId = null, dryRun = false) {
             };
         }
 
+        if (resolved.every(({ filePatch }) => filePatch.isAlreadyApplied())) {
+            // For example, the report of the first apply got lost. A new backup would hold the
+            // patched code, so a rollback needs the one made before.
+            return {
+                success: true,
+                message: 'Patch already applied.',
+                backup_metadata: errorId ? await backupManager.latestBackup(errorId) : null,
+            };
+        }
+
         const backupErrorId = errorId || `manual_${Date.now().toString(36)}`;
         backupMetadata = await backupManager.createBackup(
             backupErrorId,
@@ -2501,9 +2374,7 @@ async function enqueue(payload){
     await queueManager.enqueue(payload);
 }
 
-// In-memory de-dupe so we don't try to roll back the same error twice in a
-// single agent process run. Reset on restart.
-const ROLLED_BACK_SEEN = new Set();
+const ROLLBACK_IN_FLIGHT = new Set();
 
 /**
  * Pick up errors that the API has transitioned to `rolling_back` (operator
@@ -2540,8 +2411,8 @@ async function processRollingBackErrors(prefetchedItems) {
     for (const item of items) {
         if (!item || typeof item !== 'object') continue;
         const errorId = item.id;
-        if (!errorId || ROLLED_BACK_SEEN.has(errorId)) continue;
-        ROLLED_BACK_SEEN.add(errorId);
+        if (!errorId || ROLLBACK_IN_FLIGHT.has(errorId)) continue;
+        ROLLBACK_IN_FLIGHT.add(errorId);
 
         const backupPath = item.backup_path;
         let success = false;
@@ -2573,11 +2444,11 @@ async function processRollingBackErrors(prefetchedItems) {
             const r = await fetch(endpoint, { method: 'POST', headers, body });
             if (!r.ok) {
                 console.warn(`rollback report for ${errorId} returned ${r.status}`);
-                ROLLED_BACK_SEEN.delete(errorId); // allow retry on next tick
             }
         } catch (postErr) {
             console.error(`rollback report POST failed for ${errorId}:`, postErr && postErr.message ? postErr.message : postErr);
-            ROLLED_BACK_SEEN.delete(errorId);
+        } finally {
+            ROLLBACK_IN_FLIGHT.delete(errorId); // a report that did not arrive is repeated on the next poll
         }
     }
 }
@@ -2611,13 +2482,23 @@ async function processApprovedFixes(prefetchedItems) {
     for (const item of items) {
         if (!item || typeof item !== 'object') continue;
         const errorId = item.id;
-        if (!errorId || APPROVED_APPLY_IN_FLIGHT.has(errorId)) continue;
-        APPROVED_APPLY_IN_FLIGHT.add(errorId);
+        if (!errorId) continue;
         try {
-            await applyApprovedError(errorId);
-        } finally {
-            APPROVED_APPLY_IN_FLIGHT.delete(errorId);
+            await applyApprovedFixOnce(errorId);
+        } catch (e) {
+            console.error(`Applying the approved fix failed for ${errorId}:`, e && e.message ? e.message : e);
         }
+    }
+}
+
+/** Apply an approved fix, unless the automatic pipeline or the poll already does. */
+async function applyApprovedFixOnce(errorId) {
+    if (APPROVED_APPLY_IN_FLIGHT.has(errorId)) return;
+    APPROVED_APPLY_IN_FLIGHT.add(errorId);
+    try {
+        await applyApprovedError(errorId);
+    } finally {
+        APPROVED_APPLY_IN_FLIGHT.delete(errorId);
     }
 }
 
@@ -2744,7 +2625,7 @@ async function applyApprovedError(errorId) {
             ) {
                 await new Promise((r) => setTimeout(r, delaySec * 1000));
             }
-            await runTestsAndReport(errorId, applyResult.success);
+            if (applyResult.success && !targetDryRun) await runTestsAndReport(errorId);
         });
     } catch (e) {
         if (e && e.message === 'LOCK_TIMEOUT') {
@@ -2854,8 +2735,10 @@ async function drainQueue(){
         if (handleProtectionModeHttp(r.status, await r.clone().text())) {
             return 'server_error';
         }
-        
-        return classifyIngestStatus(r.status);
+
+        const outcome = classifyIngestStatus(r.status);
+        if (outcome === 'success') startAutoPipeline(await r.json());
+        return outcome;
     });
 }
 
@@ -3085,6 +2968,7 @@ if (require.main === module) {
 module.exports = {
     monitorLogs,
     processError,
+    drainQueue,
     applyFix,
     rollbackFromBackup,
     processRollingBackErrors,
@@ -3111,6 +2995,7 @@ module.exports = {
     consumeNewLogBytes,
     /** Exposed so extract_file_path.test.js can lock multi-language path extraction for exclude_paths. */
     extractFilePath,
+    isPathExcluded,
     /** Exposed so resolve_patch_target_path.test.js can lock nested vs basename resolution. */
     resolvePatchTargetPath,
     pathIsWithinRoot,
