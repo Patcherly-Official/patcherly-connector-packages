@@ -12,6 +12,8 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
+require_once dirname(__DIR__) . '/context/script_loaders.php';
+
 /** Page caches keep HTML for days, so a token stays valid for a week. */
 const PATCHERLY_BROWSER_ERROR_TOKEN_DAYS = 7;
 /** Different errors accepted per hour: for the whole site, and from one visitor. */
@@ -154,7 +156,7 @@ function patcherly_browser_error_to_log_line(array $report): ?array {
             }
             $parts = wp_parse_url($url);
             if (is_array($parts) && isset($parts['host'])) {
-                $failed[] = substr((string) preg_replace('~[^\w./-]+~', '', $parts['host'] . ($parts['path'] ?? '')), 0, 120);
+                $failed[] = substr((string) preg_replace('~[^\w./@-]+~', '', $parts['host'] . ($parts['path'] ?? '')), 0, 120);
             }
         }
         if ($failed !== []) {
@@ -172,16 +174,6 @@ function patcherly_browser_error_to_log_line(array $report): ?array {
         && patcherly_extract_patch_candidate_location($found['log_line']) === $expected
         ? $found
         : null;
-}
-
-/** Name a "not defined" or "not a function" message says is missing, in every browser's wording, or ''. */
-function patcherly_browser_error_missing_name(string $message): string {
-    $message = str_replace("\u{2026}", '...', $message);
-    if (!preg_match("/^(?:(\S{1,80}) is not (?:defined|a function)\b|Can't find variable: (\S{1,80}))/", $message, $m)) {
-        return '';
-    }
-    $name = (string) preg_replace('/[^\w$.()\[\]-]+/', '', end($m));
-    return in_array($name, ['', 'undefined', 'null'], true) ? '' : $name;
 }
 
 /**

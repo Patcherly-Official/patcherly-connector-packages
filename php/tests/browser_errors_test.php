@@ -89,9 +89,9 @@ check('an old copy is dropped, also when the position fits another file of the s
     $report(['stack' => $two, 'files' => json_encode([$couponUrl => '00000000', $js => $sum])]) === null);
 check('no checksum: dropped', $report(['stack' => $two, 'files' => '']) === null);
 $missing = ['name' => 'ReferenceError', 'message' => 'jQuery is not defined'];
-$got = $report($missing + ['failed' => 'https://code.jquery.com/jquery-3.7.1.min.js?x=1']);
+$got = $report($missing + ['failed' => 'https://cdn.test/npm/jquery@3.7.1/jquery.min.js?x=1']);
 check('the script that did not load is named under the message', $got !== null && $got['key'] === 'missing:jQuery' && strpos($got['log_line'],
-    "Uncaught ReferenceError: jQuery is not defined\nMissing on this page: jQuery. Scripts that did not load: code.jquery.com/jquery-3.7.1.min.js\n    at ") === 0);
+    "Uncaught ReferenceError: jQuery is not defined\nMissing on this page: jQuery. Scripts that did not load: cdn.test/npm/jquery@3.7.1/jquery.min.js\n    at ") === 0);
 check('own script that is on disk: a visitor\'s connection, dropped', $report($missing + ['failed' => 'https://shop.test/js/cart.min.js']) === null);
 
 // The address of a reported script carries the file time.
@@ -222,6 +222,14 @@ $related = patcherly_shared_enrich_ingest_payload_with_file_context([], (string)
 check('the other script of the stack is sent too', substr($related['file_path'] ?? '', -9) === 'coupon.js'
     && array_column($related['related'] ?? [], 'file_path') === [$cart]);
 
+// A missing name: the PHP code that loads the scripts goes with it.
+mkdir($site . '/inc');
+file_put_contents($site . '/inc/footer.php', "<?php if (\$page === 'x'): ?>\n<script src=\"/js/basket.js\"></script>\n<?php endif; ?>\n<script src=\"/js/cart.js\"></script>\n");
+$missing = $report(['name' => 'ReferenceError', 'message' => 'Basket is not defined', 'stack' => "x\n    at total ({$js}:2:3)"]);
+$related = patcherly_shared_enrich_ingest_payload_with_file_context([], (string) $missing['log_line'], 'browser')['ingest_file_context']['related'] ?? [];
+check('the PHP code that loads the script is sent', ($related[0]['file_path'] ?? '') === $site . '/inc/footer.php'
+    && $related[0]['line_number'] === 2);
+
 // The copies shared with the WordPress connector stay the same.
 $wp = dirname($connector) . '/patcherly';
 if (is_dir($wp)) {
@@ -229,6 +237,11 @@ if (is_dir($wp)) {
         return (string) strstr(str_replace("\r", '', (string) file_get_contents($file)), '(function');
     };
     check('page script is the WordPress one', $code($connector . '/lib/browser_errors.js') === $code((string) current((array) glob($wp . '/assets/js/*browser-errors*.js'))));
+    $loaders = static function (string $file): string {
+        return str_replace(["\r", "if (!defined('ABSPATH')) {\n    exit;\n}\n\n"], '', (string) file_get_contents($file));
+    };
+    check('search for the loading code is the WordPress one',
+        $loaders($connector . '/lib/script_loaders.php') === $loaders($wp . '/includes/context/script_loaders.php'));
     $list = static function (string $dir): array {
         $out = [];
         foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($dir, FilesystemIterator::SKIP_DOTS)) as $f) {

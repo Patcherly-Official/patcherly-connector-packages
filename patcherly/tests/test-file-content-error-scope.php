@@ -121,5 +121,51 @@ if (patcherly_file_context_path_allowed_for_error('err5', $plugin_file)) {
     fc_fail('the stored stack must allow files for its own error only');
 }
 
+// A name missing in a browser: the PHP code that loads the scripts goes first. Not for other errors.
+function get_stylesheet_directory() { return WP_CONTENT_DIR . '/themes/child'; }
+function get_template_directory() { return WP_CONTENT_DIR . '/themes/parent'; }
+$put = static function (string $rel, string $body): string {
+    $file = WP_CONTENT_DIR . '/' . $rel;
+    @mkdir(dirname($file), 0777, true);
+    file_put_contents($file, $body);
+    return str_replace('\\', '/', $file);
+};
+$tabs = $put('plugins/demo/js/tabs.js', "tabs();\n");
+$main = $put('plugins/demo/js/main.js', "new Swiper();\n");
+$put('plugins/demo/js/other/main.js', "x();\n");
+$put('plugins/demo/a-readme.php', "<?php\n/**\n * js/main.js is the script of the slider.\n */\n");
+$put('plugins/demo/admin.php', "<?php\nwp_enqueue_script('a', plugins_url('other/main.js', __FILE__));\n");
+$put('plugins/demo/vendor/x/load.php', "<?php\nwp_enqueue_script('v', 'js/main.js');\n");
+$assets = $put('plugins/demo/inc/assets.php', "<?php\n\nwp_enqueue_script('demo', plugins_url('js/main.js', __FILE__));\n");
+$theme = $put('themes/parent/functions.php', "<?php\nwp_enqueue_script('swiper', 'https://cdn.test/swiper@11/swiper-bundle.min.js');\n");
+$put('themes/unused/functions.php', "<?php\nwp_enqueue_script('swiper', 'swiper.js');\n");
+$frames = "\n    at a ({$main}:1:5)\n    at b ({$tabs}:1:1)";
+$related = static function (string $message) use ($frames): array {
+    $ctx = patcherly_build_ingest_file_context("Uncaught ReferenceError: {$message}{$frames}", 'browser');
+    return array_map(static function (array $r): array { return [$r['file_path'], $r['line_number']]; }, $ctx['related'] ?? []);
+};
+$expected = [
+    'Swiper is not defined'          => [[$theme, 2], [$assets, 3]], // the library, then the script
+    "Can't find variable: Swiper"    => [[$theme, 2], [$assets, 3]],
+    '$(...).tooltip is not a function' => [[$assets, 3], [$tabs, 1]],  // no line for the library
+    'jQuery is not defined'          => [[$assets, 3], [$tabs, 1]],
+    "Swiper is not defined\nMissing on this page: Swiper. Scripts that did not load: cdn.test/npm/swiper@11/swiper-bundle.min.js"
+        => [[$theme, 2], [$assets, 3]],
+    "x is null, not the name of a script" => [[$tabs, 1]],
+];
+foreach ($expected as $message => $files) {
+    if ($related($message) !== $files) {
+        fc_fail("PHP code behind \"{$message}\": " . json_encode($related($message)));
+    }
+}
+$transients = [];
+patcherly_allow_stack_files_for_error('err6', "Uncaught ReferenceError: Swiper is not defined{$frames}");
+if (!patcherly_file_context_path_allowed_for_error('err6', $theme)) {
+    fc_fail('the code that loads the scripts must stay readable after the local list expired');
+}
+if (patcherly_file_context_path_allowed_for_error('err6', WP_CONTENT_DIR . '/themes/unused/functions.php')) {
+    fc_fail('another theme must stay denied');
+}
+
 echo "OK: file-content error-scope helpers\n";
 exit(0);

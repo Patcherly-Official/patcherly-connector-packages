@@ -130,13 +130,11 @@ if (!function_exists('patcherly_register_file_context_allowance')) {
 }
 
 if (!function_exists('patcherly_allow_stack_files_for_error')) {
-    /** Allow the plugin/theme files named in the error's stack trace. Core files and wp-config.php never are. */
+    /** Allow the plugin/theme files behind the error. Core files and wp-config.php never are. */
     function patcherly_allow_stack_files_for_error(string $error_id, string $log_line): void {
         patcherly_ensure_file_context_helpers();
-        foreach (patcherly_collect_stack_locations($log_line) as [$path]) {
-            if (patcherly_path_is_eligible_wp_app($path)) {
-                patcherly_register_file_context_allowance($error_id, $path);
-            }
+        foreach (patcherly_related_file_locations($log_line) as [$path]) {
+            patcherly_register_file_context_allowance($error_id, $path);
         }
     }
 }
@@ -276,9 +274,33 @@ if (!function_exists('patcherly_read_file_context_excerpt')) {
     }
 }
 
+if (!function_exists('patcherly_related_file_locations')) {
+    /**
+     * Plugin/theme files behind an error: for a name missing in a browser the PHP code that
+     * loads the scripts, then the files of the stack trace.
+     *
+     * @return list<array{0:string,1:?int}>
+     */
+    function patcherly_related_file_locations(string $log_line): array {
+        $locations = patcherly_collect_stack_locations($log_line);
+        $script = (string) ($locations[0][0] ?? '');
+        if (preg_match('#^(.*/wp-content/(?:plugins|themes|mu-plugins)/[^/]+)/.*\.js$#i', str_replace('\\', '/', $script), $m)) {
+            require_once __DIR__ . '/script_loaders.php';
+            $folders = [$m[1]];
+            if (function_exists('get_stylesheet_directory')) {
+                array_push($folders, get_stylesheet_directory(), get_template_directory());
+            }
+            $locations = array_merge(patcherly_find_script_loaders($log_line, $script, $folders), $locations);
+        }
+        return array_values(array_filter($locations, static function (array $location): bool {
+            return patcherly_path_is_eligible_wp_app($location[0]);
+        }));
+    }
+}
+
 if (!function_exists('patcherly_related_file_context_excerpts')) {
     /**
-     * Excerpts of the other plugin/theme files in the stack trace.
+     * Excerpts of the other plugin/theme files behind the error.
      *
      * Sent with the error because many hosts block the API's later file requests. The
      * paths are remembered too, so those requests are allowed where the host lets them in.
@@ -291,9 +313,8 @@ if (!function_exists('patcherly_related_file_context_excerpts')) {
             return $excerpts;
         }
         $primary_key = patcherly_normalize_file_context_path_key($primary_path);
-        foreach (patcherly_collect_stack_locations($log_line) as [$path, $line]) {
-            if (!patcherly_path_is_eligible_wp_app($path)
-                || patcherly_normalize_file_context_path_key($path) === $primary_key) {
+        foreach (patcherly_related_file_locations($log_line) as [$path, $line]) {
+            if (patcherly_normalize_file_context_path_key($path) === $primary_key) {
                 continue;
             }
             $excerpt = patcherly_read_file_context_excerpt($path, $line, $context_lines);

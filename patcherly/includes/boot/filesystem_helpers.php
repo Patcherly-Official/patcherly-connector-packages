@@ -180,6 +180,8 @@ if (!function_exists('patcherly_write_file_contents')) {
         }
         if ($ok && patcherly_script_is_patchable($path)) {
             patcherly_follow_script($path, true);
+        } elseif ($ok && preg_match('/wp_(?:enqueue|register)_script\s*\(/', $contents)) {
+            update_option(PATCHERLY_PURGE_PAGES_OPTION, '1'); // Cached pages load the scripts of before.
         }
         if (!$ok && function_exists('patcherly_debug_log')) {
             patcherly_debug_log(__FUNCTION__ . ': failed to write ' . $path);

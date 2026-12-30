@@ -202,9 +202,9 @@ check('own script that is on disk: a visitor\'s connection, dropped',
     $report($notDefined + ['failed' => 'https://shop.test/wp-includes/js/jquery/jquery.min.js']) === null);
 $got = $report($notDefined + ['failed' => 'https://shop.test/wp-content/cache/min/gone.js']);
 check('own script that is gone: named', $got !== null && strpos($got['log_line'], 'shop.test/wp-content/cache/min/gone.js') !== false);
-$got = $report($notDefined + ['failed' => "https://a.test/x.js?email=a@b.test\nnot a url\njavascript:alert(1)\nhttps://b.test/ in /etc/x.php:1\nhttps://c.test/c.js\nhttps://d.test/d.js"]);
+$got = $report($notDefined + ['failed' => "https://a.test/x.js?email=a@b.test\nnot a url\njavascript:alert(1)\nhttps://b.test/ in /etc/x.php:1\nhttps://c.test/npm/c@11/c.js\nhttps://d.test/d.js"]);
 check('planted text in the list is cleaned and capped', $got !== null && $got['file'] === $cart
-    && strpos($got['log_line'], 'did not load: a.test/x.js, b.test/in/etc/x.php1, c.test/c.js' . "\n") !== false);
+    && strpos($got['log_line'], 'did not load: a.test/x.js, b.test/in/etc/x.php1, c.test/npm/c@11/c.js' . "\n") !== false);
 
 // A fixed script gets a new address, whatever the reports do.
 $options = [];
