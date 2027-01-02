@@ -1,15 +1,15 @@
-# Copyright (C) 2026 Patcherly, Shambix
+# Copyright (C) 2027 Patcherly, Shambix
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Patcherly – Error Monitoring & Bug Fixing 2.15.12\n"
+"Project-Id-Version: Patcherly – Error Monitoring & Bug Fixing 2.15.14\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/patcherly\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-28T21:18:45+00:00\n"
+"POT-Creation-Date: 2027-01-02T01:41:05+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: patcherly\n"
@@ -1000,7 +1000,7 @@ msgstr ""
 
 #: patcherly.php:1034
 #: patcherly.php:1534
-#: assets/js/patcherly-audit-format.js:730
+#: assets/js/patcherly-audit-format.js:520
 msgid "Patcherly Support"
 msgstr ""
 
@@ -1087,7 +1087,6 @@ msgstr ""
 
 #: patcherly.php:1083
 #: patcherly.php:1149
-#: assets/js/patcherly-audit-format.js:210
 #: assets/js/patcherly-format.js:664
 #: assets/js/patcherly-format.js:1515
 msgid "Retry Patch"
@@ -1187,8 +1186,6 @@ msgstr ""
 #: patcherly.php:1092
 #: patcherly.php:1148
 #: patcherly.php:1371
-#: assets/js/patcherly-audit-format.js:82
-#: assets/js/patcherly-audit-format.js:203
 #: assets/js/patcherly-format.js:685
 #: assets/js/patcherly-format.js:1315
 msgid "Reject patch"
@@ -1263,9 +1260,9 @@ msgid "Fatal error"
 msgstr ""
 
 #: patcherly.php:1132
-#: assets/js/patcherly-audit-format.js:291
-#: assets/js/patcherly-audit-format.js:656
-#: assets/js/patcherly-audit-format.js:662
+#: assets/js/patcherly-audit-format.js:188
+#: assets/js/patcherly-audit-format.js:448
+#: assets/js/patcherly-audit-format.js:453
 #: assets/js/patcherly-settings.js:238
 msgid "Unknown"
 msgstr ""
@@ -1959,17 +1956,17 @@ msgid "Fixes used: unlimited on your plan"
 msgstr ""
 
 #: patcherly.php:1532
-#: assets/js/patcherly-audit-format.js:290
-#: assets/js/patcherly-audit-format.js:727
-#: assets/js/patcherly-audit-format.js:740
+#: assets/js/patcherly-audit-format.js:187
+#: assets/js/patcherly-audit-format.js:517
+#: assets/js/patcherly-audit-format.js:530
 msgid "System"
 msgstr ""
 
 #: patcherly.php:1533
 #: patcherly.php:3785
-#: assets/js/patcherly-audit-format.js:285
-#: assets/js/patcherly-audit-format.js:728
-#: assets/js/patcherly-audit-format.js:741
+#: assets/js/patcherly-audit-format.js:181
+#: assets/js/patcherly-audit-format.js:518
+#: assets/js/patcherly-audit-format.js:531
 msgid "Connector"
 msgstr ""
 
@@ -2177,7 +2174,7 @@ msgid "Patcherly storage is not publicly downloadable"
 msgstr ""
 
 #: patcherly.php:2245
-#: assets/js/patcherly-audit-format.js:289
+#: assets/js/patcherly-audit-format.js:185
 msgid "Security"
 msgstr ""
 
@@ -2828,6 +2825,7 @@ msgid "AI analyses that counted toward your plan this billing period (whole work
 msgstr ""
 
 #: patcherly.php:3809
+#: assets/js/patcherly-audit-format.js:186
 msgid "Sites"
 msgstr ""
 
@@ -3614,1074 +3612,687 @@ msgid "Access Denied"
 msgstr ""
 
 #: assets/js/patcherly-audit-format.js:15
-msgid "Alert Acknowledged"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:16
-msgid "Activate Cascade"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:17
 msgid "Language/Framework Added"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:18
+#: assets/js/patcherly-audit-format.js:16
 msgid "Language/Framework Add Requested"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:19
+#: assets/js/patcherly-audit-format.js:17
 msgid "Agent Deactivated"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:20
+#: assets/js/patcherly-audit-format.js:18
 msgid "Agent Needs Re-auth"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:21
+#: assets/js/patcherly-audit-format.js:19
 msgid "Agent Presence Changed"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:22
-msgid "Language/Framework Catalog Updated"
+#: assets/js/patcherly-audit-format.js:20
+msgid "Alert Acknowledged"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:23
-msgid "AI Template Created"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:24
-msgid "AI Template Deleted"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:25
-msgid "AI Template Downloaded"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:26
-msgid "AI Template Reset to Default"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:27
-msgid "AI Template Set as Default"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:28
-msgid "AI Template Updated"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:29
+#: assets/js/patcherly-audit-format.js:21
 msgid "Analysis Complete"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:30
+#: assets/js/patcherly-audit-format.js:22
 msgid "Analysis Failed"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:31
+#: assets/js/patcherly-audit-format.js:23
 msgid "Analysis Materials Provided"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:32
+#: assets/js/patcherly-audit-format.js:24
 msgid "Analysis Rejected (No File Path)"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:33
+#: assets/js/patcherly-audit-format.js:25
 msgid "Analysis Started"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:34
+#: assets/js/patcherly-audit-format.js:26
 msgid "Analysis Queued"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:35
+#: assets/js/patcherly-audit-format.js:27
 msgid "Anonymized Outcomes Purge"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:36
+#: assets/js/patcherly-audit-format.js:28
 msgid "Anonymized Outcomes Purge (Dry Run)"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:37
-msgid "Approve"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:38
-msgid "Price Archived"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:39
-msgid "Product Archived"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:40
+#: assets/js/patcherly-audit-format.js:29
 msgid "Auth Email Delivery Failed"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:41
+#: assets/js/patcherly-audit-format.js:30
 msgid "Auto Analysis Toggled"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:42
+#: assets/js/patcherly-audit-format.js:31
 msgid "Auto Apply Blocked"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:43
+#: assets/js/patcherly-audit-format.js:32
+msgid "Auto Apply Held For Review"
+msgstr ""
+
+#: assets/js/patcherly-audit-format.js:33
 msgid "Auto Apply Toggled"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:44
-#: assets/js/patcherly-audit-format.js:124
+#: assets/js/patcherly-audit-format.js:34
 msgid "IP Auto-Banned"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:45
-msgid "Auto Rotate"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:46
+#: assets/js/patcherly-audit-format.js:35
 msgid "Backup Created"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:47
+#: assets/js/patcherly-audit-format.js:36
 msgid "Batch Ingest Rejected"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:48
-msgid "Billing Misconfigured"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:49
-msgid "Billing Webhook Received"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:50
-msgid "Broadcast Updated"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:51
+#: assets/js/patcherly-audit-format.js:37
 msgid "Bulk Action"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:52
+#: assets/js/patcherly-audit-format.js:38
 msgid "Bulk Email Send"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:53
+#: assets/js/patcherly-audit-format.js:39
 msgid "Bulk Email Test"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:54
-msgid "Chat Integration Channel Updated"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:55
-msgid "Chat Integration Connected"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:56
-msgid "Chat Integration Delivery Failed"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:57
-msgid "Chat Integration Disconnected"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:58
-msgid "Chat Integration Test Sent"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:59
-msgid "Chat Webhook Settings Updated"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:60
-msgid "Checkout Session Verified"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:61
+#: assets/js/patcherly-audit-format.js:40
 msgid "MongoDB Backups Cleaned Up"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:62
-msgid "Connector Initiated"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:63
+#: assets/js/patcherly-audit-format.js:41
 msgid "Connector Refused Suspicious Patch"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:64
+#: assets/js/patcherly-audit-format.js:42
 msgid "Connector Update Failed"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:65
+#: assets/js/patcherly-audit-format.js:43
 msgid "Connector Update Requested"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:66
+#: assets/js/patcherly-audit-format.js:44
 msgid "Connector Update Succeeded"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:67
-msgid "Context Refresh"
+#: assets/js/patcherly-audit-format.js:45
+msgid "Context Refresh Requested"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:68
+#: assets/js/patcherly-audit-format.js:46
 msgid "Context upload rejected"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:69
+#: assets/js/patcherly-audit-format.js:47
 msgid "Context Uploaded"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:70
-msgid "Create"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:71
-msgid "Entitlement Type Created"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:72
+#: assets/js/patcherly-audit-format.js:48
 msgid "MongoDB Backup Created"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:73
-msgid "Price Created"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:74
-msgid "Product Created"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:75
-msgid "Deactivate Cascade"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:76
-msgid "Entitlement Type Deleted"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:77
+#: assets/js/patcherly-audit-format.js:49
 msgid "MongoDB Backup Deleted"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:78
-msgid "Price Deleted"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:79
+#: assets/js/patcherly-audit-format.js:50
 msgid "Deletion Mark Reconciled"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:80
-msgid "Deletion Scheduled"
+#: assets/js/patcherly-audit-format.js:51
+msgid "Device Key Registered"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:81
-msgid "Disable"
+#: assets/js/patcherly-audit-format.js:52
+msgid "Device Key Revoked"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:83
+#: assets/js/patcherly-audit-format.js:53
+msgid "Device Key Confirmation"
+msgstr ""
+
+#: assets/js/patcherly-audit-format.js:54
 msgid "Email Failed"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:84
+#: assets/js/patcherly-audit-format.js:55
 msgid "Email Sent"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:85
+#: assets/js/patcherly-audit-format.js:56
 msgid "Email Unsubscribed"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:86
-msgid "Email Verified"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:87
-msgid "Email Verify Failed"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:88
-msgid "Enable"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:89
+#: assets/js/patcherly-audit-format.js:57
 msgid "Deduplicated"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:90
+#: assets/js/patcherly-audit-format.js:58
 msgid "Error Deleted"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:91
-#: assets/js/patcherly-audit-format.js:120
+#: assets/js/patcherly-audit-format.js:59
 msgid "Error Ignored"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:92
+#: assets/js/patcherly-audit-format.js:60
 msgid "Error Detection Rejected"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:93
+#: assets/js/patcherly-audit-format.js:61
 msgid "Error Detected"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:94
-msgid "Suspicious Verdict Overridden"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:95
-#: assets/js/patcherly-audit-format.js:262
-msgid "Error Unignored"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:96
-msgid "Errors Deleted (Bulk)"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:97
-msgid "Execute Tests"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:98
-#: assets/js/patcherly-audit-format.js:135
-msgid "Failed Login"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:99
-msgid "Registration Finalized"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:100
-msgid "Fix Applied"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:101
-msgid "Apply Dispatch Retried"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:102
-msgid "Apply Dispatched"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:103
-msgid "Apply Re-dispatched"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:104
-msgid "Patching Step"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:105
-msgid "Fix Approved"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:106
-msgid "Fix Blocked"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:107
-#: assets/js/patcherly-audit-format.js:110
-msgid "Patch Rejected"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:108
-msgid "Fix Failed"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:109
-msgid "Marked Fixed"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:111
-msgid "Fix Rollback"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:112
-msgid "Full Database Reset"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:113
-msgid "Generate Tests"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:114
-msgid "Backup Info"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:115
-msgid "GitHub App Connected"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:116
-msgid "GitHub App Disconnected"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:117
-msgid "Hard Delete"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:118
-msgid "Hard Delete Cascade"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:119
-msgid "Health Check"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:121
-msgid "Stripe Price Imported"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:122
-msgid "Stripe Product Imported"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:123
-msgid "Ingest Contract Violation"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:125
-msgid "IP Unblocked"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:126
-msgid "Lifetime Plan Forfeited"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:127
-msgid "Lifetime Plan Granted"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:128
-msgid "Post-Restore Maintenance Lifted"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:129
-msgid "Product Replacement Linked"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:130
-msgid "Stripe Price Linked"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:131
-msgid "Stripe Product Linked"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:132
-msgid "List Backups"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:133
-msgid "Log Path Policy Violation"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:134
-msgid "Login Critical Error"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:136
-msgid "Login Locked Out"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:137
-#: assets/js/patcherly-audit-format.js:226
-msgid "Successful Login"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:138
-msgid "Logout"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:139
-msgid "Low Confidence Approve Acknowledged"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:140
-msgid "Manual Review"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:141
-msgid "Mark Fixed"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:142
-msgid "MCP Connected"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:143
-msgid "MCP Session Expired"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:144
-msgid "MCP Policy Updated"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:145
-msgid "MCP Tool Denied"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:146
-msgid "MCP Tool Failed"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:147
-msgid "MCP Tool Invoked"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:148
-msgid "Metrics Rollup Recompute"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:149
-msgid "MFA Enroll"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:150
-msgid "MFA Recovery Code Failed"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:151
-msgid "MFA Recovery Code Login"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:152
-msgid "MFA Recovery Codes Regenerate Failed"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:153
-msgid "MFA Recovery Codes Regenerated"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:154
-msgid "MFA Reset By Admin"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:155
-msgid "MFA Reset Denied"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:156
-msgid "MFA Setup"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:157
-msgid "MFA Verify"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:158
-msgid "MFA Verify Failed"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:159
-msgid "MFA Verify Success"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:160
-msgid "Ingest Test Link Minted"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:161
-msgid "Notification Deleted"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:162
-msgid "Notification Preferences Updated"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:163
-msgid "Notification Read"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:164
-msgid "Notifications Bulk Deleted"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:165
-msgid "Notifications Marked Read"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:166
-msgid "OAuth Device Approved"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:167
-msgid "Social Account Linked"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:168
-msgid "OAuth Refresh Reuse Detected"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:169
-msgid "Token Issued"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:170
-msgid "Token Refreshed"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:171
-msgid "Token Revoked"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:172
-msgid "OAuth Tokens Revoked"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:173
-msgid "Social Account Unlinked"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:174
-msgid "Output Scan FP Dismissed"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:175
-msgid "Owner Workspace Deleted"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:176
-msgid "Password Changed"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:177
-msgid "Password Reset"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:178
-msgid "Password Reset Failed"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:179
-msgid "Patch Quarantined (Suspicious)"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:180
-msgid "Patch Quarantine Refused"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:181
-msgid "Plan Downgrade Applied"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:182
-msgid "Plan Limits Applied"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:183
-msgid "Plan Migration Confirmed"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:184
-msgid "Plan Migration Declined"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:185
-msgid "App Restart Config Updated"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:186
-msgid "App Restart Force Disabled"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:187
-msgid "App Restart Review Cleared"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:188
-msgid "App Restart Toggled"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:189
-msgid "Post-Restore Maintenance Enabled"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:190
-msgid "Post-Restore SA MFA Reset"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:191
-msgid "Post-Restore Checks Run"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:192
-msgid "Post-Restore Billing Synced"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:193
-#: assets/js/patcherly-audit-format.js:194
-msgid "Privilege Escalation"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:195
-msgid "Prompt Injection Scan (Shadow)"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:196
-msgid "Pending Price Pushed To Stripe"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:197
-msgid "Rate Limit Exceeded"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:198
-msgid "Registration Critical Error"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:199
-msgid "Registration Field Created"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:200
-msgid "Registration Field Deleted"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:201
-msgid "Registration Field Updated"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:202
-msgid "Registration Fields Reordered"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:204
-msgid "Product Plans Reordered"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:205
-msgid "Test Results Reported"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:206
-msgid "Rescue Ping"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:207
-msgid "Entitlement Types Reseeded"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:208
+#: assets/js/patcherly-audit-format.js:62
 msgid "Error Reset"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:209
+#: assets/js/patcherly-audit-format.js:63
+msgid "Suspicious Verdict Overridden"
+msgstr ""
+
+#: assets/js/patcherly-audit-format.js:64
+msgid "Error Unignored"
+msgstr ""
+
+#: assets/js/patcherly-audit-format.js:65
+msgid "Errors Deleted (Bulk)"
+msgstr ""
+
+#: assets/js/patcherly-audit-format.js:66
+msgid "Execute Tests"
+msgstr ""
+
+#: assets/js/patcherly-audit-format.js:67
+msgid "Fix Applied"
+msgstr ""
+
+#: assets/js/patcherly-audit-format.js:68
+msgid "Apply Dispatch Retried"
+msgstr ""
+
+#: assets/js/patcherly-audit-format.js:69
+msgid "Apply Dispatched"
+msgstr ""
+
+#: assets/js/patcherly-audit-format.js:70
+msgid "Apply Re-dispatched"
+msgstr ""
+
+#: assets/js/patcherly-audit-format.js:71
+msgid "Patching Step"
+msgstr ""
+
+#: assets/js/patcherly-audit-format.js:72
+msgid "Fix Approved"
+msgstr ""
+
+#: assets/js/patcherly-audit-format.js:73
+msgid "Fix Blocked"
+msgstr ""
+
+#: assets/js/patcherly-audit-format.js:74
+msgid "Fix Failed"
+msgstr ""
+
+#: assets/js/patcherly-audit-format.js:75
+msgid "Marked Fixed"
+msgstr ""
+
+#: assets/js/patcherly-audit-format.js:76
+msgid "Patch Rejected"
+msgstr ""
+
+#: assets/js/patcherly-audit-format.js:77
+msgid "Full Database Reset"
+msgstr ""
+
+#: assets/js/patcherly-audit-format.js:78
+msgid "Generate Tests"
+msgstr ""
+
+#: assets/js/patcherly-audit-format.js:79
+msgid "Backup Info"
+msgstr ""
+
+#: assets/js/patcherly-audit-format.js:80
+msgid "Health Check"
+msgstr ""
+
+#: assets/js/patcherly-audit-format.js:81
+msgid "Ingest Contract Violation"
+msgstr ""
+
+#: assets/js/patcherly-audit-format.js:82
+msgid "IP Unblocked"
+msgstr ""
+
+#: assets/js/patcherly-audit-format.js:83
+msgid "Post-Restore Maintenance Lifted"
+msgstr ""
+
+#: assets/js/patcherly-audit-format.js:84
+msgid "List Backups"
+msgstr ""
+
+#: assets/js/patcherly-audit-format.js:85
+msgid "Log Path Added"
+msgstr ""
+
+#: assets/js/patcherly-audit-format.js:86
+msgid "Log Path Deleted"
+msgstr ""
+
+#: assets/js/patcherly-audit-format.js:87
+msgid "Log Path Policy Violation"
+msgstr ""
+
+#: assets/js/patcherly-audit-format.js:88
+msgid "Log Path Updated"
+msgstr ""
+
+#: assets/js/patcherly-audit-format.js:89
+msgid "Log Readiness Confirmed"
+msgstr ""
+
+#: assets/js/patcherly-audit-format.js:90
+msgid "Sign-in Error"
+msgstr ""
+
+#: assets/js/patcherly-audit-format.js:91
+msgid "Failed Login"
+msgstr ""
+
+#: assets/js/patcherly-audit-format.js:92
+msgid "Sign-in Locked Out"
+msgstr ""
+
+#: assets/js/patcherly-audit-format.js:93
+msgid "Successful Login"
+msgstr ""
+
+#: assets/js/patcherly-audit-format.js:94
+msgid "Logout"
+msgstr ""
+
+#: assets/js/patcherly-audit-format.js:95
+msgid "Low Confidence Approve Acknowledged"
+msgstr ""
+
+#: assets/js/patcherly-audit-format.js:96
+msgid "Manual Review"
+msgstr ""
+
+#: assets/js/patcherly-audit-format.js:97
+msgid "MCP Connected"
+msgstr ""
+
+#: assets/js/patcherly-audit-format.js:98
+msgid "MCP Session Expired"
+msgstr ""
+
+#: assets/js/patcherly-audit-format.js:99
+msgid "MCP Session Started"
+msgstr ""
+
+#: assets/js/patcherly-audit-format.js:100
+msgid "Metrics Rollup Recompute"
+msgstr ""
+
+#: assets/js/patcherly-audit-format.js:101
+msgid "MFA Recovery Code Failed"
+msgstr ""
+
+#: assets/js/patcherly-audit-format.js:102
+msgid "MFA Recovery Code Login"
+msgstr ""
+
+#: assets/js/patcherly-audit-format.js:103
+msgid "MFA Recovery Codes Regenerate Failed"
+msgstr ""
+
+#: assets/js/patcherly-audit-format.js:104
+msgid "MFA Recovery Codes Regenerated"
+msgstr ""
+
+#: assets/js/patcherly-audit-format.js:105
+msgid "MFA Reset By Admin"
+msgstr ""
+
+#: assets/js/patcherly-audit-format.js:106
+msgid "MFA Reset Denied"
+msgstr ""
+
+#: assets/js/patcherly-audit-format.js:107
+msgid "MFA Verify Failed"
+msgstr ""
+
+#: assets/js/patcherly-audit-format.js:108
+msgid "MFA Verify Success"
+msgstr ""
+
+#: assets/js/patcherly-audit-format.js:109
+msgid "Ingest Test Link Minted"
+msgstr ""
+
+#: assets/js/patcherly-audit-format.js:110
+msgid "Required Environment Variable Missing"
+msgstr ""
+
+#: assets/js/patcherly-audit-format.js:111
+msgid "Social Account Link Started"
+msgstr ""
+
+#: assets/js/patcherly-audit-format.js:112
+msgid "Social Account Linked"
+msgstr ""
+
+#: assets/js/patcherly-audit-format.js:113
+msgid "OAuth Refresh Reuse Detected"
+msgstr ""
+
+#: assets/js/patcherly-audit-format.js:114
+msgid "Token Issued"
+msgstr ""
+
+#: assets/js/patcherly-audit-format.js:115
+msgid "Token Refreshed"
+msgstr ""
+
+#: assets/js/patcherly-audit-format.js:116
+msgid "Token Revoked"
+msgstr ""
+
+#: assets/js/patcherly-audit-format.js:117
+msgid "OAuth Tokens Revoked"
+msgstr ""
+
+#: assets/js/patcherly-audit-format.js:118
+msgid "Social Account Unlinked"
+msgstr ""
+
+#: assets/js/patcherly-audit-format.js:119
+msgid "Output Scan FP Dismissed"
+msgstr ""
+
+#: assets/js/patcherly-audit-format.js:120
+msgid "Password Changed"
+msgstr ""
+
+#: assets/js/patcherly-audit-format.js:121
+msgid "Password Reset"
+msgstr ""
+
+#: assets/js/patcherly-audit-format.js:122
+msgid "Password Reset By Admin"
+msgstr ""
+
+#: assets/js/patcherly-audit-format.js:123
+msgid "Password Reset Failed"
+msgstr ""
+
+#: assets/js/patcherly-audit-format.js:124
+msgid "Patch Quarantined (Suspicious)"
+msgstr ""
+
+#: assets/js/patcherly-audit-format.js:125
+msgid "Patch Quarantine Refused"
+msgstr ""
+
+#: assets/js/patcherly-audit-format.js:126
+msgid "App Restart Config Updated"
+msgstr ""
+
+#: assets/js/patcherly-audit-format.js:127
+msgid "App Restart Force Disabled"
+msgstr ""
+
+#: assets/js/patcherly-audit-format.js:128
+msgid "App Restart Review Cleared"
+msgstr ""
+
+#: assets/js/patcherly-audit-format.js:129
+msgid "App Restart Toggled"
+msgstr ""
+
+#: assets/js/patcherly-audit-format.js:130
+msgid "Post-Restore Maintenance Enabled"
+msgstr ""
+
+#: assets/js/patcherly-audit-format.js:131
+msgid "Post-Restore SA MFA Reset"
+msgstr ""
+
+#: assets/js/patcherly-audit-format.js:132
+msgid "Post-Restore Checks Run"
+msgstr ""
+
+#: assets/js/patcherly-audit-format.js:133
+msgid "Post-Restore Billing Synced"
+msgstr ""
+
+#: assets/js/patcherly-audit-format.js:134
+msgid "Privilege Escalation"
+msgstr ""
+
+#: assets/js/patcherly-audit-format.js:135
+msgid "Prompt Injection Scan (Shadow)"
+msgstr ""
+
+#: assets/js/patcherly-audit-format.js:136
+msgid "Rate Limit Exceeded"
+msgstr ""
+
+#: assets/js/patcherly-audit-format.js:137
+msgid "Test Results Reported"
+msgstr ""
+
+#: assets/js/patcherly-audit-format.js:138
+msgid "Rescue Ping"
+msgstr ""
+
+#: assets/js/patcherly-audit-format.js:139
 msgid "Database Restored"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:211
+#: assets/js/patcherly-audit-format.js:140
 msgid "Rollback Done"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:212
+#: assets/js/patcherly-audit-format.js:141
 msgid "Rollback Failed"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:213
+#: assets/js/patcherly-audit-format.js:142
 msgid "Rollback Started"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:214
+#: assets/js/patcherly-audit-format.js:143
 msgid "SA Drift Detected"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:215
+#: assets/js/patcherly-audit-format.js:144
 msgid "SA Recovery"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:216
+#: assets/js/patcherly-audit-format.js:145
 msgid "SA Role Changed"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:217
+#: assets/js/patcherly-audit-format.js:146
 msgid "SA Status Changed"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:218
-msgid "Security Settings"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:219
-msgid "Settings Updated"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:220
-msgid "Soft Delete"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:221
-msgid "Soft Delete Cascade"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:222
+#: assets/js/patcherly-audit-format.js:147
 msgid "Stale Patch"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:223
-msgid "Subscription Canceled"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:224
-msgid "Checkout Started"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:225
-msgid "Subscription Price Changed"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:227
+#: assets/js/patcherly-audit-format.js:148
 msgid "Superadmin Soft-Disabled"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:228
+#: assets/js/patcherly-audit-format.js:149
 msgid "Support Portal SSO Mint"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:229
+#: assets/js/patcherly-audit-format.js:150
 msgid "Suspicious Denorm Drift"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:230
-msgid "Price Synced From Stripe"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:231
-msgid "Product Synced From Stripe"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:232
-msgid "Site Activated"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:233
+#: assets/js/patcherly-audit-format.js:151
 msgid "Site Created"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:234
-msgid "Site Deactivated"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:235
-msgid "Site Deleted"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:236
+#: assets/js/patcherly-audit-format.js:152
 msgid "Protection Mode Entered (Auto)"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:237
+#: assets/js/patcherly-audit-format.js:153
 msgid "Protection Mode Entered"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:238
+#: assets/js/patcherly-audit-format.js:154
 msgid "Site Excluded From Metrics"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:239
+#: assets/js/patcherly-audit-format.js:155
 msgid "Site Flagged"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:240
+#: assets/js/patcherly-audit-format.js:156
+msgid "Site Permanently Deleted"
+msgstr ""
+
+#: assets/js/patcherly-audit-format.js:157
+msgid "Site History Settings Updated"
+msgstr ""
+
+#: assets/js/patcherly-audit-format.js:158
+msgid "Site History Summary Created"
+msgstr ""
+
+#: assets/js/patcherly-audit-format.js:159
 msgid "Site Language/Framework Auto-Set"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:241
+#: assets/js/patcherly-audit-format.js:160
 msgid "Language/framework pair not on site list"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:242
+#: assets/js/patcherly-audit-format.js:161
 msgid "Protection Mode Released (Auto)"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:243
+#: assets/js/patcherly-audit-format.js:162
 msgid "Protection Mode Released"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:244
+#: assets/js/patcherly-audit-format.js:163
+msgid "Site Deleted"
+msgstr ""
+
+#: assets/js/patcherly-audit-format.js:164
 msgid "Site Unflagged"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:245
+#: assets/js/patcherly-audit-format.js:165
 msgid "Site Updated"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:246
-msgid "Workspace Activated"
+#: assets/js/patcherly-audit-format.js:166
+msgid "Workspace Data Purged"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:247
-msgid "Workspace Created"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:248
-msgid "Workspace Deleted"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:249
-msgid "Workspace Physically Purged"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:250
-msgid "Workspace Suspended"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:251
+#: assets/js/patcherly-audit-format.js:167
 msgid "Workspace MFA Optional Updated"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:252
-msgid "Workspace Updated"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:253
+#: assets/js/patcherly-audit-format.js:168
 msgid "Token Refresh"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:254
+#: assets/js/patcherly-audit-format.js:169
 msgid "TOTP Confirm Failed"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:255
+#: assets/js/patcherly-audit-format.js:170
 msgid "TOTP Disable Failed"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:256
+#: assets/js/patcherly-audit-format.js:171
 msgid "TOTP Disabled"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:257
+#: assets/js/patcherly-audit-format.js:172
 msgid "TOTP Enabled"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:258
+#: assets/js/patcherly-audit-format.js:173
 msgid "TOTP Setup Failed"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:259
+#: assets/js/patcherly-audit-format.js:174
 msgid "TOTP Setup Started"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:260
-msgid "Rollback Triggered"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:261
+#: assets/js/patcherly-audit-format.js:175
 msgid "Unauthorized Access"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:263
-msgid "Update"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:264
-msgid "Entitlement Type Updated"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:265
-msgid "Price Updated"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:266
-msgid "Product Updated"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:267
-msgid "Product Entitlements Updated"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:268
+#: assets/js/patcherly-audit-format.js:176
 msgid "MongoDB Backup Uploaded (SFTP)"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:269
-msgid "User Created"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:270
-msgid "User Deleted"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:271
-msgid "User Soft-Delete Restored"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:272
-msgid "User Updated"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:273
+#: assets/js/patcherly-audit-format.js:177
 msgid "Webhook URL Blocked (SSRF)"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:274
-msgid "Workspace Invite Accepted"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:275
-msgid "Workspace Invite Created"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:276
-msgid "Workspace Invite Declined"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:277
-msgid "Workspace Invite Revoked"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:278
-msgid "Left Workspace"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:279
-msgid "Member Permissions Updated"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:280
-msgid "Workspace Member Removed"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:281
-msgid "Workspace Switched"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:286
+#: assets/js/patcherly-audit-format.js:182
 msgid "Data lifecycle"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:287
+#: assets/js/patcherly-audit-format.js:183
 msgid "Emails"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:288
+#: assets/js/patcherly-audit-format.js:184
 msgid "Error workflow"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:292
-msgid "User actions"
-msgstr ""
-
-#: assets/js/patcherly-audit-format.js:630
+#: assets/js/patcherly-audit-format.js:422
 msgid "Apply dispatch retry failed"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:631
+#: assets/js/patcherly-audit-format.js:423
 msgid "Apply re-dispatch failed"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:632
+#: assets/js/patcherly-audit-format.js:424
 msgid "Apply dispatch failed"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:729
-#: assets/js/patcherly-audit-format.js:757
+#: assets/js/patcherly-audit-format.js:519
+#: assets/js/patcherly-audit-format.js:547
 msgid "Agent"
 msgstr ""
 
-#: assets/js/patcherly-audit-format.js:733
+#: assets/js/patcherly-audit-format.js:523
 msgid "User"
 msgstr ""
 

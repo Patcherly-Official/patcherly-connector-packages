@@ -39,16 +39,16 @@ if (strpos($js, '/* BEGIN GENERATED_AUDIT_DISPLAY */') === false) {
     audit_dispatch_format_fail('patcherly-audit-format.js missing generated audit display markers');
 }
 
-if (strpos($js, '"reject_patch": "warning"') === false) {
-    audit_dispatch_format_fail('EVENT_VARIANT reject_patch must be warning');
+if (strpos($js, '"fix_rejected_patch": "warning"') === false) {
+    audit_dispatch_format_fail('EVENT_VARIANT fix_rejected_patch must be warning');
 }
 
 if (strpos($js, '"fix_apply_dispatched": "info"') === false) {
     audit_dispatch_format_fail('EVENT_VARIANT fix_apply_dispatched must be info');
 }
 
-if (strpos($js, '"chat_integration_connected": "success"') === false) {
-    audit_dispatch_format_fail('EVENT_VARIANT chat_integration_connected must be success');
+if (strpos($js, '"chat_integration_connected"') !== false) {
+    audit_dispatch_format_fail('settings events never belong to one site: keep them out of the plugin');
 }
 
 if (strpos($js, 'ACTOR_VARIANT') === false || strpos($js, '"superadmin": "warning"') === false) {
